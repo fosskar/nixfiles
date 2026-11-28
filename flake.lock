@@ -248,14 +248,15 @@
         "flake-utils": "flake-utils",
         "nixpkgs": [
           "nixpkgs"
-        ]
+        ],
+        "nixpkgs-ffmpeg": "nixpkgs-ffmpeg"
       },
       "locked": {
-        "lastModified": 1795815417,
-        "narHash": "sha256-7spZPuG1O/ORhSMTdKaJFS3m1LUp/GDFkknyoUjLTKk=",
+        "lastModified": 1795895177,
+        "narHash": "sha256-wIoekEs985t3wFHRHBXIHnNm0NIkwq/XY5OMZz2glcE=",
         "owner": "trycua",
         "repo": "cua",
-        "rev": "08dbc32e911b3258d4992c68167740f0d5ddd6ae",
+        "rev": "5328bc4d5c9f2cb393256fb13799453aabae1c51",
         "type": "github"
       },
       "original": {
@@ -1125,6 +1126,22 @@
         "owner": "NixOS",
         "ref": "nixos-unstable",
         "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs-ffmpeg": {
+      "locked": {
+        "lastModified": 1795502373,
+        "narHash": "sha256-CiSQ3/bsP5gXG2SQzOgwhqwl9MkBRhQQqJd3YmpaYL4=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "5b31ff946309736077f0c4ee23bb85d0a0a1c181",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "5b31ff946309736077f0c4ee23bb85d0a0a1c181",
         "type": "github"
       }
     },
