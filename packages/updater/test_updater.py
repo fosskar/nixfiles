@@ -23,6 +23,7 @@ from forge import ForgeError, Github
 from update_flake_inputs import FlakeInput
 from update_packages import commit_message, group_packages
 
+import packages
 from packages import (
     Package,
     UpdateResult,
@@ -349,6 +350,63 @@ class TestFlakeInputs(unittest.TestCase):
             )
         push_rebase.assert_called_once_with(self.repo, inp.branch, forge_mock, prs)
         publish.assert_not_called()
+
+    def test_update_runs_hash_refresh_and_commits_it(self):
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True)
+        script = self.repo / "packages" / "caddy" / "update.sh"
+        script.parent.mkdir(parents=True)
+        script.write_text("#!/bin/sh\n")
+        script.chmod(0o755)
+        (script.parent / "package.nix").write_text("old\n")
+        # not executable: no update.sh hook to run
+        (self.repo / "packages" / "other").mkdir()
+        (self.repo / "packages" / "other" / "update.sh").write_text("")
+        subprocess.run(["git", "add", "-A"], cwd=self.repo, check=True)
+        subprocess.run([*git, "commit", "-qm", "init"], cwd=self.repo, check=True)
+
+        nix_calls: list[list[str]] = []
+
+        def fake_run(cmd, repo, check=True):
+            if cmd[0] == "nix":
+                nix_calls.append(cmd)
+                if cmd[1:3] == ["flake", "update"]:
+                    (self.repo / "flake.lock").write_text("{}")
+                else:
+                    (script.parent / "package.nix").write_text("new\n")
+                return SimpleNamespace(returncode=0)
+            if cmd[:2] == ["git", "commit"]:
+                cmd = [*git, *cmd[1:]]
+            return subprocess.run(cmd, cwd=repo, check=check)
+
+        inp = update_flake_inputs.FlakeInput(".", "nixpkgs")
+        with (
+            mock.patch("update_flake_inputs.pipeline.checkout"),
+            mock.patch("update_flake_inputs.run", side_effect=fake_run),
+            mock.patch("update_flake_inputs._locked_rev", return_value=None),
+            mock.patch(
+                "update_flake_inputs.pipeline.publish", return_value=None
+            ) as publish,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            update_flake_inputs.process_input(self.repo, inp, None, [])
+
+        self.assertEqual(
+            nix_calls,
+            [
+                ["nix", "flake", "update", "nixpkgs"],
+                ["nix", str(script), "--hash-only"],
+            ],
+        )
+        files = subprocess.run(
+            ["git", "show", "--name-only", "--format=", "HEAD"],
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.split()
+        self.assertEqual(files, ["flake.lock", "packages/caddy/package.nix"])
+        publish.assert_called_once()
 
     def test_commit_message_github_diff_url(self):
         old = {"type": "github", "owner": "NixOS", "repo": "nixpkgs", "rev": "aaa111"}
@@ -901,6 +959,24 @@ class TestNixUpdateCmd(unittest.TestCase):
         self.assertEqual(
             cmd, ["nix-update", "--flake", "--write-commit-message", "m", "pkg"]
         )
+
+
+class TestScriptUpdateMessage(unittest.TestCase):
+    def update(self, old: str, new: str):
+        pkg = Package("caddy", "script", Path("/repo/packages/caddy"))
+        with (
+            mock.patch("packages.run"),
+            mock.patch("packages._git_touched", return_value=True),
+            mock.patch("packages._read_version", side_effect=[old, new]),
+        ):
+            return packages.update(Path("/repo"), pkg)
+
+    def test_version_change(self):
+        self.assertEqual(self.update("1", "2").message, "caddy: 1 -> 2")
+
+    def test_same_version_no_arrow(self):
+        # caddy.withPlugins keeps caddy's version when only a plugin moves
+        self.assertEqual(self.update("2.11.9", "2.11.9").message, "caddy: update")
 
 
 if __name__ == "__main__":
