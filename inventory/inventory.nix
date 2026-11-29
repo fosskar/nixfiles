@@ -40,7 +40,7 @@
         ];
       };
 
-      "lpt-titan" = {
+      "laptop" = {
         tags = [
           "laptop"
           "home"

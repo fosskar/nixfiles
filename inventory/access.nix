@@ -58,7 +58,7 @@
 
       roles.default = {
         machines."desktop" = { };
-        machines."lpt-titan" = { };
+        machines."laptop" = { };
         settings = {
           user = "simon";
           share = true;

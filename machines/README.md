@@ -26,7 +26,7 @@ flowchart TB
   subgraph home["home (openwrt)"]
     subgraph lan["lan 192.168.10.0/24"]
       desktop
-      lpt-titan
+      laptop
     end
     subgraph srv["srv 192.168.20.0/24"]
       nixbox["nixbox<br/>caddy, authelia + lldap<br/>self-hosted services<br/>monitoring, llama.cpp"]
@@ -37,7 +37,7 @@ flowchart TB
   internet -->|"*.fosskar.eu"| gateway
   gateway -->|netbird proxy| nixbox
   gateway -->|netbird proxy| nixworker
-  desktop & lpt-titan & gateway -.->|builds| nixworker
+  desktop & laptop & gateway -.->|builds| nixworker
   nixbox <-->|garage, ggml rpc| nixworker
   nixbox & nixworker & gateway -->|borgbackup| storagebox
 ```
@@ -66,7 +66,7 @@ modules all read from it. this table is a derived copy; update `hosts.nix` first
 | --------- | ---------------- | ------------------------------------ |
 | desktop   | `192.168.10.100` | NixOS static, no DHCP                |
 | ha-green  | `192.168.10.50`  | NixOS static, no DHCP                |
-| lpt-titan | `192.168.10.150` | NixOS static + DHCP (roaming laptop) |
+| laptop    | `192.168.10.150` | NixOS static + DHCP (roaming laptop) |
 | nixbox    | `192.168.20.200` | NixOS static, no DHCP                |
 | nixworker | `192.168.20.210` | NixOS static, no DHCP                |
 | gateway   | `138.201.155.21` | hetzner                              |
@@ -90,7 +90,7 @@ daily driver workstation (ryzen 7 7800x3d, rx 7800xt, 32gb ddr5)
 
 ---
 
-## lpt-titan
+## laptop
 
 framework 13 laptop (ryzen ai 5 340, radeon 840m, 32gb ddr5)
 
