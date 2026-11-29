@@ -26,10 +26,7 @@
 
         services.caddy = {
           enable = true;
-          package = pkgs.caddy.withPlugins {
-            plugins = [ "github.com/caddy-dns/desec@v1.1.0" ];
-            hash = "sha256-nv+kjcifp3KRXRSNWBVlAeUp6Jc1rghyW2l6Il49Hc8=";
-          };
+          package = pkgs.local.caddy;
           email = "letsencrypt.unpleased904@passmail.net";
           # the default tcp admin endpoint accepts /load from any local uid;
           # ExecReload reads this address from the config
