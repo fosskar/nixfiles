@@ -39,6 +39,13 @@
             # nix cannot open sha256 repositories, so nixbot could not build them
             git.object_format = "sha1";
             atproto.plc_directory = "https://plc.directory";
+            # netbird-proxy is the socket peer of every public client; without
+            # the header all relays share one events_max_per_peer bucket of 8.
+            # the proxy peer is ephemeral, so trust the whole netbird range
+            xrpc = {
+              trusted_proxy_header = "x-forwarded-for";
+              trusted_proxies = [ "100.116.0.0/16" ];
+            };
             contact.email = "admin@${flake-self.domains.public}";
           };
         };
