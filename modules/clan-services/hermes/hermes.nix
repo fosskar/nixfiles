@@ -126,6 +126,16 @@
                 description = "small model for helper calls and a fast subagent route.";
               };
 
+              deepModel = lib.mkOption {
+                type = lib.types.nullOr (lib.types.attrsOf lib.types.str);
+                default = null;
+                example = {
+                  provider = "opencode-go";
+                  model = "glm-5.3";
+                };
+                description = "strong model a subagent may pick for hard tasks.";
+              };
+
               buzz = {
                 enable = lib.mkEnableOption "the buzz channel";
                 channels = lib.mkOption {
@@ -394,7 +404,7 @@
                           {
                             services.hermes-agent = {
                               localProvider.enable = localProvider;
-                              inherit (settings) fastModel;
+                              inherit (settings) fastModel deepModel;
 
                               skillDirs =
                                 map (

@@ -10,12 +10,18 @@
         soul = "tars";
         webapp.enable = true;
         agentSettings.model = {
-          default = "mimo-v2.6-pro";
+          default = "glm-5.3-flash";
           provider = "opencode-go";
         };
+        # glm-5.3-flash declares low, high and max; hermes defaults to medium
+        agentSettings.agent.reasoning_effort = "low";
         fastModel = {
           provider = "opencode-go";
-          model = "mimo-v2.6-flash";
+          model = "minimax-m3.1-flash";
+        };
+        deepModel = {
+          provider = "opencode-go";
+          model = "glm-5.3";
         };
         mcp.allow = [
           "grafana.*"
@@ -51,12 +57,17 @@
         agentSettings.display.language = "de";
         agentSettings.tts.piper.voice = "de_DE-thorsten-high";
         agentSettings.model = {
-          default = "mimo-v2.6-pro";
+          default = "glm-5.3-flash";
           provider = "opencode-go";
         };
+        agentSettings.agent.reasoning_effort = "low";
         fastModel = {
           provider = "opencode-go";
-          model = "mimo-v2.6-flash";
+          model = "minimax-m3.1-flash";
+        };
+        deepModel = {
+          provider = "opencode-go";
+          model = "glm-5.3";
         };
         telegram.enable = false;
       };
