@@ -709,7 +709,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "min by(machine, host) (mem_available_percent)",
+              "expr": "min by(machine, host) (100 * (sum by(machine, host) (mem_available) + (sum by(machine, host) (clamp_min(zfs_arcstats_size - zfs_arcstats_c_min, 0)) or 0 * sum by(machine, host) (mem_available))) / sum by(machine, host) (mem_total))",
               "instant": true,
               "interval": "",
               "intervalMs": 15000,
@@ -762,7 +762,7 @@
         "execErrState": "Alerting",
         "for": "15m",
         "annotations": {
-          "description": "Available memory remains below 10 percent for fifteen minutes."
+          "description": "Available memory, counting the ZFS ARC above its minimum as reclaimable, remains below 10 percent for fifteen minutes."
         },
         "isPaused": false
       },
