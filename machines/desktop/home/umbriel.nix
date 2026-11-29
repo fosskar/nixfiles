@@ -6,10 +6,25 @@
       repeat = false;
     };
 
+    workspace = [
+      {
+        name = "main";
+        output = "DP-1";
+      }
+      {
+        name = "chat";
+        output = "HDMI-A-2";
+      }
+    ];
+
     window_rule = [
       {
-        match.app_id = "^element-desktop$";
-        default_output = "HDMI-A-2";
+        match.app_id = [
+          "^element-desktop$"
+          "^WebCord$"
+          "^steam$"
+        ];
+        default_workspace = "chat";
       }
     ];
 
