@@ -61,10 +61,11 @@
         }
       ];
 
-      # upstream nixpkgs unit scripts trip SC2155
+      # upstream nixpkgs unit scripts trip SC2155 and SC2046
       systemd.services.dawarich-web.enableStrictShellChecks = false;
       systemd.services.dawarich-init-db.enableStrictShellChecks = false;
       systemd.services.dawarich-sidekiq-all.enableStrictShellChecks = false;
+      systemd.services.dawarich-init-credentials.enableStrictShellChecks = false;
 
       services.dawarich = {
         enable = true;
