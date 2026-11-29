@@ -127,7 +127,10 @@ def update(repo: Path, pkg: Package) -> UpdateResult:
     run(repo=repo, cmd=["nix", str(pkg.path / "update.sh")])
     changed = _git_touched(repo, rel)
     new = _read_version(repo, pkg.name)
-    message = (
-        f"{pkg.name}: {old or 'unknown'} -> {new or 'unknown'}" if changed else None
-    )
+    if not changed:
+        message = None
+    elif old == new:
+        message = f"{pkg.name}: update"
+    else:
+        message = f"{pkg.name}: {old or 'unknown'} -> {new or 'unknown'}"
     return UpdateResult(pkg.name, changed, message)

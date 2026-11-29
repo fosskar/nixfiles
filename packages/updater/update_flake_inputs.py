@@ -6,13 +6,14 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import json
+import os
 import sys
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
 import pipeline
-from pipeline import run
+from pipeline import capture, run
 
 _IGNORED_DIRS = {".git", "node_modules", "__pycache__"}
 
@@ -88,6 +89,22 @@ def commit_message(inp: FlakeInput, old: dict | None, new: dict | None) -> str:
     return msg
 
 
+def refresh_package_hashes(repo: Path) -> list[str]:
+    """Run every executable packages/*/update.sh --hash-only; return touched files.
+
+    Fixed-output hashes such as caddy.withPlugins depend on nixpkgs, so the
+    input bump must carry them or its own build fails.
+    """
+    for script in sorted((repo / "packages").glob("*/update.sh")):
+        if os.access(script, os.X_OK):
+            # /usr/bin/env is absent in the effect sandbox; see packages.update
+            run(repo=repo, cmd=["nix", str(script), "--hash-only"])
+    status = capture(
+        repo=repo, cmd=["git", "status", "--porcelain", "--", "packages"]
+    ).stdout
+    return [line[3:] for line in status.splitlines()]
+
+
 def process_input(
     repo: Path, inp: FlakeInput, forge: pipeline.Forge | None, prs: list[dict]
 ) -> int | None:
@@ -105,9 +122,10 @@ def process_input(
         print(f":: {inp.unit} - no update")
         return pipeline.push_rebase(repo, inp.branch, forge, prs)
     new = _locked_rev(repo, inp)
+    refreshed = refresh_package_hashes(repo)
 
     message = commit_message(inp, old, new)
-    run(repo=repo, cmd=["git", "commit", "-m", message, "--", lock_rel])
+    run(repo=repo, cmd=["git", "commit", "-m", message, "--", lock_rel, *refreshed])
     return pipeline.publish(repo, inp.branch, message, forge, prs)
 
 
