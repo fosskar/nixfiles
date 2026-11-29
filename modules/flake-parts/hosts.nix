@@ -2,7 +2,7 @@
 let
   inherit (config.flake) hosts router;
   subnet = ip: lib.concatStringsSep "." (lib.init (lib.splitString "." ip));
-  # machines that never leave the home lan; lpt-titan roams
+  # machines that never leave the home lan; laptop roams
   stationary = [
     "nixbox"
     "nixworker"
@@ -21,7 +21,7 @@ in
     nixbox.lan = "192.168.20.200";
     nixworker.lan = "192.168.20.210";
     desktop.lan = "192.168.10.100";
-    lpt-titan.lan = "192.168.10.150";
+    laptop.lan = "192.168.10.150";
     ha-green.lan = "192.168.10.50";
   };
 
