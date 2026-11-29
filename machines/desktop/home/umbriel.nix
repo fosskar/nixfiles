@@ -6,6 +6,13 @@
       repeat = false;
     };
 
+    window_rule = [
+      {
+        match.app_id = "^element-desktop$";
+        default_output = "HDMI-A-2";
+      }
+    ];
+
     # the main file is applied last and would override gamemode.toml, so outputs live in an include.
     # absolute paths: config.toml is a symlink into the nix store
     include = {
