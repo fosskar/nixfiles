@@ -124,7 +124,7 @@
               "conditions": [
                 {
                   "evaluator": {
-                    "params": [0],
+                    "params": [3],
                     "type": "gt"
                   },
                   "operator": {
