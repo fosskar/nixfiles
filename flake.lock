@@ -328,11 +328,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795876583,
-        "narHash": "sha256-9tauJE463jkilZdFfmbRBa8x+dNnv/satE6o9Cu5gU0=",
+        "lastModified": 1795944953,
+        "narHash": "sha256-JjKIazXXuN6c0EHU08j5TMCYKxtOVc/AyiMp61xqMWY=",
         "owner": "fosskar",
         "repo": "fencr",
-        "rev": "bc7e6bd6eb06b3c1ae53c95254a1a5ac83850fbe",
+        "rev": "c67868c3f264ab58decb66c6875cf2b83bc7dc0e",
         "type": "github"
       },
       "original": {
@@ -1208,11 +1208,11 @@
     },
     "nixpkgs_3": {
       "locked": {
-        "lastModified": 1795234589,
-        "narHash": "sha256-f/VVvxf5RsQgWVhUtefoca5ktVg0DA2bnkMOcmSnozo=",
+        "lastModified": 1795761588,
+        "narHash": "sha256-lyvlcjA/bJySrgwKiEoIYFNkDJM6aOck6/9gGRm9He4=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
+        "rev": "78cc855faf4382e44b781c23bf9f456b924ef0e2",
         "type": "github"
       },
       "original": {
