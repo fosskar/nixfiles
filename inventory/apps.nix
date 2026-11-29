@@ -17,7 +17,11 @@
         agentSettings.agent.reasoning_effort = "low";
         fastModel = {
           provider = "opencode-go";
-          model = "mimo-v2.6-flash";
+          model = "minimax-m3.1-flash";
+        };
+        deepModel = {
+          provider = "opencode-go";
+          model = "glm-5.3";
         };
         mcp.allow = [
           "grafana.*"
@@ -59,7 +63,11 @@
         agentSettings.agent.reasoning_effort = "low";
         fastModel = {
           provider = "opencode-go";
-          model = "mimo-v2.6-flash";
+          model = "minimax-m3.1-flash";
+        };
+        deepModel = {
+          provider = "opencode-go";
+          model = "glm-5.3";
         };
         telegram.enable = false;
       };

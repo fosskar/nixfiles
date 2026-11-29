@@ -137,6 +137,30 @@
         );
       };
 
+      routeModel = lib.types.submodule {
+        options = {
+          provider = lib.mkOption { type = lib.types.str; };
+          model = lib.mkOption { type = lib.types.str; };
+        };
+      };
+
+      # models a subagent may pick instead of the main one
+      routes =
+        lib.optional (cfg.fastModel != null) (
+          {
+            name = "fast";
+            description = "Quick and cheap: lookups, summaries, short single-step tasks.";
+          }
+          // cfg.fastModel
+        )
+        ++ lib.optional (cfg.deepModel != null) (
+          {
+            name = "deep";
+            description = "Slow and thorough: hard reasoning, planning, long multi-step tasks, careful review.";
+          }
+          // cfg.deepModel
+        );
+
       defaults = {
         timezone = "Europe/Berlin";
         terminal.backend = "local";
@@ -201,19 +225,13 @@
           "triage_specifier"
           "tts_audio_tags"
         ] (_: cfg.fastModel);
-        # advanced-delegation: a subagent may pick the fast route; one that
-        # picks none runs on the main model
+      }
+      // lib.optionalAttrs (routes != [ ]) {
+        # advanced-delegation: a subagent may pick a route; one that picks
+        # none runs on the main model
         delegation = {
           backend = "model_map";
-          backends.model_map.options = [
-            (
-              {
-                name = "fast";
-                description = "Quick and cheap: lookups, summaries, short single-step tasks.";
-              }
-              // cfg.fastModel
-            )
-          ];
+          backends.model_map.options = routes;
         };
       }
       // lib.optionalAttrs cfg.localProvider.enable {
@@ -241,20 +259,23 @@
         localProvider.enable = lib.mkEnableOption "the homelab llama-cpp endpoint as the default model provider";
 
         fastModel = lib.mkOption {
-          type = lib.types.nullOr (
-            lib.types.submodule {
-              options = {
-                provider = lib.mkOption { type = lib.types.str; };
-                model = lib.mkOption { type = lib.types.str; };
-              };
-            }
-          );
+          type = lib.types.nullOr routeModel;
           default = null;
           example = {
             provider = "opencode-go";
             model = "glm-5.3-flash";
           };
           description = "small model for helper calls (compression, titles, ...) and a fast subagent route.";
+        };
+
+        deepModel = lib.mkOption {
+          type = lib.types.nullOr routeModel;
+          default = null;
+          example = {
+            provider = "opencode-go";
+            model = "glm-5.3";
+          };
+          description = "strong model a subagent may pick for hard tasks, as the deep route.";
         };
 
         soul = lib.mkOption {
@@ -302,7 +323,7 @@
       config = {
         services.hermes-agent = {
           enable = true;
-          catalogPlugins = lib.mkIf (cfg.fastModel != null) [ "advanced-delegation" ];
+          catalogPlugins = lib.mkIf (routes != [ ]) [ "advanced-delegation" ];
           skillDirs = [ "${soulTemplatesSkill}/soul-templates" ] ++ map (tool: tool.skill) toolSkills;
           addToSystemPackages = true;
 
