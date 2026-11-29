@@ -77,6 +77,20 @@ _: {
         hash = "sha256-SXSZb9MoqPp3Uay8yt9xKDfU6dcDr88HBnkWzjNqPQ8=";
         dependencies = [ mnemosyne-memory ];
       };
+
+      stateDir = config.services.hermes-agent.stateDir;
+
+      # all 42 tool schemas go out in full on every model call, 9k of a new
+      # session's 22k tokens. recall and saving of user turns run as hooks
+      # and need no tool
+      mnemosyneConfig = (pkgs.formats.yaml { }).generate "mnemosyne-config.yaml" {
+        tools = [
+          "mnemosyne_remember"
+          "mnemosyne_recall"
+          "mnemosyne_update"
+          "mnemosyne_forget"
+        ];
+      };
     in
     {
       services.hermes-agent = {
@@ -84,5 +98,13 @@ _: {
         extraPythonPackages = [ mnemosyne-hermes ];
         overrides.memory.provider = "mnemosyne";
       };
+
+      # mnemosyne reads memory.mnemosyne.* from HERMES_HOME/config.yaml, never
+      # the managed one, and has no env var for tools; its own config is the
+      # second place it looks
+      systemd.tmpfiles.rules = [
+        "d ${stateDir}/.hermes/mnemosyne 0750 hermes hermes - -"
+        "L+ ${stateDir}/.hermes/mnemosyne/config.yaml - - - - ${mnemosyneConfig}"
+      ];
     };
 }
