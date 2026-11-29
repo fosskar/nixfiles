@@ -490,8 +490,11 @@
         # NPM_CONFIG_PREFIX and VIRTUAL_ENV only tell the installers where to
         # write; without their bin dirs on PATH the agent cannot run what it
         # installed, not even pip itself
+        # no PAMName: a login session moves the agent into a session scope,
+        # which is stopped with SIGTERM and SIGHUP. hermes has no SIGHUP handler
+        # and died before its shutdown ran. lingering alone gives it the user
+        # manager its cron scopes need
         systemd.services.hermes-agent = {
-          serviceConfig.PAMName = "login";
           # "+" runs as root
           serviceConfig.ExecStartPre = lib.mkBefore [
             "+${pkgs.coreutils}/bin/chown ${cfg.user}:${cfg.group} ${stateDir}/.hermes/config.yaml"
@@ -507,8 +510,6 @@
             ''}"
           ];
           environment = {
-            # system users otherwise get a session that does not start a user manager.
-            XDG_SESSION_CLASS = "background";
             HERMES_MANAGED = lib.mkForce "false";
             HERMES_MANAGED_DIR = "${managedDir}";
             HERMES_LAZY_INSTALL_TARGET = "${stateDir}/lazy-deps";
