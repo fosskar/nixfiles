@@ -652,11 +652,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795985886,
-        "narHash": "sha256-Zd1g/+LXOHcNPvzZnk8BJkwuU++R5eUPl82U15DarrU=",
+        "lastModified": 1796046899,
+        "narHash": "sha256-lbW7AS6MzmlzOUNhBa/UVY9MsGt7N9yt+ARgE+d1G14=",
         "owner": "anomalyco",
         "repo": "hex",
-        "rev": "fe302f0f6d0cc012f95f691e1c387ec3a91cc9bd",
+        "rev": "a3476ecc6af9ce034a813cfe2204b7f9ebc841eb",
         "type": "github"
       },
       "original": {
