@@ -27,16 +27,16 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "vectorcraft-web";
-  version = "0.24.1";
+  version = "0.25.0";
 
   src = fetchFromGitHub {
     owner = "storytold";
     repo = "vectorcraft";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-d6euwjY0zs+JW7hM2Sqgsb+nHoLps7JhmDCGo24elHc=";
+    hash = "sha256-r61Rgn2H4fUXcd7npHCypAf3Z0LNoxEAPNmpP6f6gzM=";
   };
 
-  cargoHash = "sha256-K5Pm4G+8alH0mtyu6kyWP7/wc+OPmI1JBp15wvBKsb0=";
+  cargoHash = "sha256-pFHsj4/gaDau0fEPfZ0IfCo/panIMjLM6frirpweSkc=";
 
   nativeBuildInputs = [
     trunk
