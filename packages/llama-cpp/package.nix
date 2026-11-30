@@ -23,6 +23,15 @@
 
     npmDepsHash = "sha256-0OJIueUN5oD/V2NtVcXTiRW59u2tJIG3OxW8aJ8JDBY=";
 
+    # the web ui layout and build number belong to the pinned src, not to
+    # the version nixpkgs packages
+    npmRoot = "tools/ui";
+    preConfigure = ''
+      pushd ${finalAttrs.npmRoot}
+      LLAMA_BUILD_NUMBER=12359 npm run build
+      popd
+    '';
+
     # nixbox's gpu (cudaCapabilities 12.0 in nvidia.nix); the flake pkgs keep
     # the default capabilities, which compile kernels for every architecture
     cmakeFlags =
