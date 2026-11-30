@@ -16,9 +16,6 @@
       # silo binds every port to all interfaces; the firewall stays closed
       listenPort = 8190;
       listenUrl = "http://127.0.0.1:${toString listenPort}";
-      # jellyfin has 8096
-      jellyfinPort = 8196;
-      jellyfinHost = "silo-jellyfin.${flake-self.domains.local}";
       dataDir = "/var/lib/silo";
       mediaRoot = "/tank/media";
       redis = config.services.redis.servers.silo;
@@ -218,16 +215,16 @@
           path = [ config.services.postgresql.package ];
           environment = {
             PORT = toString listenPort;
-            JF_PORT = toString jellyfinPort;
-            # audiobookshelf has 13378
-            ABS_PORT = "13379";
             DATABASE_URL = "postgres://silo@/silo?host=/run/postgresql&sslmode=disable";
             REDIS_URL = "unix://${redis.unixSocket}";
             SILO_PLUGIN_CACHE_DIR = "${dataDir}/plugins";
             HOME = dataDir;
             # settings set here are stored at startup and read-only in the admin ui
             SILO_PUBLIC_URL = "https://${localHost}";
-            SILO_JELLYFIN_PUBLIC_URL = "https://${jellyfinHost}";
+            # the silo apps use the native api; nothing here uses the
+            # jellyfin or audiobookshelf compatible listeners
+            SILO_JELLYFIN_ENABLED = "false";
+            SILO_AUDIOBOOKSHELF_ENABLED = "false";
             SILO_SMTP_ENABLED = "true";
             # port 587 is starttls
             SILO_SMTP_SECURITY = "starttls";
@@ -636,13 +633,6 @@
             }
           '';
         };
-
-        # jellyfin clients such as streamyfin connect here
-        services.caddy.virtualHosts.${jellyfinHost}.extraConfig = ''
-          reverse_proxy http://127.0.0.1:${toString jellyfinPort} {
-            flush_interval -1
-          }
-        '';
       }
       // lib.optionalAttrs (options ? preservation) {
         preservation.preserveAt."/persist".directories = [
