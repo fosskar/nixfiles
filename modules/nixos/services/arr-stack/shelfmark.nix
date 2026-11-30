@@ -133,6 +133,11 @@
                 SABNZBD_API_KEY=$(< /run/arr-api-keys/sabnzbd/api-key)
                 OIDC_CLIENT_SECRET=$(< "$CREDENTIALS_DIRECTORY/oauth-client-secret")
                 export PROWLARR_API_KEY SABNZBD_API_KEY OIDC_CLIENT_SECRET
+                # the smtp server for email output; each user picks email
+                # output and their recipient, such as a kindle, in the ui
+                export EMAIL_SMTP_HOST="$SMTP_HOST" EMAIL_SMTP_PORT="$SMTP_PORT" \
+                  EMAIL_SMTP_USERNAME="$SMTP_USERNAME" EMAIL_SMTP_PASSWORD="$SMTP_PASSWORD" \
+                  EMAIL_FROM="$SMTP_FROM"
                 exec ${lib.getExe cfg.package} -b ${cfg.environment.FLASK_HOST}:${cfg.environment.FLASK_PORT}
               ''
             );
@@ -145,6 +150,7 @@
               "${mediaRoot}/books"
               "${mediaRoot}/downloads"
             ];
+            EnvironmentFile = config.clan.core.vars.generators.smtp.files."smtp-env".path;
             LoadCredential = "oauth-client-secret:${generator.files."oauth-client-secret".path}";
             UMask = lib.mkForce "0002";
           };
