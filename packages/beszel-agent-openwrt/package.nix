@@ -2,20 +2,20 @@
   lib,
   stdenvNoCC,
   fetchurl,
-  nix-update-script,
 }:
 # apk for the openwrt router and ap (both filogic, aarch64_cortex-a53);
 # the openwrt deploy installs it through passthru.openwrtExternalPackage
 let
   arch = "aarch64_cortex-a53";
+  pkgRelease = "r2";
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "beszel-agent-openwrt";
-  version = "0.21.1";
+  version = "0.21.2";
 
   src = fetchurl {
-    url = "https://github.com/vernette/beszel-agent-openwrt/releases/download/v${finalAttrs.version}/beszel-agent-${finalAttrs.version}-r1_${arch}.apk";
-    hash = "sha256-KZpgYyMjeRTl5moZMjI1oa4JO/qKlGP/VGHcmSN8x/M=";
+    url = "https://github.com/vernette/beszel-agent-openwrt/releases/download/v${finalAttrs.version}/beszel-agent-${finalAttrs.version}-${pkgRelease}_${arch}.apk";
+    hash = "sha256-BTvy5eUJap3VdDxQoG3tIsNysJIIO1N5uELudzF2In8=";
   };
 
   dontUnpack = true;
@@ -27,13 +27,6 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   '';
 
   passthru = {
-    updateScript = nix-update-script {
-      extraArgs = [
-        "--version-regex"
-        "^v(.*)$"
-      ];
-    };
-
     # the device downloads the release asset and checks its sha256 before
     # apk installs it
     openwrtExternalPackage =
@@ -45,7 +38,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       in
       {
         name = "beszel-agent";
-        checkCommand = ''apk list -I beszel-agent | grep -q "^beszel-agent-${finalAttrs.version}-r1 "'';
+        checkCommand = ''apk list -I beszel-agent | grep -q "^beszel-agent-${finalAttrs.version}-${pkgRelease} "'';
         installCommand = ''
           (
             set -e

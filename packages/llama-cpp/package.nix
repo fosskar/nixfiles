@@ -12,22 +12,23 @@
 # its rpc servers must run the same build: the ggml rpc protocol is versioned
 (pkgs.llama-cpp.override { inherit cudaSupport vulkanSupport rpcSupport; }).overrideAttrs (
   finalAttrs: old: {
-    version = "1.0.0";
+    version = "1.1.0";
 
     src = fetchFromGitHub {
       owner = "ggml-org";
       repo = "llama.cpp";
       tag = "v${finalAttrs.version}";
-      hash = "sha256-aYziwYzK9Zj7sopAEsrANhMGs4BO0F2g0cDCGmYLxDA=";
+      hash = "sha256-0O3An2dgjy3HGF6T3ZDiEPwnv26+6B8os7htE6ocG8I=";
     };
 
-    npmDepsHash = "sha256-0OJIueUN5oD/V2NtVcXTiRW59u2tJIG3OxW8aJ8JDBY=";
+    npmDepsHash = "sha256-lKvSNPTG1Mh0Z+zC4yKhS/spZH+oz4BnznwhCqhrREE=";
 
     # the web ui layout and build number belong to the pinned src, not to
     # the version nixpkgs packages
-    npmRoot = "tools/ui";
+    npmRoot = "ui/lib/ui";
     preConfigure = ''
       pushd ${finalAttrs.npmRoot}
+      substituteInPlace package.json --replace-fail " && publint" ""
       LLAMA_BUILD_NUMBER=12359 npm run build
       popd
     '';

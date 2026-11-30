@@ -23,9 +23,13 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     runHook postInstall
   '';
 
-  # the repo releases every extension under its own <app>-v<version> tag
+  # the repo releases every extension under its own <app>-v<version> tag;
+  # releases.atom only returns the last 10 releases across all extensions
   passthru.updateScript = nix-update-script {
     extraArgs = [
+      "--use-github-releases"
+      "--github-releases-limit"
+      "100"
       "--version-regex"
       "^excalidraw-v(\\d+\\.\\d+\\.\\d+)$"
     ];
