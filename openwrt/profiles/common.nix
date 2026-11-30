@@ -17,6 +17,12 @@
       type = lib.types.str;
       description = "sops key holding the beszel-agent token for this device";
     };
+
+    beszelFingerprint = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "pinned beszel-agent fingerprint so openwrt-diff stays clean";
+    };
   };
 
   config = {
@@ -62,6 +68,9 @@
           public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHN601z/tNqh+R7x9JaCDayBioT2aQs1tEGv0tOSF/wu";
           hub_url = "https://beszel.${flake-self.domains.local}";
           token = "@${config.beszelTokenSecret}@";
+        }
+        // lib.optionalAttrs (config.beszelFingerprint != null) {
+          fingerprint = config.beszelFingerprint;
         };
 
         system.system = [

@@ -105,6 +105,7 @@ in
   host = router.lan;
   hostname = "openwrt";
   beszelTokenSecret = "beszel_token_router";
+  beszelFingerprint = "32f86d38424a556cc5f03c92beed4f9691450e62ed6d9169";
 
   roaming.radios = {
     main_2g = "radio0";
@@ -278,8 +279,9 @@ in
           type = "mac80211";
           path = "platform/soc/18000000.wifi+1";
           band = "5g";
+          # non-DFS 40 MHz block (36+40); AP uses 44+48 so neither overlaps nor hits airport radar
           channel = "36";
-          htmode = "HE80";
+          htmode = "HE40";
           cell_density = "1";
           country = "DE";
         };
