@@ -328,11 +328,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795968665,
-        "narHash": "sha256-gh2oZfanxBo0wNw1tIMitm/+nJyd80cNc8aaT0up1k0=",
+        "lastModified": 1796004242,
+        "narHash": "sha256-KSOD7P5BmGR8/5Smp9oo55/cbvsZiGkD29pmEONbnW8=",
         "owner": "fosskar",
         "repo": "fencr",
-        "rev": "dd96acfc35de1d29421b4c22ebc43f06aae77eb7",
+        "rev": "5243a6902b1e18058bc95c93ce9fad92a5d0a1c3",
         "type": "github"
       },
       "original": {
