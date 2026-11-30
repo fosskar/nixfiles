@@ -1,4 +1,28 @@
-{ inputs, ... }:
+{ inputs, lib, ... }:
+let
+  # upstream commits version 0.0.0 and only release jobs stamp the real one;
+  # the flake package keeps 0.0.0, which fails every catalog plugin's
+  # requires_hermes. derive the highest lower bound declared across the pinned
+  # input's plugin catalog once so it tracks flake updates automatically
+  hermesVersion =
+    let
+      catalogDir = "${inputs.hermes-agent}/plugin-catalog";
+      entries = lib.filterAttrs (name: type: type == "regular" && lib.hasSuffix ".yaml" name) (
+        builtins.readDir catalogDir
+      );
+      floorOf =
+        name:
+        let
+          match = builtins.match ".*\nrequires_hermes: *['\"]?>= *v?([0-9]+\\.[0-9]+(\\.[0-9]+)?).*" (
+            "\n" + builtins.readFile "${catalogDir}/${name}"
+          );
+        in
+        if match == null then null else builtins.head match;
+      normalize = v: if builtins.match "[0-9]+\\.[0-9]+" v != null then "${v}.0" else v;
+      floors = map normalize (lib.filter (v: v != null) (map floorOf (lib.attrNames entries)));
+    in
+    lib.foldl' (best: v: if lib.versionOlder best v then v else best) "0.0.0" floors;
+in
 {
   # the engine plus this homelab's agent policy: model, voice, search backend,
   # plugins. identity, channels and skill selection come from the clan service
@@ -315,12 +339,8 @@
           skillDirs = [ "${soulTemplatesSkill}/soul-templates" ] ++ map (tool: tool.skill) toolSkills;
           addToSystemPackages = true;
 
-          # upstream commits version 0.0.0 and only release jobs stamp the real
-          # one; the flake package keeps 0.0.0, which fails every catalog
-          # plugin's requires_hermes. the latest release tag the pinned input
-          # contains; bump it when the input passes a new release
           package = inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
-            version = "0.23.4";
+            version = hermesVersion;
           };
 
           # piper-tts for tts.provider; it is an optional extra outside the default package
