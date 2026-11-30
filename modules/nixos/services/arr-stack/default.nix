@@ -14,9 +14,9 @@
           "sonarr"
           "radarr"
           "prowlarr"
-          "bazarr"
           "sabnzbd"
         ]
+        ++ lib.optional config.services.bazarr.enable "bazarr"
         ++ lib.optional config.services.lidarr.enable "lidarr"
       );
       autheliaEnabled = config.services.authelia.instances.main.enable or false;
@@ -49,11 +49,11 @@
               [
                 "sonarr"
                 "radarr"
-                "bazarr"
                 "sabnzbd"
                 "audiobookshelf"
                 "droppedneedle"
               ]
+              ++ lib.optional config.services.bazarr.enable "bazarr"
               ++ lib.optional config.services.jellyfin.enable "jellyfin"
               ++ lib.optional config.services.lidarr.enable "lidarr"
               ++ lib.optional config.services.navidrome.enable "navidrome"
