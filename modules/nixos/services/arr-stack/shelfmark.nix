@@ -96,6 +96,10 @@
 
             # header link to silo, which serves the downloaded books
             AUDIOBOOK_LIBRARY_URL = "https://media.${flake-self.domains.local}";
+            # marks audiobooks already in the library. audiobookshelf scans the
+            # same folders; silo's compatible api only issues 24 h tokens
+            LIBRARY_CHECK_AUDIOBOOKSHELF_ENABLED = "true";
+            AUDIOBOOKSHELF_URL = "http://127.0.0.1:13378/audiobookshelf";
 
             # ebooks only; audiobooks use SUPPORTED_AUDIOBOOK_FORMATS
             SUPPORTED_FORMATS = "epub";
@@ -149,7 +153,8 @@
                 SABNZBD_API_KEY=$(< /run/arr-api-keys/sabnzbd/api-key)
                 OIDC_CLIENT_SECRET=$(< "$CREDENTIALS_DIRECTORY/oauth-client-secret")
                 HARDCOVER_API_KEY=$(< "$CREDENTIALS_DIRECTORY/hardcover-api-key")
-                export PROWLARR_API_KEY SABNZBD_API_KEY OIDC_CLIENT_SECRET HARDCOVER_API_KEY
+                AUDIOBOOKSHELF_TOKEN=$(< "$CREDENTIALS_DIRECTORY/audiobookshelf-api-key")
+                export PROWLARR_API_KEY SABNZBD_API_KEY OIDC_CLIENT_SECRET HARDCOVER_API_KEY AUDIOBOOKSHELF_TOKEN
                 # the smtp server for email output; each user picks email
                 # output and their recipient, such as a kindle, in the ui
                 export EMAIL_SMTP_HOST="$SMTP_HOST" EMAIL_SMTP_PORT="$SMTP_PORT" \
@@ -172,6 +177,7 @@
             EnvironmentFile = config.clan.core.vars.generators.smtp.files."smtp-env".path;
             LoadCredential = [
               "oauth-client-secret:${generator.files."oauth-client-secret".path}"
+              "audiobookshelf-api-key:${config.clan.core.vars.generators.audiobookshelf-api.files.api-key.path}"
               "hardcover-api-key:${config.clan.core.vars.generators.shelfmark-hardcover.files.api-key.path}"
             ];
             UMask = lib.mkForce "0002";
