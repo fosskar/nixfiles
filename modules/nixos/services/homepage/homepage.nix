@@ -71,7 +71,6 @@
               "Bazarr" = "subtitles";
               "BentoPDF" = "pdf tools, merge, split";
               "Beszel" = "machine metrics, monitoring";
-              "Chaptarr" = "books, ebooks";
               "Continuwuity" = "matrix server";
               "ConvertX" = "file converter";
               "Dawarich" = "location history, gps";
@@ -111,6 +110,7 @@
               "SABnzbd" = "usenet downloads";
               "SearXNG" = "web search";
               "Seerr" = "media requests";
+              "Shelfmark" = "book and audiobook requests";
               "Sonarr" = "series downloads";
               "TRMNL" = "e-ink display";
               "VectorCraft" = "vector graphics";

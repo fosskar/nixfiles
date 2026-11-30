@@ -13,7 +13,6 @@
         [
           "sonarr"
           "radarr"
-          "chaptarr"
           "prowlarr"
           "bazarr"
           "sabnzbd"
@@ -50,7 +49,6 @@
               [
                 "sonarr"
                 "radarr"
-                "chaptarr"
                 "bazarr"
                 "sabnzbd"
                 "jellyfin"

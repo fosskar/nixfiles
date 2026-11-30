@@ -20,7 +20,6 @@
       sources = {
         sonarr = arrConfig config.services.sonarr.user "/var/lib/sonarr/.config/NzbDrone/config.xml";
         radarr = arrConfig config.services.radarr.user "/var/lib/radarr/.config/Radarr/config.xml";
-        chaptarr = arrConfig config.services.chaptarr.user "${config.services.chaptarr.dataDir}/config.xml";
         sabnzbd = {
           user = config.services.sabnzbd.user;
           configFile = "/var/lib/sabnzbd/sabnzbd.ini";

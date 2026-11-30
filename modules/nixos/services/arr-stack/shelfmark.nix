@@ -1,0 +1,206 @@
+{
+  flake.modules.nixos.arrStack =
+    {
+      flake-self,
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      mediaRoot = "/tank/media";
+      serviceName = "shelfmark";
+      localHost = "${serviceName}.${flake-self.domains.local}";
+      listenAddress = "127.0.0.1";
+      listenPort = 8084;
+      listenUrl = "http://${listenAddress}:${toString listenPort}";
+      cfg = config.services.shelfmark;
+      generator = config.clan.core.vars.generators.shelfmark;
+    in
+    {
+      config = {
+        # --- oidc ---
+
+        clan.core.vars.generators.shelfmark = {
+          files."oauth-client-secret-hash" = {
+            owner = "authelia-main";
+            group = "authelia-main";
+          };
+          # read by root through LoadCredential
+          files."oauth-client-secret" = { };
+          runtimeInputs = [
+            pkgs.pwgen
+            pkgs.authelia
+          ];
+          script = ''
+            SECRET=$(pwgen -s 64 1)
+            authelia crypto hash generate pbkdf2 --password "$SECRET" | tail -1 | cut -d' ' -f2 > "$out/oauth-client-secret-hash"
+            echo -n "$SECRET" > "$out/oauth-client-secret"
+          '';
+        };
+
+        # shelfmark reads groups from the id_token and fetches userinfo only
+        # when the token lacks a username or email
+        services.authelia.instances.main.settings.identity_providers.oidc.claims_policies.shelfmark_groups.id_token =
+          [ "groups" ];
+
+        services.authelia.instances.main.settings.identity_providers.oidc.clients = [
+          {
+            client_id = serviceName;
+            client_name = "Shelfmark";
+            client_secret = "{{ secret \"${generator.files."oauth-client-secret-hash".path}\" }}";
+            public = false;
+            consent_mode = "implicit";
+            authorization_policy = "users";
+            require_pkce = true;
+            pkce_challenge_method = "S256";
+            redirect_uris = [ "https://${localHost}/api/auth/oidc/callback" ];
+            scopes = [
+              "openid"
+              "profile"
+              "email"
+              "groups"
+            ];
+            response_types = [ "code" ];
+            grant_types = [ "authorization_code" ];
+            token_endpoint_auth_method = "client_secret_basic";
+            id_token_signed_response_alg = "RS256";
+            claims_policy = "shelfmark_groups";
+          }
+        ];
+
+        # --- service ---
+
+        services.shelfmark = {
+          enable = true;
+          openFirewall = false;
+          environment = {
+            FLASK_HOST = listenAddress;
+            FLASK_PORT = listenPort;
+            TMP_DIR = "${mediaRoot}/downloads/shelfmark";
+
+            AUDIOBOOK_LIBRARY_URL = "https://audiobookshelf.${flake-self.domains.local}";
+
+            # ebooks only; audiobooks use SUPPORTED_AUDIOBOOK_FORMATS
+            SUPPORTED_FORMATS = "epub";
+
+            # audiobookshelf expects one folder per book
+            INGEST_DIR = "${mediaRoot}/books/ebooks";
+            FILE_ORGANIZATION = "organize";
+            TEMPLATE_ORGANIZE = "{Author}/{Title}/{Title}";
+            DESTINATION_AUDIOBOOK = "${mediaRoot}/books/audiobooks";
+            FILE_ORGANIZATION_AUDIOBOOK = "organize";
+
+            PROWLARR_ENABLED = "true";
+            PROWLARR_URL = "http://127.0.0.1:9696";
+            PROWLARR_USENET_CLIENT = "sabnzbd";
+            # sabnzbd host_whitelist rejects unknown Host headers; localhost passes
+            SABNZBD_URL = "http://localhost:8085";
+            # own category keeps shelfmark's jobs out of the arr categories
+            SABNZBD_CATEGORY = "shelfmark";
+
+            # authelia's admin group maps to shelfmark admins, everyone else
+            # the users policy lets in becomes a normal user. without local
+            # auth no local admin is needed; lockout recovery is AUTH_METHOD=none
+            AUTH_METHOD = "oidc";
+            OIDC_DISCOVERY_URL = "https://auth.${flake-self.domains.public}/.well-known/openid-configuration";
+            OIDC_CLIENT_ID = serviceName;
+            OIDC_ADMIN_GROUP = "admin";
+            OIDC_USE_ADMIN_GROUP = "true";
+            OIDC_AUTO_PROVISION = "true";
+            OIDC_AUTO_REDIRECT = "true";
+            DISABLE_LOCAL_AUTH = "true";
+          };
+        };
+
+        systemd.tmpfiles.rules = [ "d ${cfg.environment.TMP_DIR} 2775 root media -" ];
+
+        systemd.services.shelfmark = {
+          after = [
+            "prowlarr.service"
+            "sabnzbd-api.service"
+          ];
+          wants = [
+            "prowlarr.service"
+            "sabnzbd-api.service"
+          ];
+          unitConfig.RequiresMountsFor = [ mediaRoot ];
+          serviceConfig = {
+            # the api keys exist only at runtime, so they are read at start
+            ExecStart = lib.mkForce (
+              pkgs.writeShellScript "shelfmark-start" ''
+                PROWLARR_API_KEY=$(< /run/arr-api-keys/prowlarr/api-key)
+                SABNZBD_API_KEY=$(< /run/arr-api-keys/sabnzbd/api-key)
+                OIDC_CLIENT_SECRET=$(< "$CREDENTIALS_DIRECTORY/oauth-client-secret")
+                export PROWLARR_API_KEY SABNZBD_API_KEY OIDC_CLIENT_SECRET
+                exec ${lib.getExe cfg.package} -b ${cfg.environment.FLASK_HOST}:${cfg.environment.FLASK_PORT}
+              ''
+            );
+            SupplementaryGroups = [
+              "media"
+              "prowlarr-api"
+              "sabnzbd-api"
+            ];
+            ReadWritePaths = [
+              "${mediaRoot}/books"
+              "${mediaRoot}/downloads"
+            ];
+            LoadCredential = "oauth-client-secret:${generator.files."oauth-client-secret".path}";
+            UMask = lib.mkForce "0002";
+          };
+        };
+
+        # --- homepage ---
+
+        services.homepage-dashboard.services = [
+          {
+            "apps" = [
+              {
+                "Shelfmark" = {
+                  href = "https://${localHost}";
+                  icon = "sh-shelfmark";
+                  siteMonitor = listenUrl;
+                };
+              }
+            ];
+          }
+        ];
+
+        # --- gatus ---
+
+        services.gatus.settings.endpoints = [
+          {
+            name = "Shelfmark";
+            url = "${listenUrl}/api/health";
+            enabled = true;
+            alerts = [ { type = "matrix"; } ];
+            interval = "5m";
+            conditions = [ "[STATUS] == 200" ];
+          }
+        ];
+
+        # --- caddy ---
+
+        services.caddy.virtualHosts.${localHost}.extraConfig = ''
+          reverse_proxy ${listenUrl}
+        '';
+
+        # --- backup ---
+
+        clan.core.state.shelfmark = {
+          folders = [ "/var/backup/shelfmark" ];
+          preBackupScript = ''
+            export PATH=${
+              lib.makeBinPath [
+                pkgs.sqlite
+                pkgs.coreutils
+              ]
+            }
+            mkdir -p /var/backup/shelfmark
+            sqlite3 /var/lib/private/shelfmark/users.db ".backup '/var/backup/shelfmark/users.db'"
+            cp /var/lib/private/shelfmark/settings.json /var/backup/shelfmark/settings.json
+          '';
+        };
+      };
+    };
+}
