@@ -26,8 +26,12 @@ def setup(repo: Path) -> None:
     token = secrets["git"]["data"]["token"]
     os.environ["FORGE_TOKEN"] = token
     os.environ["GITHUB_TOKEN"] = token
+    extra_nix_config = f"experimental-features = nix-command flakes\naccess-tokens = github.com={token}"
+    existing_nix_config = os.environ.get("NIX_CONFIG", "").strip()
     os.environ["NIX_CONFIG"] = (
-        f"experimental-features = nix-command flakes\naccess-tokens = github.com={token}"
+        f"{existing_nix_config}\n{extra_nix_config}"
+        if existing_nix_config
+        else extra_nix_config
     )
 
     run(repo=repo, cmd=["git", "config", "--global", "user.name", BOT_NAME])

@@ -15,6 +15,8 @@ from pathlib import Path
 import pipeline
 from pipeline import capture, run
 
+from packages import PACKAGE_ROOTS, script_cmd
+
 _IGNORED_DIRS = {".git", "node_modules", "__pycache__"}
 
 
@@ -80,7 +82,7 @@ def commit_message(inp: FlakeInput, old: dict | None, new: dict | None) -> str:
     if not (old and new):
         return msg
     old_rev, new_rev = old.get("rev"), new.get("rev")
-    if old_rev and new_rev and old.get("type") == "github":
+    if old_rev and new_rev and old_rev != new_rev and old.get("type") == "github":
         compare = (
             f"https://github.com/{old['owner']}/{old['repo']}"
             f"/compare/{old_rev}...{new_rev}"
@@ -89,26 +91,64 @@ def commit_message(inp: FlakeInput, old: dict | None, new: dict | None) -> str:
     return msg
 
 
-def refresh_package_hashes(repo: Path) -> list[str]:
-    """Run every executable packages/*/update.sh --hash-only; return touched files.
+def _supports_hash_only(script: Path) -> bool:
+    try:
+        return "--hash-only" in script.read_text(errors="replace")
+    except OSError:
+        return False
+
+
+def _touched_paths(repo: Path, roots: list[str]) -> list[str]:
+    if not roots:
+        return []
+    raw = capture(
+        repo=repo,
+        cmd=["git", "status", "--porcelain", "-z", "--", *roots],
+    ).stdout
+    entries = raw.split("\0")
+    paths: list[str] = []
+    idx = 0
+    while idx < len(entries):
+        entry = entries[idx]
+        idx += 1
+        if not entry:
+            continue
+        status = entry[:2]
+        path = entry[3:]
+        paths.append(path)
+        if status[0] in ("R", "C") or status[1] in ("R", "C"):
+            # -z emits the original path as an extra NUL-terminated entry.
+            idx += 1
+    return paths
+
+
+def refresh_package_hashes(repo: Path, inp: FlakeInput) -> list[str]:
+    """Run executable update.sh --hash-only scripts when a root nixpkgs input
+    moves; return touched files.
 
     Fixed-output hashes such as caddy.withPlugins depend on nixpkgs, so the
     input bump must carry them or its own build fails.
     """
-    for script in sorted((repo / "packages").glob("*/update.sh")):
-        if os.access(script, os.X_OK):
-            # /usr/bin/env is absent in the effect sandbox; see packages.update
-            run(repo=repo, cmd=["nix", str(script), "--hash-only"])
-    status = capture(
-        repo=repo, cmd=["git", "status", "--porcelain", "--", "packages"]
-    ).stdout
-    return [line[3:] for line in status.splitlines()]
+    if inp.flake_dir != "." or not (
+        inp.name == "nixpkgs" or inp.name.startswith("nixpkgs-")
+    ):
+        return []
+    existing_roots: list[str] = []
+    for rel_root in PACKAGE_ROOTS:
+        root = repo / rel_root
+        if not root.is_dir():
+            continue
+        existing_roots.append(str(rel_root))
+        for script in sorted(root.glob("*/update.sh")):
+            if os.access(script, os.X_OK) and _supports_hash_only(script):
+                run(repo=repo, cmd=script_cmd(script, "--hash-only"))
+    return _touched_paths(repo, existing_roots)
 
 
 def process_input(
     repo: Path, inp: FlakeInput, forge: pipeline.Forge | None, prs: list[dict]
 ) -> int | None:
-    pipeline.checkout(repo, inp.branch, prs)
+    pipeline.checkout(repo, inp.branch, prs, forge=forge)
 
     lock_rel = f"{inp.flake_dir}/flake.lock" if inp.flake_dir != "." else "flake.lock"
     old = _locked_rev(repo, inp)
@@ -122,10 +162,12 @@ def process_input(
         print(f":: {inp.unit} - no update")
         return pipeline.push_rebase(repo, inp.branch, forge, prs)
     new = _locked_rev(repo, inp)
-    refreshed = refresh_package_hashes(repo)
+    refreshed = refresh_package_hashes(repo, inp)
 
     message = commit_message(inp, old, new)
-    run(repo=repo, cmd=["git", "commit", "-m", message, "--", lock_rel, *refreshed])
+    paths = [lock_rel, *refreshed]
+    run(repo=repo, cmd=["git", "add", "--", *paths])
+    run(repo=repo, cmd=["git", "commit", "-m", message, "--", *paths])
     return pipeline.publish(repo, inp.branch, message, forge, prs)
 
 

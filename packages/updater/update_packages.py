@@ -30,6 +30,17 @@ def group_packages(packages: list[Package]) -> dict[str, list[Package]]:
     return dict(sorted(groups.items()))
 
 
+def select_package(
+    groups: dict[str, list[Package]], name: str
+) -> dict[str, list[Package]]:
+    """Filter to a single package while preserving its group key and branch."""
+    return {
+        group: [pkg for pkg in members if pkg.name == name]
+        for group, members in groups.items()
+        if any(pkg.name == name for pkg in members)
+    }
+
+
 def commit_message(group: str, messages: list[str]) -> str:
     if len(messages) == 1:
         return messages[0]
@@ -44,9 +55,10 @@ def process_group(
     prs: list[dict],
 ) -> int | None:
     branch = f"update-package-{group}"
-    pipeline.checkout(repo, branch, prs)
+    pipeline.checkout(repo, branch, prs, forge=forge)
 
     updated: list[tuple[str, UpdateResult]] = []
+    failed: list[str] = []
     for pkg in pkgs:
         rel = str(pkg.path.relative_to(repo))
         try:
@@ -56,42 +68,48 @@ def process_group(
             # restore only this package: earlier group members are updated
             run(repo=repo, cmd=["git", "checkout", "HEAD", "--", rel])
             run(repo=repo, cmd=["git", "clean", "-fd", "--", rel])
+            failed.append(pkg.name)
             continue
         if not result.changed:
             print(f":: {pkg.name} - no update")
             continue
         updated.append((rel, result))
 
+    pr_index: int | None = None
     if not updated:
-        return pipeline.push_rebase(repo, branch, forge, prs)
+        pr_index = pipeline.push_rebase(repo, branch, forge, prs)
+    else:
+        rels = [rel for rel, _ in updated]
+        run(repo=repo, cmd=["nix", "fmt", "--", *rels])
+        run(repo=repo, cmd=["git", "add", *rels])
+        messages: list[str] = []
+        for rel, result in updated:
+            # nix fmt can normalize an update.sh rewrite back to the committed
+            # content, leaving nothing staged.
+            staged = run(
+                repo=repo,
+                cmd=["git", "diff", "--cached", "--quiet", "--", rel],
+                check=False,
+            )
+            if staged.returncode == 0:
+                print(f":: {result.name} - no update")
+                continue
+            messages.append(
+                changelog.fix_stale_urls(result.message)
+                if result.message
+                else f"update {result.name}"
+            )
 
-    rels = [rel for rel, _ in updated]
-    run(repo=repo, cmd=["nix", "fmt", "--", *rels])
-    run(repo=repo, cmd=["git", "add", *rels])
-    messages: list[str] = []
-    for rel, result in updated:
-        # nix fmt can normalize an update.sh rewrite back to the committed
-        # content, leaving nothing staged.
-        staged = run(
-            repo=repo,
-            cmd=["git", "diff", "--cached", "--quiet", "--", rel],
-            check=False,
-        )
-        if staged.returncode == 0:
-            print(f":: {result.name} - no update")
-            continue
-        messages.append(
-            changelog.fix_stale_urls(result.message)
-            if result.message
-            else f"update {result.name}"
-        )
+        if not messages:
+            pr_index = pipeline.push_rebase(repo, branch, forge, prs)
+        else:
+            message = commit_message(group, messages)
+            run(repo=repo, cmd=["git", "commit", "-m", message])
+            pr_index = pipeline.publish(repo, branch, message, forge, prs)
 
-    if not messages:
-        return pipeline.push_rebase(repo, branch, forge, prs)
-
-    message = commit_message(group, messages)
-    run(repo=repo, cmd=["git", "commit", "-m", message])
-    return pipeline.publish(repo, branch, message, forge, prs)
+    if failed:
+        raise pipeline.UnitFailure(failed, pr_index)
+    return pr_index
 
 
 def main() -> int:
@@ -109,14 +127,15 @@ def main() -> int:
     args = parser.parse_args()
     repo = args.repo.resolve()
 
-    packages = discover(repo)
+    groups = group_packages(discover(repo))
     if args.package:
-        packages = [p for p in packages if p.name == args.package]
-        if not packages:
+        groups = select_package(groups, args.package)
+        if not groups:
             sys.exit(f"package {args.package!r} not found")
     if args.list:
-        for pkg in packages:
-            print(f"{pkg.name}\t{pkg.method}")
+        for members in groups.values():
+            for pkg in members:
+                print(f"{pkg.name}\t{pkg.method}")
         return 0
 
     forge, prs = pipeline.connect(repo, dry_run=args.dry_run)
@@ -124,7 +143,7 @@ def main() -> int:
     return pipeline.run_units(
         {
             group: partial(process_group, repo, group, pkgs, forge, prs)
-            for group, pkgs in group_packages(packages).items()
+            for group, pkgs in groups.items()
         },
         forge,
         "group",

@@ -11,6 +11,8 @@ from pathlib import Path
 
 from pipeline import capture, run
 
+PACKAGE_ROOTS = (Path("packages"), Path("nix/packages"))
+
 
 @dataclass
 class Package:
@@ -27,25 +29,64 @@ class UpdateResult:
     message: str | None = None
 
 
+def _is_nix_update(arg: str) -> bool:
+    return arg == "nix-update" or arg.rsplit("/", 1)[-1] == "nix-update"
+
+
 def parse_update_script(value: object) -> list[str] | None:
     # Only the nix-update-script list form is usable here; a path form
-    # (updateScript = ./update.sh) is handled by the update.sh fallback.
-    return value if isinstance(value, list) else None
+    # (updateScript = ./update.sh) or a foreign list script (e.g. gitUpdater)
+    # falls through to the update.sh fallback instead of running nix-update.
+    if (
+        isinstance(value, list)
+        and value
+        and all(isinstance(arg, str) for arg in value)
+        and _is_nix_update(value[0])
+    ):
+        return value
+    return None
 
 
 def classify(update_script: list[str] | None, has_update_sh: bool) -> str | None:
-    if update_script is not None:
-        return "nix-update"
+    # An explicit executable update.sh in the package directory overrides any
+    # passthru.updateScript (which may be inherited from an overridden nixpkgs
+    # package such as pkgs.caddy.withPlugins).
     if has_update_sh:
         return "script"
+    if update_script is not None:
+        return "nix-update"
     return None
+
+
+def script_cmd(script: Path, *extra: str) -> list[str]:
+    # update.sh commonly uses `#!/usr/bin/env nix`, and /usr/bin/env is absent
+    # in the effect sandbox; invoke nix directly for those, else run directly.
+    try:
+        first_line = script.read_text(errors="replace").splitlines()[0]
+    except (OSError, IndexError):
+        first_line = ""
+    if first_line.startswith("#!") and first_line.rstrip().endswith("nix"):
+        return ["nix", str(script), *extra]
+    return [str(script), *extra]
 
 
 def _update_scripts(repo: Path) -> dict[str, object]:
     # Probe the flake attrs instead of grepping package.nix: updateScript
     # may be defined in another file the package imports. One eval for all
-    # packages; stderr stays visible if it fails.
+    # packages; tryEval prevents one broken or non-JSON updateScript from
+    # aborting discovery for the rest.
     system = capture(repo=repo, cmd=["nix", "config", "show", "system"]).stdout
+    expr = (
+        "builtins.mapAttrs (_: p: "
+        "let r = builtins.tryEval ("
+        "let u = p.updateScript or null; "
+        "in if builtins.isList u then builtins.map toString u else null"
+        "); "
+        "in if r.success && r.value != null "
+        "then let forced = builtins.tryEval (builtins.deepSeq r.value r.value); "
+        "in if forced.success then forced.value else null "
+        "else null)"
+    )
     result = subprocess.run(
         [
             "nix",
@@ -53,7 +94,7 @@ def _update_scripts(repo: Path) -> dict[str, object]:
             "--json",
             f".#packages.{system.strip()}",
             "--apply",
-            "builtins.mapAttrs (_: p: p.updateScript or null)",
+            expr,
         ],
         cwd=repo,
         stdout=subprocess.PIPE,
@@ -66,7 +107,8 @@ def _update_scripts(repo: Path) -> dict[str, object]:
 def discover(repo: Path) -> list[Package]:
     scripts = _update_scripts(repo)
     packages: list[Package] = []
-    for root in (repo / "packages", repo / "nix" / "packages"):
+    for rel_root in PACKAGE_ROOTS:
+        root = repo / rel_root
         if not root.is_dir():
             continue
         for pkg_dir in sorted(root.iterdir()):
@@ -100,10 +142,6 @@ def _git_touched(repo: Path, rel: str) -> bool:
     )
 
 
-def _is_nix_update(arg: str) -> bool:
-    return arg == "nix-update" or arg.rsplit("/", 1)[-1] == "nix-update"
-
-
 def nix_update_cmd(name: str, script: list[str], msg_file: str) -> list[str]:
     # updateScript is `[<nix-update>, <args...>]`; call nix-update with
     # those args. --use-update-script re-runs it in a nix develop shell
@@ -116,21 +154,22 @@ def update(repo: Path, pkg: Package) -> UpdateResult:
     rel = str(pkg.path.relative_to(repo))
     if pkg.method == "nix-update":
         with tempfile.NamedTemporaryFile("r", suffix=".msg") as msg:
-            run(repo=repo, cmd=nix_update_cmd(pkg.name, pkg.update_args, msg.name))
+            run(
+                repo=repo,
+                cmd=nix_update_cmd(pkg.name, pkg.update_args or [], msg.name),
+            )
             message = Path(msg.name).read_text().strip() or None
         changed = _git_touched(repo, rel)
         return UpdateResult(pkg.name, changed, message if changed else None)
 
     old = _read_version(repo, pkg.name)
-    # update.sh has a `#!/usr/bin/env nix` shebang; /usr/bin/env is absent
-    # in the effect sandbox, so invoke nix on the script directly.
-    run(repo=repo, cmd=["nix", str(pkg.path / "update.sh")])
+    run(repo=repo, cmd=script_cmd(pkg.path / "update.sh"))
     changed = _git_touched(repo, rel)
-    new = _read_version(repo, pkg.name)
     if not changed:
-        message = None
-    elif old == new:
+        return UpdateResult(pkg.name, False, None)
+    new = _read_version(repo, pkg.name)
+    if old == new:
         message = f"{pkg.name}: update"
     else:
         message = f"{pkg.name}: {old or 'unknown'} -> {new or 'unknown'}"
-    return UpdateResult(pkg.name, changed, message)
+    return UpdateResult(pkg.name, True, message)

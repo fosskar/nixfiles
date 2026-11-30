@@ -17,11 +17,12 @@ from unittest import mock
 
 import changelog
 import pipeline
+import update_effect
 import update_flake_inputs
 import update_packages
 from forge import ForgeError, Github
 from update_flake_inputs import FlakeInput
-from update_packages import commit_message, group_packages
+from update_packages import commit_message, group_packages, select_package
 
 import packages
 from packages import (
@@ -31,6 +32,7 @@ from packages import (
     discover,
     nix_update_cmd,
     parse_update_script,
+    script_cmd,
 )
 
 
@@ -65,6 +67,14 @@ class TestGrouping(unittest.TestCase):
     def test_singleton_keeps_full_name(self):
         groups = group_packages([pkg("garage-ui"), pkg("example")])
         self.assertEqual(list(groups), ["example", "garage-ui"])
+
+    def test_select_package_preserves_group_key(self):
+        groups = group_packages(
+            [pkg("netbird-client"), pkg("netbird-server"), pkg("example")]
+        )
+        selected = select_package(groups, "netbird-client")
+        self.assertEqual(list(selected), ["netbird"])
+        self.assertEqual([p.name for p in selected["netbird"]], ["netbird-client"])
 
 
 class TestCommitMessage(unittest.TestCase):
@@ -121,10 +131,14 @@ class TestProcessGroupFailure(unittest.TestCase):
             with (
                 mock.patch("update_packages.update", side_effect=fake_update),
                 mock.patch("update_packages.run", side_effect=fake_run),
-                mock.patch("update_packages.pipeline.publish", return_value=None),
+                mock.patch("update_packages.pipeline.publish", return_value=9),
                 contextlib.redirect_stdout(io.StringIO()),
+                self.assertRaises(pipeline.UnitFailure) as ctx,
             ):
                 update_packages.process_group(repo, "a", pkgs, None, [])
+
+            self.assertEqual(ctx.exception.failed, ["a-two"])
+            self.assertEqual(ctx.exception.pr_index, 9)
 
             show = subprocess.run(
                 ["git", "show", "--name-only", "--format=%s", "HEAD"],
@@ -140,6 +154,17 @@ class TestProcessGroupFailure(unittest.TestCase):
                 (repo / "packages" / "a-two" / "package.nix").read_text(), "old\n"
             )
             self.assertEqual(nix_calls, [["nix", "fmt", "--", "packages/a-one"]])
+
+    def test_run_units_fails_and_still_sweeps_partial_pr(self):
+        forge_mock = mock.Mock()
+
+        def failing_unit():
+            raise pipeline.UnitFailure(["a-two"], pr_index=9)
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = pipeline.run_units({"a": failing_unit}, forge_mock, "group")
+        self.assertEqual(rc, 1)
+        forge_mock.merge_if_green.assert_called_once_with(9)
 
 
 class TestProcessGroupNoUpdate(unittest.TestCase):
@@ -193,8 +218,34 @@ class TestChangelog(unittest.TestCase):
             out = changelog.enrich(self.COMPARE)
         self.assertNotIn("<details>", out)
 
+    def test_truncation_closes_open_code_fence(self):
+        body = "intro\n```nix\n" + "a = 1;\n" * 50 + "```"
+        with mock.patch.object(changelog, "_release_body", return_value=body):
+            out = changelog.enrich(self.COMPARE, max_len=40)
+        self.assertIn("```\n\n… (truncated)\n\n</details>", out)
+
+    def test_release_body_uses_forge_token_and_quotes_tag(self):
+        changelog._cache.clear()
+        resp = mock.MagicMock()
+        resp.__enter__.return_value.read.return_value = b'{"body": "ok"}'
+        with (
+            mock.patch.dict("os.environ", {"FORGE_TOKEN": "ftok"}, clear=True),
+            mock.patch("changelog.urllib.request.urlopen", return_value=resp) as uopen,
+            mock.patch("changelog.json.load", return_value={"body": "notes"}),
+        ):
+            self.assertEqual(changelog._release_body("o", "r", "pkg/v1+1"), "notes")
+        req = uopen.call_args[0][0]
+        self.assertEqual(
+            req.full_url,
+            "https://api.github.com/repos/o/r/releases/tags/pkg%2Fv1%2B1",
+        )
+        self.assertEqual(req.get_header("Authorization"), "Bearer ftok")
+
 
 class TestFixStaleUrls(unittest.TestCase):
+    def test_empty_message_unchanged(self):
+        self.assertEqual(changelog.fix_stale_urls(""), "")
+
     def test_rewrites_changelog_line(self):
         msg = (
             "limux: 0.1.19 -> 0.1.21\n\n"
@@ -356,12 +407,17 @@ class TestFlakeInputs(unittest.TestCase):
         subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True)
         script = self.repo / "packages" / "caddy" / "update.sh"
         script.parent.mkdir(parents=True)
-        script.write_text("#!/bin/sh\n")
+        script.write_text("#!/usr/bin/env nix\n# --hash-only\n")
         script.chmod(0o755)
         (script.parent / "package.nix").write_text("old\n")
+        # executable but without --hash-only: skipped during flake input bumps
+        plain = self.repo / "packages" / "plain" / "update.sh"
+        plain.parent.mkdir(parents=True)
+        plain.write_text("#!/bin/sh\n")
+        plain.chmod(0o755)
         # not executable: no update.sh hook to run
         (self.repo / "packages" / "other").mkdir()
-        (self.repo / "packages" / "other" / "update.sh").write_text("")
+        (self.repo / "packages" / "other" / "update.sh").write_text("# --hash-only\n")
         subprocess.run(["git", "add", "-A"], cwd=self.repo, check=True)
         subprocess.run([*git, "commit", "-qm", "init"], cwd=self.repo, check=True)
 
@@ -444,6 +500,34 @@ class TestFlakeInputs(unittest.TestCase):
         self.assertEqual(msg, "flake: update nixpkgs")
         self.assertNotIn("Diff:", msg)
 
+    def test_commit_message_same_rev_no_diff(self):
+        rev = {"type": "github", "owner": "NixOS", "repo": "nixpkgs", "rev": "aaa111"}
+        inp = update_flake_inputs.FlakeInput(".", "nixpkgs")
+        self.assertEqual(
+            update_flake_inputs.commit_message(inp, rev, rev),
+            "flake: update nixpkgs",
+        )
+
+    def test_hash_refresh_skips_non_nixpkgs_and_nested_inputs(self):
+        script = self.repo / "packages" / "caddy" / "update.sh"
+        script.parent.mkdir(parents=True)
+        script.write_text("#!/usr/bin/env nix\n# --hash-only\n")
+        script.chmod(0o755)
+        with mock.patch("update_flake_inputs.run") as run_mock:
+            self.assertEqual(
+                update_flake_inputs.refresh_package_hashes(
+                    self.repo, FlakeInput(".", "home-manager")
+                ),
+                [],
+            )
+            self.assertEqual(
+                update_flake_inputs.refresh_package_hashes(
+                    self.repo, FlakeInput("sub", "nixpkgs")
+                ),
+                [],
+            )
+        run_mock.assert_not_called()
+
 
 class TestParseOrigin(unittest.TestCase):
     def test_https_with_credentials(self):
@@ -477,7 +561,7 @@ class TestParseOrigin(unittest.TestCase):
 
 class TestForgeRetryStatus(unittest.TestCase):
     def _exhaust(self, exc: Exception, method: str = "GET") -> ForgeError:
-        gh = Github("h", "o", "r", "tok")
+        gh = Github("o", "r", "tok")
         self.urlopen = mock.Mock(side_effect=exc)
         with (
             mock.patch("forge._BACKOFF", (0,)),
@@ -497,7 +581,36 @@ class TestForgeRetryStatus(unittest.TestCase):
         err = urllib.error.HTTPError(
             "https://h/x", 429, "Too Many Requests", email.message.Message(), None
         )
-        self.assertEqual(self._exhaust(err).status, 429)
+        exc = self._exhaust(err)
+        self.assertEqual(exc.status, 429)
+        self.assertTrue(exc.rate_limited)
+
+    def test_403_primary_rate_limit_retried_and_marked(self):
+        headers = email.message.Message()
+        headers["X-RateLimit-Remaining"] = "0"
+        err = urllib.error.HTTPError("https://h/x", 403, "Forbidden", headers, None)
+        exc = self._exhaust(err)
+        self.assertEqual(exc.status, 403)
+        self.assertTrue(exc.rate_limited)
+        self.assertEqual(self.urlopen.call_count, 2)
+
+    def test_403_long_retry_after_defers_without_sleeping(self):
+        headers = email.message.Message()
+        headers["Retry-After"] = "3600"
+        err = urllib.error.HTTPError("https://h/x", 403, "Forbidden", headers, None)
+        exc = self._exhaust(err)
+        self.assertEqual(exc.status, 403)
+        self.assertTrue(exc.rate_limited)
+        self.assertEqual(self.urlopen.call_count, 1)
+
+    def test_transient_502_retried_on_get_only(self):
+        err = urllib.error.HTTPError(
+            "https://h/x", 502, "Bad Gateway", email.message.Message(), None
+        )
+        self._exhaust(err, method="GET")
+        self.assertEqual(self.urlopen.call_count, 2)
+        self._exhaust(err, method="POST")
+        self.assertEqual(self.urlopen.call_count, 1)
 
     def test_exhausted_urlerror_has_no_status(self):
         self.assertIsNone(self._exhaust(urllib.error.URLError("down")).status)
@@ -682,6 +795,93 @@ class TestCheckout(unittest.TestCase):
         self.assertEqual(self.git(self.work, "status", "--porcelain"), "")
         self.assertFalse((self.work / ".git" / "rebase-merge").exists())
 
+    def test_bot_only_conflict_resets_to_main(self):
+        bot_env = {
+            "GIT_AUTHOR_NAME": "fosskar[bot]",
+            "GIT_AUTHOR_EMAIL": "300917551+fosskar[bot]@users.noreply.github.com",
+            "GIT_COMMITTER_NAME": "fosskar[bot]",
+            "GIT_COMMITTER_EMAIL": "300917551+fosskar[bot]@users.noreply.github.com",
+        }
+        bot_branch = "update-flake-input-bot"
+        self.git(self.origin, "switch", "-qc", bot_branch, "HEAD~1")
+        with mock.patch.dict("os.environ", bot_env):
+            self.commit("flake.lock", "lock-bot\n", "flake: update bot")
+        self.git(self.origin, "switch", "-q", "main")
+        self.commit("flake.lock", "lock-main\n", "flake: update other")
+
+        subprocess.run(
+            [
+                "git",
+                "clone",
+                "-q",
+                "--depth",
+                "1",
+                "--single-branch",
+                "-b",
+                "main",
+                f"file://{self.origin}",
+                str(self.work),
+            ],
+            check=True,
+        )
+        with (
+            mock.patch("pipeline.BASE", "main"),
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            pipeline.checkout(
+                self.work,
+                bot_branch,
+                [{"head": {"ref": bot_branch}, "base": {"ref": "main"}, "number": 8}],
+            )
+        self.assertEqual(
+            self.git(self.work, "rev-parse", "HEAD"),
+            self.git(self.origin, "rev-parse", "main"),
+        )
+
+    def test_green_open_pr_merged_before_rebase(self):
+        prs = [{"head": {"ref": self.BRANCH}, "base": {"ref": "main"}, "number": 3}]
+        forge_mock = mock.Mock()
+        forge_mock.merge_if_green.return_value = True
+        subprocess.run(
+            [
+                "git",
+                "clone",
+                "-q",
+                "--depth",
+                "1",
+                "--single-branch",
+                "-b",
+                "main",
+                f"file://{self.origin}",
+                str(self.work),
+            ],
+            check=True,
+        )
+        with (
+            mock.patch("pipeline.BASE", "main"),
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            pipeline.checkout(self.work, self.BRANCH, prs, forge=forge_mock)
+        forge_mock.merge_if_green.assert_called_once_with(3)
+        self.assertEqual(prs, [])
+        self.assertEqual(
+            self.git(self.work, "rev-parse", "HEAD"),
+            self.git(self.origin, "rev-parse", "main"),
+        )
+
+    def test_find_pr_ignores_fork_prs(self):
+        prs = [
+            {
+                "head": {"ref": self.BRANCH, "repo": {"full_name": "other/repo"}},
+                "base": {"ref": "main", "repo": {"full_name": "owner/repo"}},
+                "number": 99,
+            }
+        ]
+        with mock.patch("pipeline.BASE", "main"):
+            self.assertIsNone(pipeline._find_pr(prs, self.BRANCH))
+
 
 class TestRateLimitDeferral(unittest.TestCase):
     """A 429 from the forge defers the input; anything else is a failure."""
@@ -706,6 +906,19 @@ class TestRateLimitDeferral(unittest.TestCase):
     def test_429_deferred_not_a_failure(self):
         self.assertEqual(self._main(ForgeError("throttled", status=429)), 0)
 
+    def test_403_rate_limit_deferred_and_stops_loop(self):
+        calls = 0
+
+        def boom(*_args):
+            nonlocal calls
+            calls += 1
+            raise ForgeError("throttled", status=403, rate_limited=True)
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = pipeline.run_units({"a": boom, "b": boom}, mock.Mock(), "input")
+        self.assertEqual(rc, 0)
+        self.assertEqual(calls, 1)
+
     def test_other_status_still_fails(self):
         self.assertEqual(self._main(ForgeError("boom", status=None)), 1)
 
@@ -719,11 +932,34 @@ class TestGithubRequestShape(unittest.TestCase):
         resp.__enter__.return_value.read.return_value = json.dumps(payload).encode()
         return resp
 
+    def test_open_pulls_paginates(self):
+        gh = Github("owner", "repo", "tok")
+        gh._request = mock.Mock(
+            side_effect=[[{"number": i} for i in range(100)], [{"number": 100}]]
+        )
+        pulls = gh.open_pulls()
+        self.assertEqual(len(pulls), 101)
+        self.assertEqual(
+            gh._request.call_args_list,
+            [
+                mock.call(
+                    "GET",
+                    "https://api.github.com/repos/owner/repo/pulls?state=open&per_page=100&page=1",
+                ),
+                mock.call(
+                    "GET",
+                    "https://api.github.com/repos/owner/repo/pulls?state=open&per_page=100&page=2",
+                ),
+            ],
+        )
+
     def test_merge_request_method_url_auth_body(self):
-        gh = Github("github.com", "owner", "repo", "tok")
+        gh = Github("owner", "repo", "tok")
         urlopen = mock.Mock(
             side_effect=[
-                self._resp({"head": {"sha": "abc123"}}),
+                self._resp(
+                    {"state": "open", "draft": False, "head": {"sha": "abc123"}}
+                ),
                 self._resp(
                     {"check_runs": [{"status": "completed", "conclusion": "success"}]}
                 ),
@@ -734,7 +970,7 @@ class TestGithubRequestShape(unittest.TestCase):
             mock.patch("forge.urllib.request.urlopen", urlopen),
             contextlib.redirect_stdout(io.StringIO()),
         ):
-            gh.merge_if_green(7)
+            self.assertTrue(gh.merge_if_green(7))
         pull, checks, merge = (call[0][0] for call in urlopen.call_args_list)
         self.assertEqual(pull.get_method(), "GET")
         self.assertEqual(
@@ -744,7 +980,7 @@ class TestGithubRequestShape(unittest.TestCase):
         self.assertEqual(
             checks.full_url,
             "https://api.github.com/repos/owner/repo/commits/abc123"
-            "/check-runs?check_name=nixbot%2Fnix-build",
+            "/check-runs?check_name=nixbot%2Fnix-build&filter=latest",
         )
         self.assertEqual(merge.get_method(), "PUT")
         self.assertEqual(
@@ -752,6 +988,7 @@ class TestGithubRequestShape(unittest.TestCase):
         )
         self.assertEqual(merge.get_header("Authorization"), "Bearer tok")
         self.assertEqual(merge.get_header("Accept"), "application/vnd.github+json")
+        self.assertEqual(merge.get_header("User-agent"), "nixfiles-updater")
         self.assertEqual(
             json.loads(merge.data), {"merge_method": "squash", "sha": "abc123"}
         )
@@ -764,58 +1001,92 @@ class TestGithubMergeIfGreen(unittest.TestCase):
         "check_runs": [{"status": "completed", "conclusion": "success"}]
     }
 
-    def _merge(self, exc: Exception | None) -> str:
-        gh = Github("github.com", "o", "r", "tok")
+    def _merge(self, exc: Exception | None) -> tuple[bool, str]:
+        gh = Github("o", "r", "tok")
         gh._request = mock.Mock(
             side_effect=[{"head": {"sha": "abc"}}, self._GREEN, exc or None]
         )
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            gh.merge_if_green(7)
-        return out.getvalue()
+            merged = gh.merge_if_green(7)
+        return merged, out.getvalue()
 
     def test_405_silent(self):
-        self.assertEqual(self._merge(ForgeError("pending", status=405)), "")
+        self.assertEqual(self._merge(ForgeError("pending", status=405)), (False, ""))
 
     def test_409_silent(self):
-        self.assertEqual(self._merge(ForgeError("head moved", status=409)), "")
+        self.assertEqual(self._merge(ForgeError("head moved", status=409)), (False, ""))
 
     def test_other_status_prints_but_does_not_raise(self):
-        out = self._merge(ForgeError("forbidden", status=403))
+        merged, out = self._merge(ForgeError("forbidden", status=403))
+        self.assertFalse(merged)
         self.assertIn("merge attempt failed", out)
 
     def test_success_prints_merged(self):
-        self.assertIn("merged directly", self._merge(None))
+        merged, out = self._merge(None)
+        self.assertTrue(merged)
+        self.assertIn("merged directly", out)
 
 
 class TestGithubMergeGate(unittest.TestCase):
     """No merge without a green nixbot/nix-build check run on the PR head."""
 
-    def _merge(self, check_runs: list[dict]) -> tuple[mock.Mock, str]:
-        gh = Github("github.com", "o", "r", "tok")
+    def _merge(
+        self, check_runs: list[dict], *, pr: dict | None = None
+    ) -> tuple[mock.Mock, bool, str]:
+        gh = Github("o", "r", "tok")
         gh._request = mock.Mock(
-            side_effect=[{"head": {"sha": "abc"}}, {"check_runs": check_runs}, None]
+            side_effect=[
+                pr or {"state": "open", "draft": False, "head": {"sha": "abc"}},
+                {"check_runs": check_runs},
+                None,
+            ]
         )
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            gh.merge_if_green(7)
-        return gh._request, out.getvalue()
+            merged = gh.merge_if_green(7)
+        return gh._request, merged, out.getvalue()
 
     def test_no_check_runs_skips_merge(self):
-        request, out = self._merge([])
+        request, merged, out = self._merge([])
+        self.assertFalse(merged)
         self.assertEqual(request.call_count, 2)
         self.assertIn("not green", out)
 
     def test_pending_run_skips_merge(self):
-        request, _ = self._merge([{"status": "in_progress", "conclusion": None}])
+        request, merged, _ = self._merge(
+            [{"status": "in_progress", "conclusion": None}]
+        )
+        self.assertFalse(merged)
         self.assertEqual(request.call_count, 2)
 
     def test_failed_run_skips_merge(self):
-        request, _ = self._merge([{"status": "completed", "conclusion": "failure"}])
+        request, merged, _ = self._merge(
+            [{"status": "completed", "conclusion": "failure"}]
+        )
+        self.assertFalse(merged)
         self.assertEqual(request.call_count, 2)
 
+    def test_draft_pr_skips_merge(self):
+        request, merged, out = self._merge(
+            [], pr={"state": "open", "draft": True, "head": {"sha": "abc"}}
+        )
+        self.assertFalse(merged)
+        self.assertEqual(request.call_count, 1)
+        self.assertIn("draft", out)
+
+    def test_closed_pr_skips_merge(self):
+        request, merged, _ = self._merge(
+            [], pr={"state": "closed", "draft": False, "head": {"sha": "abc"}}
+        )
+        self.assertFalse(merged)
+        self.assertEqual(request.call_count, 1)
+
     def test_green_run_merges_pinned_to_head(self):
-        request, out = self._merge([{"status": "completed", "conclusion": "success"}])
+        request, merged, out = self._merge(
+            [{"status": "completed", "conclusion": "success"}]
+        )
+        self.assertTrue(merged)
         self.assertEqual(
             request.call_args_list[2],
             mock.call(
@@ -830,12 +1101,14 @@ class TestGithubMergeGate(unittest.TestCase):
 class TestGithubEnableAutomerge(unittest.TestCase):
     """Automerge goes through GraphQL with the PR node id; never raises."""
 
-    def _gh(self, side_effect) -> tuple[Github, mock.Mock, str]:
-        gh = Github("github.com", "o", "r", "tok")
+    def _gh(
+        self, side_effect, *, node_id: str | None = None
+    ) -> tuple[Github, mock.Mock, str]:
+        gh = Github("o", "r", "tok")
         gh._request = mock.Mock(side_effect=side_effect)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            gh.enable_automerge(7)
+            gh.enable_automerge(7, node_id=node_id)
         return gh, gh._request, out.getvalue()
 
     def test_graphql_mutation_carries_node_id(self):
@@ -850,6 +1123,16 @@ class TestGithubEnableAutomerge(unittest.TestCase):
         self.assertEqual((method, url), ("POST", "https://api.github.com/graphql"))
         self.assertEqual(body["variables"], {"id": "PR_X"})
         self.assertIn("enablePullRequestAutoMerge", body["query"])
+        self.assertEqual(out, "")
+
+    def test_node_id_skips_pull_get(self):
+        _, request, out = self._gh(
+            [{"data": {"enablePullRequestAutoMerge": {}}}], node_id="PR_DIRECT"
+        )
+        self.assertEqual(request.call_count, 1)
+        method, url, body = request.call_args_list[0][0]
+        self.assertEqual((method, url), ("POST", "https://api.github.com/graphql"))
+        self.assertEqual(body["variables"], {"id": "PR_DIRECT"})
         self.assertEqual(out, "")
 
     def test_graphql_errors_print_not_raise(self):
@@ -909,10 +1192,34 @@ class TestParseUpdateScript(unittest.TestCase):
         # passthru.updateScript = null opts a package out
         self.assertIsNone(parse_update_script(None))
 
+    def test_foreign_list_rejected(self):
+        self.assertIsNone(
+            parse_update_script(["/nix/store/x/bin/custom-update", "--foo"])
+        )
+
+
+class TestScriptCmd(unittest.TestCase):
+    def test_nix_shebang_uses_nix(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / "update.sh"
+            script.write_text("#!/usr/bin/env nix\n#!nix shell ...\n")
+            self.assertEqual(
+                script_cmd(script, "--hash-only"), ["nix", str(script), "--hash-only"]
+            )
+
+    def test_plain_shebang_invoked_directly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / "update.sh"
+            script.write_text("#!/bin/sh\necho ok\n")
+            self.assertEqual(script_cmd(script), [str(script)])
+
 
 class TestClassify(unittest.TestCase):
-    def test_update_script_wins_over_update_sh(self):
-        self.assertEqual(classify(["nix-update"], has_update_sh=True), "nix-update")
+    def test_update_sh_wins_over_update_script(self):
+        self.assertEqual(classify(["nix-update"], has_update_sh=True), "script")
+
+    def test_update_script_used_without_update_sh(self):
+        self.assertEqual(classify(["nix-update"], has_update_sh=False), "nix-update")
 
     def test_update_sh_fallback(self):
         self.assertEqual(classify(None, has_update_sh=True), "script")
@@ -977,6 +1284,37 @@ class TestScriptUpdateMessage(unittest.TestCase):
     def test_same_version_no_arrow(self):
         # caddy.withPlugins keeps caddy's version when only a plugin moves
         self.assertEqual(self.update("2.11.9", "2.11.9").message, "caddy: update")
+
+    def test_unchanged_skips_second_version_read(self):
+        pkg = Package("caddy", "script", Path("/repo/packages/caddy"))
+        with (
+            mock.patch("packages.run"),
+            mock.patch("packages._git_touched", return_value=False),
+            mock.patch("packages._read_version", return_value="1") as read_ver,
+        ):
+            res = packages.update(Path("/repo"), pkg)
+        self.assertFalse(res.changed)
+        self.assertIsNone(res.message)
+        self.assertEqual(read_ver.call_count, 1)
+
+
+class TestUpdateEffectSetup(unittest.TestCase):
+    def test_appends_to_existing_nix_config(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            secrets = Path(tmp) / "secrets.json"
+            secrets.write_text(json.dumps({"git": {"data": {"token": "tok"}}}))
+            env = {
+                "HERCULES_CI_SECRETS_JSON": str(secrets),
+                "NIX_CONFIG": "substituters = https://cache.example",
+            }
+            with (
+                mock.patch.dict("os.environ", env, clear=True),
+                mock.patch("update_effect.run"),
+            ):
+                update_effect.setup(Path(tmp))
+                cfg = update_effect.os.environ["NIX_CONFIG"]
+        self.assertIn("substituters = https://cache.example", cfg)
+        self.assertIn("access-tokens = github.com=tok", cfg)
 
 
 if __name__ == "__main__":
