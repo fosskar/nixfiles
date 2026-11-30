@@ -6,6 +6,10 @@ _: {
       manifest.description = "beszel hub + agents with declarative systems config";
       manifest.readme = builtins.readFile ./README.md;
       manifest.exports.inputs = [ "peer" ];
+      manifest.constraints.roles.server = {
+        minMachines = 1;
+        maxMachines = 1;
+      };
 
       roles.server = {
         description = "beszel hub server";
@@ -228,9 +232,12 @@ _: {
 
                 # upsert takes the password only as an argument, which any local uid
                 # can read from /proc/<pid>/cmdline; run it only when the password
-                # changes, with the stamp next to the database it describes
+                # changes, with the stamp next to the database it describes. reading
+                # the env file from LoadCredential keeps the password out of the
+                # long-lived hub process environment
                 beszelSuperuserUpsert = pkgs.writeShellScript "beszel-superuser-upsert" ''
                   set -eu
+                  BESZEL_SUPERUSER_PASSWORD=$(${pkgs.gnused}/bin/sed -n 's/^BESZEL_SUPERUSER_PASSWORD=//p' "$CREDENTIALS_DIRECTORY/superuser-env")
                   stamp=${config.services.beszel.hub.dataDir}/beszel_data/.superuser-password.sha256
                   want=$(printf '%s' "$BESZEL_SUPERUSER_PASSWORD" | ${pkgs.coreutils}/bin/sha256sum)
                   if [ -f "$stamp" ] && [ "$(${pkgs.coreutils}/bin/cat "$stamp")" = "$want" ]; then
@@ -241,162 +248,156 @@ _: {
                   printf '%s\n' "$want" > "$stamp"
                 '';
 
-                beszelApiLogin = ''
-                  set -euo pipefail
-                  export PATH=${
-                    lib.makeBinPath [
-                      pkgs.curl
-                      pkgs.jq
-                      pkgs.coreutils
-                    ]
+                beszelReconcileConfig = pkgs.writeText "beszel-reconcile.json" (
+                  builtins.toJSON {
+                    api = beszelApi;
+                    superuserEmail = beszelSuperuserEmail;
+                    readerEmail = beszelReaderEmail;
+                    defaultAlerts = beszelDefaultAlerts;
+                    monitors = beszelMonitors;
                   }
+                );
 
-                  for _ in $(seq 60); do
-                    if curl -sf -o /dev/null ${beszelApi}/health; then
-                      break
-                    fi
-                    sleep 1
-                  done
+                # reconciles the readonly reader, default alerts, and declared network
+                # monitors in a single hub session (one login avoids PocketBase's 2/3s
+                # auth rate limit and fetches systems once)
+                beszelReconcileScript = pkgs.writeScript "beszel-reconcile" ''
+                  #!${pkgs.python3}/bin/python3
+                  import json
+                  import os
+                  import sys
+                  import time
+                  import urllib.error
+                  import urllib.parse
+                  import urllib.request
 
-                  # the api jobs start together and the hub allows 2 logins per 3s (429)
-                  # the password and token reach jq and curl through the environment
-                  # and the private /tmp: argv is world-readable in /proc/<pid>/cmdline
-                  umask 077
-                  jq -cn --arg i ${beszelSuperuserEmail} '{identity: $i, password: $ENV.BESZEL_SUPERUSER_PASSWORD}' \
-                    | curl -sf --retry 5 --retry-delay 3 -X POST ${beszelApi}/collections/_superusers/auth-with-password \
-                        -H 'content-type: application/json' --data-binary @- \
-                    | jq -r '"Authorization: \(.token)"' > /tmp/auth.header
-                '';
+                  with open("${beszelReconcileConfig}", encoding="utf-8") as f:
+                      cfg = json.load(f)
 
-                beszelDefaultAlertsScript = pkgs.writeShellScript "beszel-default-alerts" ''
-                  ${beszelApiLogin}
+                  api = cfg["api"]
 
-                  systems=$(curl -sf -H @/tmp/auth.header \
-                    '${beszelApi}/collections/systems/records?perPage=500&fields=id,users')
-                  alerts=$(curl -sf -H @/tmp/auth.header \
-                    '${beszelApi}/collections/alerts/records?perPage=500&fields=system,user,name')
-                  # readonly users, such as the reader, get no alerts
-                  readonly=$(curl -sfG -H @/tmp/auth.header \
-                    --data-urlencode "filter=role='readonly'" \
-                    '${beszelApi}/collections/users/records?perPage=500&fields=id')
+                  def request(method, path, body=None, token=None):
+                      headers = {}
+                      data = None
+                      if body is not None:
+                          data = json.dumps(body).encode("utf-8")
+                          headers["content-type"] = "application/json"
+                      if token is not None:
+                          headers["Authorization"] = token
+                      req = urllib.request.Request(f"{api}{path}", data=data, headers=headers, method=method)
+                      with urllib.request.urlopen(req, timeout=15) as resp:
+                          raw = resp.read()
+                          return json.loads(raw) if raw else None
 
-                  jq -cn \
-                    --argjson systems "$systems" \
-                    --argjson alerts "$alerts" \
-                    --argjson readonly "$readonly" \
-                    --argjson defaults '${builtins.toJSON beszelDefaultAlerts}' '
-                      ($alerts.items | map("\(.user)|\(.system)|\(.name)")) as $have
-                      | ($readonly.items | map(.id)) as $skip
-                      | [ $systems.items[] as $s
-                          | $s.users[]? as $u
-                          | select($skip | index($u) | not)
-                          | $defaults[] as $d
-                          | { user: $u, system: $s.id, name: $d.name, value: $d.value, min: $d.min }
-                        ]
-                      | map(select(("\(.user)|\(.system)|\(.name)") as $k | $have | index($k) | not))
-                      | .[]' \
-                  | while read -r alert; do
-                      curl -sf -o /dev/null -X POST ${beszelApi}/collections/alerts/records \
-                        -H @/tmp/auth.header -H 'content-type: application/json' \
-                        -d "$alert"
-                    done
-                '';
+                  for _ in range(60):
+                      try:
+                          request("GET", "/health")
+                          break
+                      except (urllib.error.URLError, TimeoutError):
+                          time.sleep(1)
+                  else:
+                      sys.exit("beszel hub did not become healthy within 60s")
 
-                # monitor ids are hashes of system, target, protocol and tcp port, so
-                # those identify a monitor; only interval and enabled are updated in place
-                beszelNetworkMonitorsScript = pkgs.writeShellScript "beszel-network-monitors" ''
-                  ${beszelApiLogin}
-
-                  systems=$(curl -sf -H @/tmp/auth.header \
-                    '${beszelApi}/collections/systems/records?perPage=500&fields=id,name')
-                  monitors=$(curl -sf -H @/tmp/auth.header \
-                    '${beszelApi}/collections/network_monitors/records?perPage=500&fields=id,system,target,protocol,port,interval,enabled')
-
-                  jq -cn \
-                    --argjson systems "$systems" \
-                    --argjson monitors "$monitors" \
-                    --argjson wanted '${builtins.toJSON beszelMonitors}' '
-                      def key: "\(.system)|\(.target)|\(.protocol)|\(if .protocol == "tcp" then .port else 0 end)";
-                      ($systems.items | map({ (.name): .id }) | add) as $ids
-                      | ($wanted | map(.system = ($ids[.system] // error("unknown beszel system: \(.system)")))) as $want
-                      | ($want | map(key)) as $wantKeys
-                      | ($monitors.items[] | select(key as $k | $wantKeys | index($k) | not)
-                          | { method: "DELETE", path: "/\(.id)" }),
-                        ($want[] | . as $w
-                          | ($monitors.items | map(select(key == ($w | key))) | first) as $have
-                          | if $have == null then
-                              { method: "POST", path: "", body: ($w + { enabled: true }) }
-                            elif $have.interval != $w.interval or $have.enabled != true then
-                              { method: "PATCH", path: "/\($have.id)", body: { interval: $w.interval, enabled: true } }
-                            else empty end)' \
-                  | while read -r action; do
-                      curl -sf -o /dev/null -X "$(jq -r .method <<<"$action")" \
-                        "${beszelApi}/collections/network_monitors/records$(jq -r .path <<<"$action")" \
-                        -H @/tmp/auth.header -H 'content-type: application/json' \
-                        -d "$(jq -c '.body // {}' <<<"$action")"
-                    done
-                '';
-
-                # creates the readonly user, keeps its password in sync with the clan
-                # var, and adds it to every system, which is what grants it read access
-                beszelReaderScript = pkgs.writeShellScript "beszel-reader" ''
-                  ${beszelApiLogin}
-
-                  user=$(curl -sfG -H @/tmp/auth.header \
-                    --data-urlencode "filter=email='${beszelReaderEmail}'" \
-                    '${beszelApi}/collections/users/records?perPage=1&fields=id' \
-                    | jq -r '.items[0].id // empty')
-                  body() {
-                    jq -cn --arg e ${beszelReaderEmail} '{
-                      email: $e,
-                      password: $ENV.BESZEL_READER_PASSWORD,
-                      passwordConfirm: $ENV.BESZEL_READER_PASSWORD,
-                      role: "readonly",
-                      verified: true
-                    }'
+                  auth_body = {
+                      "identity": cfg["superuserEmail"],
+                      "password": os.environ["BESZEL_SUPERUSER_PASSWORD"],
                   }
-                  if [ -z "$user" ]; then
-                    user=$(body | curl -sf -X POST ${beszelApi}/collections/users/records \
-                      -H @/tmp/auth.header -H 'content-type: application/json' --data-binary @- \
-                      | jq -r .id)
-                  else
-                    body | curl -sf -o /dev/null -X PATCH "${beszelApi}/collections/users/records/$user" \
-                      -H @/tmp/auth.header -H 'content-type: application/json' --data-binary @-
-                  fi
+                  token = None
+                  for attempt in range(5):
+                      try:
+                          token = request("POST", "/collections/_superusers/auth-with-password", auth_body)["token"]
+                          break
+                      except urllib.error.HTTPError as e:
+                          if e.code in (429, 500, 502, 503, 504) and attempt < 4:
+                              time.sleep(3)
+                              continue
+                          raise
 
-                  curl -sf -H @/tmp/auth.header '${beszelApi}/collections/systems/records?perPage=500&fields=id,users' \
-                    | jq -r --arg u "$user" '.items[] | select(.users | index($u) | not) | .id' \
-                    | while read -r system; do
-                        jq -cn --arg u "$user" '{"users+": $u}' \
-                          | curl -sf -o /dev/null -X PATCH "${beszelApi}/collections/systems/records/$system" \
-                              -H @/tmp/auth.header -H 'content-type: application/json' --data-binary @-
-                      done
+                  # 1. readonly reader user (created/updated before alerts so readonly filtering sees it)
+                  reader_filter = urllib.parse.quote(f"email='{cfg['readerEmail']}'", safe="")
+                  reader_items = request("GET", f"/collections/users/records?perPage=1&fields=id&filter={reader_filter}", token=token)["items"]
+                  reader_body = {
+                      "email": cfg["readerEmail"],
+                      "password": os.environ["BESZEL_READER_PASSWORD"],
+                      "passwordConfirm": os.environ["BESZEL_READER_PASSWORD"],
+                      "role": "readonly",
+                      "verified": True,
+                  }
+                  if not reader_items:
+                      reader_id = request("POST", "/collections/users/records", reader_body, token=token)["id"]
+                  else:
+                      reader_id = reader_items[0]["id"]
+                      request("PATCH", f"/collections/users/records/{reader_id}", reader_body, token=token)
+
+                  systems = request("GET", "/collections/systems/records?perPage=500&fields=id,name,users", token=token)["items"]
+                  for system in systems:
+                      if reader_id not in (system.get("users") or []):
+                          request("PATCH", f"/collections/systems/records/{system['id']}", {"users+": reader_id}, token=token)
+
+                  # 2. default alerts for non-readonly system users
+                  alerts = request("GET", "/collections/alerts/records?perPage=500&fields=system,user,name", token=token)["items"]
+                  readonly_filter = urllib.parse.quote("role='readonly'", safe="")
+                  readonly_users = {
+                      u["id"]
+                      for u in request("GET", f"/collections/users/records?perPage=500&fields=id&filter={readonly_filter}", token=token)["items"]
+                  }
+                  have_alerts = {(a["user"], a["system"], a["name"]) for a in alerts}
+                  for system in systems:
+                      for user_id in system.get("users") or []:
+                          if user_id in readonly_users:
+                              continue
+                          for alert in cfg["defaultAlerts"]:
+                              if (user_id, system["id"], alert["name"]) not in have_alerts:
+                                  request(
+                                      "POST",
+                                      "/collections/alerts/records",
+                                      {
+                                          "user": user_id,
+                                          "system": system["id"],
+                                          "name": alert["name"],
+                                          "value": alert["value"],
+                                          "min": alert["min"],
+                                      },
+                                      token=token,
+                                  )
+
+                  # 3. network monitors (keyed by system, target, protocol, tcp port)
+                  monitors = request(
+                      "GET",
+                      "/collections/network_monitors/records?perPage=500&fields=id,system,target,protocol,port,interval,enabled",
+                      token=token,
+                  )["items"]
+                  system_ids = {s["name"]: s["id"] for s in systems}
+                  def mkey(m):
+                      return (m["system"], m["target"], m["protocol"], m["port"] if m["protocol"] == "tcp" else 0)
+
+                  wanted_by_key = {}
+                  for w in cfg["monitors"]:
+                      if w["system"] not in system_ids:
+                          sys.exit(f"unknown beszel system: {w['system']}")
+                      resolved = dict(w, system=system_ids[w["system"]])
+                      wanted_by_key[mkey(resolved)] = resolved
+
+                  existing_by_key = {}
+                  for m in monitors:
+                      k = mkey(m)
+                      if k not in wanted_by_key or k in existing_by_key:
+                          request("DELETE", f"/collections/network_monitors/records/{m['id']}", token=token)
+                      else:
+                          existing_by_key[k] = m
+
+                  for k, w in wanted_by_key.items():
+                      have = existing_by_key.get(k)
+                      if have is None:
+                          request("POST", "/collections/network_monitors/records", {**w, "enabled": True}, token=token)
+                      elif have.get("interval") != w["interval"] or have.get("enabled") is not True:
+                          request(
+                              "PATCH",
+                              f"/collections/network_monitors/records/{have['id']}",
+                              {"interval": w["interval"], "enabled": True},
+                              token=token,
+                          )
                 '';
-
-                beszelApiJob = description: script: {
-                  inherit description;
-                  # beszel-hub.service reruns it on every hub (re)start, which is when
-                  # config.yml systems appear; multi-user.target lets a switch start
-                  # it, and RemainAfterExit makes a switch restart it when it changes
-                  wantedBy = [
-                    "multi-user.target"
-                    "beszel-hub.service"
-                  ];
-                  partOf = [ "beszel-hub.service" ];
-                  after = [ "beszel-hub.service" ];
-                  requires = [ "beszel-hub.service" ];
-                  serviceConfig = {
-                    Type = "oneshot";
-                    RemainAfterExit = true;
-                    DynamicUser = true;
-                    EnvironmentFile = config.clan.core.vars.generators.beszel-hub-superuser.files.env.path;
-                    ExecStart = script;
-                    PrivateTmp = true;
-                    ProtectHome = true;
-                    ProtectSystem = "strict";
-                    NoNewPrivileges = true;
-                  };
-                };
 
               in
               {
@@ -482,7 +483,6 @@ _: {
                   host = "127.0.0.1";
                   port = beszelPort;
                   environment.APP_URL = "https://${beszelDomain}";
-                  environmentFile = config.clan.core.vars.generators.beszel-hub-superuser.files.env.path;
                 };
 
                 assertions = lib.concatMap (monitor: [
@@ -496,20 +496,33 @@ _: {
                   }
                 ]) settings.monitors;
 
-                systemd.services.beszel-default-alerts = beszelApiJob "Create default beszel alerts for systems missing them" beszelDefaultAlertsScript;
-
-                systemd.services.beszel-network-monitors = beszelApiJob "Reconcile beszel network monitors with the declared list" beszelNetworkMonitorsScript;
-
-                # the setup job logs in as the superuser and sets the reader password
-                systemd.services.beszel-reader =
-                  lib.recursiveUpdate
-                    (beszelApiJob "Create the readonly beszel reader and grant it every system" beszelReaderScript)
-                    {
-                      serviceConfig.EnvironmentFile = [
-                        config.clan.core.vars.generators.beszel-hub-superuser.files.env.path
-                        config.clan.core.vars.generators.beszel-reader.files.env.path
-                      ];
-                    };
+                systemd.services.beszel-reconcile = {
+                  description = "Reconcile beszel reader, default alerts, and network monitors";
+                  # beszel-hub.service reruns it on every hub (re)start, which is when
+                  # config.yml systems appear; multi-user.target lets a switch start
+                  # it, and RemainAfterExit makes a switch restart it when it changes
+                  wantedBy = [
+                    "multi-user.target"
+                    "beszel-hub.service"
+                  ];
+                  partOf = [ "beszel-hub.service" ];
+                  after = [ "beszel-hub.service" ];
+                  requires = [ "beszel-hub.service" ];
+                  serviceConfig = {
+                    Type = "oneshot";
+                    RemainAfterExit = true;
+                    DynamicUser = true;
+                    EnvironmentFile = [
+                      config.clan.core.vars.generators.beszel-hub-superuser.files.env.path
+                      config.clan.core.vars.generators.beszel-reader.files.env.path
+                    ];
+                    ExecStart = beszelReconcileScript;
+                    PrivateTmp = true;
+                    ProtectHome = true;
+                    ProtectSystem = "strict";
+                    NoNewPrivileges = true;
+                  };
+                };
 
                 services.homepage-dashboard.services = [
                   {
@@ -540,7 +553,7 @@ _: {
                 services.gatus.settings.endpoints = [
                   {
                     name = "Beszel";
-                    url = "https://${beszelDomain}";
+                    url = "https://${beszelDomain}/api/health";
                     enabled = true;
                     interval = "5m";
                     conditions = [ "[STATUS] == 200" ];
@@ -554,10 +567,15 @@ _: {
 
                 systemd.services.beszel-hub = {
                   restartTriggers = [ beszelConfigYml ];
-                  serviceConfig.ExecStartPre = [
-                    "${pkgs.coreutils}/bin/install -Dm0644 ${beszelConfigYml} ${config.services.beszel.hub.dataDir}/beszel_data/config.yml"
-                    beszelSuperuserUpsert
-                  ];
+                  serviceConfig = {
+                    LoadCredential = [
+                      "superuser-env:${config.clan.core.vars.generators.beszel-hub-superuser.files.env.path}"
+                    ];
+                    ExecStartPre = [
+                      "${pkgs.coreutils}/bin/install -Dm0644 ${beszelConfigYml} ${config.services.beszel.hub.dataDir}/beszel_data/config.yml"
+                      beszelSuperuserUpsert
+                    ];
+                  };
                 };
               };
           };

@@ -80,8 +80,8 @@
 
       systemd.services.homepage-beszel-export = {
         description = "Export beszel machines, pools and drives for the homepage machines tab";
-        after = [ "beszel-reader.service" ];
-        wants = [ "beszel-reader.service" ];
+        after = [ "beszel-reconcile.service" ];
+        wants = [ "beszel-reconcile.service" ];
         serviceConfig = {
           Type = "oneshot";
           # a static user: with DynamicUser a preserved RuntimeDirectory moves
