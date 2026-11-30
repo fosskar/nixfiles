@@ -71,6 +71,8 @@ rustPlatform.buildRustPackage {
     "droppedneedle"
     "-p"
     "droppedneedle-tool"
+    # upstream pins rust-version to its toolchain, which is ahead of nixpkgs rustc
+    "--ignore-rust-version"
   ];
   # upstream's suite has timing windows a loaded builder misses, and tests
   # that need debug builds or files outside the sandbox
