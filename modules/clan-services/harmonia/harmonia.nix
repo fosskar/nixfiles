@@ -3,7 +3,6 @@
   flake.modules."clan.service".harmonia =
     { clanLib, lib, ... }:
     let
-      inherit (lib) attrNames flip;
       generatorName = instanceName: "harmonia-${instanceName}";
     in
     {
@@ -11,6 +10,7 @@
       manifest.description = "serve local nix store as binary cache";
       manifest.readme = builtins.readFile ./README.md;
       manifest.categories = [ "Development" ];
+      manifest.constraints.roles.server.minMachines = 1;
 
       roles.server = {
         description = "harmonia binary cache server";
@@ -80,29 +80,32 @@
                 lib,
                 ...
               }:
+              let
+                serverMachines = roles.server.machines or { };
+              in
               {
-                nix.settings = lib.mkIf (!(builtins.hasAttr config.networking.hostName roles.server.machines)) {
+                nix.settings = lib.mkIf (!(serverMachines ? ${config.networking.hostName})) {
                   substituters =
                     let
                       inherit (config.clan.core.settings) domain;
                       dotDomain = if domain != null then ".${domain}" else "";
                     in
-                    flip map (attrNames roles.server.machines) (
-                      machineName:
-                      "http://${lib.defaultTo "${machineName}${dotDomain}" (self.lanAddress config.networking.hostName machineName)}:${
-                        toString roles.server.machines.${machineName}.settings.port
-                      }?priority=3"
-                    );
+                    lib.mapAttrsToList (
+                      machineName: srv:
+                      "http://${lib.defaultTo "${machineName}${dotDomain}" (self.lanAddress config.networking.hostName machineName)}:${toString srv.settings.port}?priority=3"
+                    ) serverMachines;
 
-                  trusted-public-keys = flip map (attrNames roles.server.machines) (
+                  trusted-public-keys = map (
                     machine:
-                    clanLib.getPublicValue {
-                      flake = config.clan.core.settings.directory;
-                      inherit machine;
-                      generator = generatorName instanceName;
-                      file = "pub-key";
-                    }
-                  );
+                    lib.trim (
+                      clanLib.getPublicValue {
+                        flake = config.clan.core.settings.directory;
+                        inherit machine;
+                        generator = generatorName instanceName;
+                        file = "pub-key";
+                      }
+                    )
+                  ) (lib.attrNames serverMachines);
                 };
               };
           };

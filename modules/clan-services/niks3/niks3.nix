@@ -22,12 +22,13 @@
     in
     {
       manifest.name = "niks3";
-      manifest.description = "self-hosted nix binary cache via niks3 with bundled garage s3 backend";
+      manifest.description = "self-hosted nix binary cache via niks3 backed by garage s3";
       manifest.readme = builtins.readFile ./README.md;
       manifest.categories = [ "Development" ];
+      manifest.constraints.roles.server.minMachines = 1;
 
       roles.server = {
-        description = "niks3 server with bundled garage s3 backend";
+        description = "niks3 server backed by the local garage s3 node";
 
         perInstance = _: {
           nixosModule =
@@ -73,20 +74,6 @@
                 '';
               };
 
-              # private copy of the cache bucket key, owned by niks3 (the shared
-              # garage-buckets originals are root-owned).
-              clan.core.vars.generators."niks3-s3" = {
-                dependencies = [ "garage-buckets" ];
-                files.access-key.owner = "niks3";
-                files.access-key.group = "niks3";
-                files.secret-key.owner = "niks3";
-                files.secret-key.group = "niks3";
-                script = ''
-                  cp $in/garage-buckets/niks3-cache_access_key_id $out/access-key
-                  cp $in/garage-buckets/niks3-cache_secret_access_key $out/secret-key
-                '';
-              };
-
               # ----- niks3 server -----
               services.niks3 = {
                 enable = true;
@@ -100,8 +87,8 @@
                   bucket = bucketName;
                   region = config.networking.hostName;
                   useSSL = false;
-                  accessKeyFile = config.clan.core.vars.generators."niks3-s3".files.access-key.path;
-                  secretKeyFile = config.clan.core.vars.generators."niks3-s3".files.secret-key.path;
+                  accessKeyFile = "/run/credentials/niks3.service/s3-access-key";
+                  secretKeyFile = "/run/credentials/niks3.service/s3-secret-key";
                 };
 
                 apiTokenFile = varsGarage.files.api-token.path;
@@ -116,12 +103,23 @@
                 gc.olderThan = "720h";
               };
 
-              # bucket + key are provisioned by garage-buckets-init on the garage
-              # bootstrap node; locally only the daemon order matters.
-              systemd.services.niks3.after = [
-                "garage.service"
-                "postgresql.service"
-              ];
+              # bucket + key are provisioned by garage-init on the garage
+              # bootstrap node; LoadCredential hands niks3 a private copy of the
+              # root-owned shared garage-buckets files.
+              systemd.services.niks3 = {
+                after = [
+                  "garage.service"
+                  "postgresql.service"
+                ];
+                serviceConfig.LoadCredential = [
+                  "s3-access-key:${
+                    config.clan.core.vars.generators.garage-buckets.files."${bucketName}_access_key_id".path
+                  }"
+                  "s3-secret-key:${
+                    config.clan.core.vars.generators.garage-buckets.files."${bucketName}_secret_access_key".path
+                  }"
+                ];
+              };
 
               # postgres via clan-core wrapper (consistent with paperless/immich/etc).
               clan.core.postgresql.enable = true;
@@ -179,10 +177,13 @@
                 lib,
                 ...
               }:
+              let
+                serverMachines = roles.server.machines or { };
+              in
               {
                 imports = [ (niks3Vars pkgs) ];
 
-                nix.settings = lib.mkIf (!(builtins.hasAttr config.networking.hostName roles.server.machines)) {
+                nix.settings = lib.mkIf (!(serverMachines ? ${config.networking.hostName})) {
                   substituters =
                     let
                       inherit (config.clan.core.settings) domain;
@@ -190,7 +191,7 @@
                     in
                     # the s3 web endpoint picks the bucket by Host, so lan clients
                     # dial the <machine>.lan alias; garage rejects ip aliases
-                    flip map (attrNames roles.server.machines) (
+                    flip map (attrNames serverMachines) (
                       machineName:
                       if self.lanAddress config.networking.hostName machineName != null then
                         "http://${machineName}.lan:3902?priority=1"

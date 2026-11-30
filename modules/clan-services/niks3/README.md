@@ -22,7 +22,7 @@ Garage itself is **not** bundled here. The server role expects a local Garage da
 Server role:
 
 - consumes the `niks3-cache` bucket and its pre-generated `garage-buckets` key
-  (a private niks3-owned copy via the `niks3-s3` vars generator)
+  (passed to `niks3.service` via systemd `LoadCredential`)
 - enables `services.niks3`
 - configures PostgreSQL for `niks3`
 - enables `niks3-auto-upload` as a Nix post-build hook
