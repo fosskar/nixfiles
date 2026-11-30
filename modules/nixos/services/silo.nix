@@ -38,8 +38,7 @@
       speechProvider = "whisper";
       requestsPlugin = "silo.requests.arr";
       autoscanPlugin = "silo.autoscan.arr";
-      # requests go to the sonarr and radarr of the arr-stack feature, with
-      # the profiles and folders seerr used
+      # requests go to the sonarr and radarr of the arr-stack feature
       requestIntegrations = {
         sonarr = {
           port = 8989;
@@ -263,7 +262,7 @@
 
         clan.core.vars.generators.silo-api = {
           prompts.api-key = {
-            description = "silo admin api key (https://silo.nx3.eu/admin/api-keys, full access)";
+            description = "silo admin api key (https://${localHost}/admin/api-keys, full access)";
             type = "hidden";
             persist = true;
           };
