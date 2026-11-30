@@ -80,6 +80,9 @@
             TMP_DIR = "${mediaRoot}/downloads/shelfmark";
 
             AUDIOBOOK_LIBRARY_URL = "https://audiobookshelf.${flake-self.domains.local}";
+            # marks audiobooks audiobookshelf already has in search results
+            LIBRARY_CHECK_AUDIOBOOKSHELF_ENABLED = "true";
+            AUDIOBOOKSHELF_URL = "http://127.0.0.1:13378/audiobookshelf";
 
             # ebooks only; audiobooks use SUPPORTED_AUDIOBOOK_FORMATS
             SUPPORTED_FORMATS = "epub";
@@ -132,7 +135,8 @@
                 PROWLARR_API_KEY=$(< /run/arr-api-keys/prowlarr/api-key)
                 SABNZBD_API_KEY=$(< /run/arr-api-keys/sabnzbd/api-key)
                 OIDC_CLIENT_SECRET=$(< "$CREDENTIALS_DIRECTORY/oauth-client-secret")
-                export PROWLARR_API_KEY SABNZBD_API_KEY OIDC_CLIENT_SECRET
+                AUDIOBOOKSHELF_TOKEN=$(< "$CREDENTIALS_DIRECTORY/audiobookshelf-api-key")
+                export PROWLARR_API_KEY SABNZBD_API_KEY OIDC_CLIENT_SECRET AUDIOBOOKSHELF_TOKEN
                 # the smtp server for email output; each user picks email
                 # output and their recipient, such as a kindle, in the ui
                 export EMAIL_SMTP_HOST="$SMTP_HOST" EMAIL_SMTP_PORT="$SMTP_PORT" \
@@ -151,7 +155,10 @@
               "${mediaRoot}/downloads"
             ];
             EnvironmentFile = config.clan.core.vars.generators.smtp.files."smtp-env".path;
-            LoadCredential = "oauth-client-secret:${generator.files."oauth-client-secret".path}";
+            LoadCredential = [
+              "oauth-client-secret:${generator.files."oauth-client-secret".path}"
+              "audiobookshelf-api-key:${config.clan.core.vars.generators.audiobookshelf-api.files.api-key.path}"
+            ];
             UMask = lib.mkForce "0002";
           };
         };
