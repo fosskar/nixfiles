@@ -39,6 +39,17 @@
           '';
         };
 
+        # catalog for search; a token with read:catalog and read:me:content
+        # from hardcover.app/account/api
+        clan.core.vars.generators.shelfmark-hardcover = {
+          prompts.api-key = {
+            description = "hardcover api token (hc_pat_...)";
+            type = "hidden";
+            persist = true;
+          };
+          files.api-key.restartUnits = [ "shelfmark.service" ];
+        };
+
         # shelfmark reads groups from the id_token and fetches userinfo only
         # when the token lacks a username or email
         services.authelia.instances.main.settings.identity_providers.oidc.claims_policies.shelfmark_groups.id_token =
@@ -78,6 +89,10 @@
             FLASK_HOST = listenAddress;
             FLASK_PORT = listenPort;
             TMP_DIR = "${mediaRoot}/downloads/shelfmark";
+
+            # audiobook and combined searches fall back to this provider
+            METADATA_PROVIDER = "hardcover";
+            HARDCOVER_ENABLED = "true";
 
             AUDIOBOOK_LIBRARY_URL = "https://audiobookshelf.${flake-self.domains.local}";
             # marks audiobooks audiobookshelf already has in search results
@@ -136,7 +151,8 @@
                 SABNZBD_API_KEY=$(< /run/arr-api-keys/sabnzbd/api-key)
                 OIDC_CLIENT_SECRET=$(< "$CREDENTIALS_DIRECTORY/oauth-client-secret")
                 AUDIOBOOKSHELF_TOKEN=$(< "$CREDENTIALS_DIRECTORY/audiobookshelf-api-key")
-                export PROWLARR_API_KEY SABNZBD_API_KEY OIDC_CLIENT_SECRET AUDIOBOOKSHELF_TOKEN
+                HARDCOVER_API_KEY=$(< "$CREDENTIALS_DIRECTORY/hardcover-api-key")
+                export PROWLARR_API_KEY SABNZBD_API_KEY OIDC_CLIENT_SECRET AUDIOBOOKSHELF_TOKEN HARDCOVER_API_KEY
                 # the smtp server for email output; each user picks email
                 # output and their recipient, such as a kindle, in the ui
                 export EMAIL_SMTP_HOST="$SMTP_HOST" EMAIL_SMTP_PORT="$SMTP_PORT" \
@@ -158,6 +174,7 @@
             LoadCredential = [
               "oauth-client-secret:${generator.files."oauth-client-secret".path}"
               "audiobookshelf-api-key:${config.clan.core.vars.generators.audiobookshelf-api.files.api-key.path}"
+              "hardcover-api-key:${config.clan.core.vars.generators.shelfmark-hardcover.files.api-key.path}"
             ];
             UMask = lib.mkForce "0002";
           };
