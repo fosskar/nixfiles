@@ -43,6 +43,7 @@
         clan.core.vars.generators.sabnzbd = {
           files = lib.genAttrs secretNames (_: {
             owner = "sabnzbd";
+            restartUnits = [ "sabnzbd.service" ];
           });
           prompts = lib.listToAttrs (
             lib.concatMap (
@@ -93,7 +94,7 @@
             ) servers;
             misc = {
               port = listenPort;
-              host_whitelist = "nixbox, ${localHost}";
+              host_whitelist = "${config.networking.hostName}, ${localHost}";
               download_dir = "${mediaRoot}/downloads/incomplete";
               complete_dir = "${mediaRoot}/downloads/complete";
               permissions = "770";
@@ -106,155 +107,51 @@
               # list and abort action from trash-guides sabnzbd basic setup; fake
               # releases ship executables, and a failed job makes the arrs
               # blocklist the release and search again
-              unwanted_extensions = [
-                "ade"
-                "adp"
-                "app"
-                "application"
-                "appref-ms"
-                "asp"
-                "aspx"
-                "asx"
-                "bas"
-                "bat"
-                "bgi"
-                "cab"
-                "cer"
-                "chm"
-                "cmd"
-                "cnt"
-                "com"
-                "cpl"
-                "crt"
-                "csh"
-                "der"
-                "diagcab"
-                "exe"
-                "fxp"
-                "gadget"
-                "grp"
-                "hlp"
-                "hpj"
-                "hta"
-                "htc"
-                "inf"
-                "ins"
-                "iso"
-                "isp"
-                "its"
-                "jar"
-                "jnlp"
-                "js"
-                "jse"
-                "ksh"
-                "lnk"
-                "mad"
-                "maf"
-                "mag"
-                "mam"
-                "maq"
-                "mar"
-                "mas"
-                "mat"
-                "mau"
-                "mav"
-                "maw"
-                "mcf"
-                "mda"
-                "mdb"
-                "mde"
-                "mdt"
-                "mdw"
-                "mdz"
-                "msc"
-                "msh"
-                "msh1"
-                "msh2"
-                "mshxml"
-                "msh1xml"
-                "msh2xml"
-                "msi"
-                "msp"
-                "mst"
-                "msu"
-                "ops"
-                "osd"
-                "pcd"
-                "pif"
-                "pl"
-                "plg"
-                "prf"
-                "prg"
-                "printerexport"
-                "ps1"
-                "ps1xml"
-                "ps2"
-                "ps2xml"
-                "psc1"
-                "psc2"
-                "psd1"
-                "psdm1"
-                "pst"
-                "py"
-                "pyc"
-                "pyo"
-                "pyw"
-                "pyz"
-                "pyzw"
-                "reg"
-                "scf"
-                "scr"
-                "sct"
-                "shb"
-                "shs"
-                "sln"
-                "theme"
-                "tmp"
-                "url"
-                "vb"
-                "vbe"
-                "vbp"
-                "vbs"
-                "vcxproj"
-                "vhd"
-                "vhdx"
-                "vsmacros"
-                "vsw"
-                "webpnp"
-                "website"
-                "ws"
-                "wsc"
-                "wsf"
-                "wsh"
-                "xbap"
-                "xll"
-                "xnk"
-              ];
+              unwanted_extensions = lib.splitString " " (
+                lib.concatStringsSep " " [
+                  "ade adp app application appref-ms asp aspx asx bas bat bgi cab cer chm cmd cnt com cpl crt csh"
+                  "der diagcab exe fxp gadget grp hlp hpj hta htc inf ins iso isp its jar jnlp js jse ksh"
+                  "lnk mad maf mag mam maq mar mas mat mau mav maw mcf mda mdb mde mdt mdw mdz msc"
+                  "msh msh1 msh2 mshxml msh1xml msh2xml msi msp mst msu ops osd pcd pif pl plg prf prg printerexport ps1"
+                  "ps1xml ps2 ps2xml psc1 psc2 psd1 psdm1 pst py pyc pyo pyw pyz pyzw reg scf scr sct shb shs"
+                  "sln theme tmp url vb vbe vbp vbs vcxproj vhd vhdx vsmacros vsw webpnp website ws wsc wsf wsh xbap xll xnk"
+                ]
+              );
               unwanted_extensions_mode = 0;
               action_on_unwanted_extensions = 2;
             };
-            categories = {
-              movies.name = "movies";
-              tv.name = "tv";
-              music.name = "music";
-              audiobooks.name = "audiobooks";
-              ebooks.name = "ebooks";
-              shelfmark.name = "shelfmark";
-              podcasts = {
-                name = "podcasts";
-                script = "Default";
+            categories =
+              lib.genAttrs
+                [
+                  "movies"
+                  "tv"
+                  "music"
+                  "audiobooks"
+                  "ebooks"
+                  "shelfmark"
+                ]
+                (name: {
+                  inherit name;
+                })
+              // {
+                podcasts = {
+                  name = "podcasts";
+                  script = "Default";
+                };
+                "*" = {
+                  name = "*";
+                  pp = 3;
+                  script = "Default";
+                };
               };
-              "*" = {
-                name = "*";
-                pp = 3;
-                script = "Default";
-              };
-            };
           };
         };
 
-        # keep group-write on created files so other media-group apps can manage them
-        systemd.services.sabnzbd.serviceConfig.UMask = lib.mkForce "0002";
+        systemd.services.sabnzbd = {
+          unitConfig.RequiresMountsFor = [ mediaRoot ];
+          # keep group-write on created files so other media-group apps can manage them
+          serviceConfig.UMask = lib.mkForce "0002";
+        };
 
         # --- homepage ---
 

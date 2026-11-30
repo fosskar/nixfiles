@@ -55,7 +55,7 @@
           {
             name = "Prowlarr";
             # backend check on purpose: the edge is forward-auth, authelia answers 302 without reaching the service
-            url = listenUrl;
+            url = "${listenUrl}/ping";
             enabled = true;
             alerts = [ { type = "matrix"; } ];
             interval = "5m";

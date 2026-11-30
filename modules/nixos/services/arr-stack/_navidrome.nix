@@ -32,6 +32,8 @@
           };
         };
 
+        systemd.services.navidrome.unitConfig.RequiresMountsFor = [ "/tank/media" ];
+
         # --- homepage ---
 
         services.homepage-dashboard.services = [

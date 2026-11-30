@@ -27,7 +27,7 @@
             group = "authelia-main";
           };
           # read by root through LoadCredential
-          files."oauth-client-secret" = { };
+          files."oauth-client-secret".restartUnits = [ "shelfmark.service" ];
           runtimeInputs = [
             pkgs.pwgen
             pkgs.authelia
@@ -49,6 +49,8 @@
           };
           files.api-key.restartUnits = [ "shelfmark.service" ];
         };
+
+        clan.core.vars.generators.audiobookshelf-api.files.api-key.restartUnits = [ "shelfmark.service" ];
 
         # shelfmark reads groups from the id_token and fetches userinfo only
         # when the token lacks a username or email
@@ -99,7 +101,7 @@
             # marks audiobooks already in the library. audiobookshelf scans the
             # same folders; silo's compatible api only issues 24 h tokens
             LIBRARY_CHECK_AUDIOBOOKSHELF_ENABLED = "true";
-            AUDIOBOOKSHELF_URL = "http://127.0.0.1:13378/audiobookshelf";
+            AUDIOBOOKSHELF_URL = "http://127.0.0.1:${toString config.services.audiobookshelf.port}/audiobookshelf";
 
             # ebooks only; audiobooks use SUPPORTED_AUDIOBOOK_FORMATS. pdf is
             # left out: fixed pages read badly on a kindle
@@ -113,10 +115,10 @@
             FILE_ORGANIZATION_AUDIOBOOK = "organize";
 
             PROWLARR_ENABLED = "true";
-            PROWLARR_URL = "http://127.0.0.1:9696";
+            PROWLARR_URL = "http://127.0.0.1:${toString config.services.prowlarr.settings.server.port}";
             PROWLARR_USENET_CLIENT = "sabnzbd";
             # sabnzbd host_whitelist rejects unknown Host headers; localhost passes
-            SABNZBD_URL = "http://localhost:8085";
+            SABNZBD_URL = "http://localhost:${toString config.services.sabnzbd.settings.misc.port}";
             # own category keeps shelfmark's jobs out of the arr categories
             SABNZBD_CATEGORY = "shelfmark";
 
@@ -138,11 +140,11 @@
 
         systemd.services.shelfmark = {
           after = [
-            "prowlarr.service"
+            "prowlarr-api.service"
             "sabnzbd-api.service"
           ];
-          wants = [
-            "prowlarr.service"
+          requires = [
+            "prowlarr-api.service"
             "sabnzbd-api.service"
           ];
           unitConfig.RequiresMountsFor = [ mediaRoot ];
@@ -150,6 +152,7 @@
             # the api keys exist only at runtime, so they are read at start
             ExecStart = lib.mkForce (
               pkgs.writeShellScript "shelfmark-start" ''
+                set -eu
                 PROWLARR_API_KEY=$(< /run/arr-api-keys/prowlarr/api-key)
                 SABNZBD_API_KEY=$(< /run/arr-api-keys/sabnzbd/api-key)
                 OIDC_CLIENT_SECRET=$(< "$CREDENTIALS_DIRECTORY/oauth-client-secret")
@@ -232,8 +235,8 @@
               ]
             }
             mkdir -p /var/backup/shelfmark
-            sqlite3 /var/lib/private/shelfmark/users.db ".backup '/var/backup/shelfmark/users.db'"
-            cp /var/lib/private/shelfmark/settings.json /var/backup/shelfmark/settings.json
+            sqlite3 -nofollow /var/lib/private/shelfmark/users.db ".backup '/var/backup/shelfmark/users.db'"
+            cp -P /var/lib/private/shelfmark/settings.json /var/backup/shelfmark/settings.json
           '';
         };
       };

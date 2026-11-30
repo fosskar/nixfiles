@@ -114,7 +114,6 @@ in
 
   packages = [
     "adguardhome"
-    "curl"
     "irqbalance"
     "telegraf-full"
 

@@ -32,6 +32,8 @@
 
     rootPasswordSecret = "root_password";
 
+    packages = [ "curl" ];
+
     externalPackages = [
       self'.packages.beszel-agent-openwrt.openwrtExternalPackage
     ];

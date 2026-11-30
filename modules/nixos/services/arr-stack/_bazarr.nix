@@ -26,6 +26,7 @@
         };
 
         systemd.services.bazarr = {
+          unitConfig.RequiresMountsFor = [ "/tank/media" ];
           serviceConfig.UMask = "0002";
           # the bind address exists only in bazarr's own config.yaml (no flag,
           # no env); bazarr writes the file on first start

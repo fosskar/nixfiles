@@ -78,7 +78,10 @@
           group = "media";
         };
 
-        systemd.services.audiobookshelf.serviceConfig.UMask = "0002";
+        systemd.services.audiobookshelf = {
+          unitConfig.RequiresMountsFor = [ "/tank/media" ];
+          serviceConfig.UMask = "0002";
+        };
 
         # --- email ---
 
@@ -102,6 +105,8 @@
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
+            Restart = "on-failure";
+            RestartSec = 10;
             DynamicUser = true;
             EnvironmentFile = config.clan.core.vars.generators.smtp.files."smtp-env".path;
             LoadCredential = "api-key:${config.clan.core.vars.generators.audiobookshelf-api.files.api-key.path}";
@@ -130,10 +135,7 @@
               printf 'Authorization: Bearer %s\n' "$(cat "$CREDENTIALS_DIRECTORY/api-key")" > /tmp/api-key.header
               base=${listenUrl}/audiobookshelf
 
-              for _ in $(seq 60); do
-                curl -sf "$base/status" >/dev/null && break
-                sleep 2
-              done
+              curl -sfS --retry 60 --retry-delay 2 --retry-max-time 120 --retry-all-errors "$base/status" >/dev/null
 
               # port 587 is starttls, so secure stays off
               jq -n \

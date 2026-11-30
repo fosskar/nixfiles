@@ -34,9 +34,12 @@
           };
         };
 
-        # preserve group-write on created files/dirs so other media-group
-        # services (bazarr) can write subtitles into per-movie subdirs.
-        systemd.services.radarr.serviceConfig.UMask = lib.mkForce "0002";
+        systemd.services.radarr = {
+          unitConfig.RequiresMountsFor = [ "/tank/media" ];
+          # preserve group-write on created files/dirs so other media-group
+          # services (bazarr) can write subtitles into per-movie subdirs.
+          serviceConfig.UMask = lib.mkForce "0002";
+        };
 
         # --- homepage ---
 
@@ -60,7 +63,7 @@
           {
             name = "Radarr";
             # backend check on purpose: the edge is forward-auth, authelia answers 302 without reaching the service
-            url = listenUrl;
+            url = "${listenUrl}/ping";
             enabled = true;
             alerts = [ { type = "matrix"; } ];
             interval = "5m";
@@ -87,7 +90,7 @@
               ]
             }
             mkdir -p /var/backup/radarr
-            sqlite3 -nofollow /var/lib/radarr/.config/Radarr/radarr.db ".backup '/var/backup/radarr/radarr.db'"
+            sqlite3 -nofollow ${config.services.radarr.dataDir}/radarr.db ".backup '/var/backup/radarr/radarr.db'"
           '';
         };
       };

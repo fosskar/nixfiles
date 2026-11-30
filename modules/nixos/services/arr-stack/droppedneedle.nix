@@ -25,7 +25,9 @@
 
         clan.core.vars.generators.droppedneedle = {
           files = {
-            "oidc-client-secret" = { };
+            # droppedneedle keeps its oidc settings in its database, set via the
+            # web ui; read this with `clan vars get` and paste it there
+            "oidc-client-secret".deploy = false;
             "oidc-client-secret-hash" = {
               owner = "authelia-main";
               group = "authelia-main";
@@ -72,6 +74,7 @@
           wantedBy = [ "multi-user.target" ];
           after = [ "network-online.target" ];
           wants = [ "network-online.target" ];
+          unitConfig.RequiresMountsFor = [ "/tank/media" ];
           # python plugins run through python3 from PATH
           path = [ pkgs.python3 ];
           environment = {
@@ -153,7 +156,7 @@
             sqlite3 -nofollow ${stateDir}/cache/library.db ".backup '/var/backup/droppedneedle/library.db'"
             # a leftover entry from the last run would fail the whole backup job
             rm -rf /var/backup/droppedneedle/config
-            cp -r ${stateDir}/config /var/backup/droppedneedle/
+            cp -rP ${stateDir}/config /var/backup/droppedneedle/
           '';
         };
       };

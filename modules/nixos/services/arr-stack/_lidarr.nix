@@ -34,9 +34,12 @@
           };
         };
 
-        # preserve group-write on created files/dirs so other media-group
-        # services can write into per-album subdirs.
-        systemd.services.lidarr.serviceConfig.UMask = lib.mkForce "0002";
+        systemd.services.lidarr = {
+          unitConfig.RequiresMountsFor = [ "/tank/media" ];
+          # preserve group-write on created files/dirs so other media-group
+          # services can write into per-album subdirs.
+          serviceConfig.UMask = lib.mkForce "0002";
+        };
 
         # tmpfiles creates the implicit parent of dataDir as root, and a root dir
         # inside the lidarr-owned state dir is an "unsafe path transition"
@@ -67,7 +70,7 @@
           {
             name = "Lidarr";
             # backend check on purpose: the edge is forward-auth, authelia answers 302 without reaching the service
-            url = listenUrl;
+            url = "${listenUrl}/ping";
             enabled = true;
             alerts = [ { type = "matrix"; } ];
             interval = "5m";
@@ -94,7 +97,7 @@
               ]
             }
             mkdir -p /var/backup/lidarr
-            sqlite3 -nofollow /var/lib/lidarr/.config/Lidarr/lidarr.db ".backup '/var/backup/lidarr/lidarr.db'"
+            sqlite3 -nofollow ${config.services.lidarr.dataDir}/lidarr.db ".backup '/var/backup/lidarr/lidarr.db'"
           '';
         };
       };

@@ -45,7 +45,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
             . /etc/openwrt_release
             [ "$DISTRIB_ARCH" = ${arch} ] || { echo "beszel-agent: unexpected arch $DISTRIB_ARCH" >&2; exit 1; }
             rm -f /tmp/beszel-agent.apk
-            wget -qO /tmp/beszel-agent.apk ${lib.head finalAttrs.src.urls}
+            curl -fsSL -o /tmp/beszel-agent.apk ${lib.head finalAttrs.src.urls}
             [ "$(sha256sum /tmp/beszel-agent.apk | cut -d ' ' -f 1)" = ${sha256} ] || { echo "beszel-agent: sha256 mismatch" >&2; rm -f /tmp/beszel-agent.apk; exit 1; }
             apk add --allow-untrusted /tmp/beszel-agent.apk
             rm -f /tmp/beszel-agent.apk

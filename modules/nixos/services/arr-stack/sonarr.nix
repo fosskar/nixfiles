@@ -34,9 +34,12 @@
           };
         };
 
-        # preserve group-write on created files/dirs so other media-group
-        # services (bazarr) can write subtitles into per-show subdirs.
-        systemd.services.sonarr.serviceConfig.UMask = lib.mkForce "0002";
+        systemd.services.sonarr = {
+          unitConfig.RequiresMountsFor = [ "/tank/media" ];
+          # preserve group-write on created files/dirs so other media-group
+          # services (bazarr) can write subtitles into per-show subdirs.
+          serviceConfig.UMask = lib.mkForce "0002";
+        };
 
         # --- homepage ---
 
@@ -60,7 +63,7 @@
           {
             name = "Sonarr";
             # backend check on purpose: the edge is forward-auth, authelia answers 302 without reaching the service
-            url = listenUrl;
+            url = "${listenUrl}/ping";
             enabled = true;
             alerts = [ { type = "matrix"; } ];
             interval = "5m";
@@ -87,7 +90,7 @@
               ]
             }
             mkdir -p /var/backup/sonarr
-            sqlite3 -nofollow /var/lib/sonarr/.config/NzbDrone/sonarr.db ".backup '/var/backup/sonarr/sonarr.db'"
+            sqlite3 -nofollow ${config.services.sonarr.dataDir}/sonarr.db ".backup '/var/backup/sonarr/sonarr.db'"
           '';
         };
       };

@@ -54,12 +54,6 @@
           "video"
         ];
 
-        environment.systemPackages = [
-          pkgs.jellyfin
-          pkgs.jellyfin-web
-          pkgs.jellyfin-ffmpeg
-        ];
-
         systemd.tmpfiles.rules = [
           "d /dev/shm/jellyfin-transcodes 0750 jellyfin media -"
         ];
@@ -119,6 +113,8 @@
         };
 
         # --- systemd ---
+
+        systemd.services.jellyfin.unitConfig.RequiresMountsFor = [ "/tank/media" ];
 
         systemd.services.jellyfin.environment = {
           FONTCONFIG_FILE = pkgs.makeFontsConf {

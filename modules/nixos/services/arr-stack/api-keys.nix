@@ -17,12 +17,13 @@
 
       # the apps generate their own key on first start; we only read it back out.
       # each unit runs as the app user so it can read the app's private config dir
-      sources = {
-        sonarr = arrConfig config.services.sonarr.user "/var/lib/sonarr/.config/NzbDrone/config.xml";
-        radarr = arrConfig config.services.radarr.user "/var/lib/radarr/.config/Radarr/config.xml";
+      sources = lib.filterAttrs (name: _: config.services.${name}.enable) {
+        sonarr = arrConfig config.services.sonarr.user "${config.services.sonarr.dataDir}/config.xml";
+        radarr = arrConfig config.services.radarr.user "${config.services.radarr.dataDir}/config.xml";
+        lidarr = arrConfig config.services.lidarr.user "${config.services.lidarr.dataDir}/config.xml";
         sabnzbd = {
           user = config.services.sabnzbd.user;
-          configFile = "/var/lib/sabnzbd/sabnzbd.ini";
+          configFile = "/var/lib/${config.services.sabnzbd.stateDir}/sabnzbd.ini";
           pattern = "^api_key\\s*=\\s*\\K\\S+";
         };
         # prowlarr is a DynamicUser; a unit with the same dynamic user name and
@@ -33,9 +34,6 @@
             StateDirectory = "prowlarr";
           };
         };
-      }
-      // lib.optionalAttrs config.services.lidarr.enable {
-        lidarr = arrConfig config.services.lidarr.user "/var/lib/lidarr/.config/Lidarr/config.xml";
       };
 
       extractScript =
