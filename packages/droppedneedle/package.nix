@@ -14,13 +14,13 @@
 }:
 let
   pname = "droppedneedle";
-  version = "3.1.0";
+  version = "3.2.0";
 
   src = fetchFromGitHub {
     owner = "DroppedNeedle";
     repo = "DroppedNeedle";
     tag = "v${version}";
-    hash = "sha256-dgL8w8P6e2hcpWUMGHwM8k+HCJhzETiSFVM53YDSoNU=";
+    hash = "sha256-O56+yc3hoBx0udeCGj1h4+7vHvt9qGmYPkCZrOiuTMM=";
   };
 
   frontend = stdenvNoCC.mkDerivation (finalAttrs: {
@@ -33,7 +33,7 @@ let
       sourceRoot = "${src.name}/frontend";
       pnpm = pnpm_10;
       fetcherVersion = 3;
-      hash = "sha256-VCC8/D948fx+cgaIMhX/M7etOysAWXEFa/wKJ/TXNbE=";
+      hash = "sha256-vdHvov7zMnD6HjBaEkDG7GGgZfi3sM3ZFsZeod2E+5A=";
     };
 
     nativeBuildInputs = [
@@ -64,13 +64,15 @@ rustPlatform.buildRustPackage {
   # the build also reads ../sdk and ../frontend/src/lib/stores/customCssRules.json
   sourceRoot = "${src.name}/server";
 
-  cargoHash = "sha256-4I5YjmqGwPEwteBKuK0qI9FkAvQvWXaK29dvJ6Q70Dk=";
+  cargoHash = "sha256-2gamDilscsFIwvO15hzCCmJkCupqVo0WfuJ1F6jxvdE=";
 
   cargoBuildFlags = [
     "-p"
     "droppedneedle"
     "-p"
     "droppedneedle-tool"
+    # upstream pins rust-version to its toolchain, which is ahead of nixpkgs rustc
+    "--ignore-rust-version"
   ];
   # upstream's suite has timing windows a loaded builder misses, and tests
   # that need debug builds or files outside the sandbox
