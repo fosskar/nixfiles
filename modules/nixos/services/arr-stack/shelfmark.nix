@@ -158,7 +158,9 @@
                 export EMAIL_SMTP_HOST="$SMTP_HOST" EMAIL_SMTP_PORT="$SMTP_PORT" \
                   EMAIL_SMTP_USERNAME="$SMTP_USERNAME" EMAIL_SMTP_PASSWORD="$SMTP_PASSWORD" \
                   EMAIL_FROM="$SMTP_FROM"
-                exec ${lib.getExe cfg.package} -b ${cfg.environment.FLASK_HOST}:${cfg.environment.FLASK_PORT}
+                # gunicorn's control socket defaults to $HOME/.gunicorn, which is
+                # read-only here, and nothing uses gunicornc
+                exec ${lib.getExe cfg.package} -b ${cfg.environment.FLASK_HOST}:${cfg.environment.FLASK_PORT} --no-control-socket
               ''
             );
             SupplementaryGroups = [
