@@ -120,8 +120,8 @@
       systemd.services.protomaps-cors = {
         description = "cors rules for the garage ${bucket} bucket";
         wantedBy = [ "multi-user.target" ];
-        after = [ "garage-buckets-init.service" ];
-        requires = [ "garage-buckets-init.service" ];
+        after = [ "garage-init.service" ];
+        requires = [ "garage-init.service" ];
         path = [
           pkgs.coreutils
           pkgs.curl
@@ -172,8 +172,8 @@
       systemd.services.protomaps-fonts = {
         description = "protomaps basemap fonts -> garage ${bucket} bucket";
         wantedBy = [ "multi-user.target" ];
-        after = [ "garage-buckets-init.service" ];
-        requires = [ "garage-buckets-init.service" ];
+        after = [ "garage-init.service" ];
+        requires = [ "garage-init.service" ];
         unitConfig = {
           RequiresMountsFor = [ workDir ];
           ConditionPathExists = "!${workDir}/.fonts-${baseNameOf basemapAssets}";
@@ -218,12 +218,12 @@
         '';
       };
 
-      # first refresh on deploy (garage-layout-init pattern); the quarterly timer
+      # first refresh on deploy (garage-init pattern); the quarterly timer
       # owns every later run, so the marker only gates this kick.
       systemd.services.protomaps-bootstrap = {
         description = "first protomaps refresh after deploy";
         wantedBy = [ "multi-user.target" ];
-        after = [ "garage-buckets-init.service" ];
+        after = [ "garage-init.service" ];
         unitConfig.ConditionPathExists = "!${workDir}/.bootstrapped";
         serviceConfig.Type = "oneshot";
         script = "systemctl start --no-block protomaps-refresh.service";

@@ -1,5 +1,5 @@
-# garage S3 cluster: multi-node clustering with replication + layout bootstrap,
-# on top of the single-node clan-core/garage. optional `ui` role for garage-ui.
+# garage S3 cluster: multi-node clustering with replication, declarative layout
+# and bucket bootstrap, and per-node optional garage-ui (`ui.enable`).
 { self, ... }:
 {
   flake.modules."clan.service".garage =
@@ -108,8 +108,11 @@
                   let
                     s = (nodeSettings name).rpcAddr;
                   in
-                  if s != null then s else "${name}.s";
+                  if s != null then s else "${name}.${config.clan.core.settings.domain}";
                 bootstrapPeers = map (name: "${nodeId name}@${rpcAddrOf name}:${toString rpcPort}") nodeNames;
+                peerLanIps = lib.filter (addr: builtins.match "[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+" addr != null) (
+                  map rpcAddrOf (lib.remove hostName nodeNames)
+                );
 
                 metadataDir = config.services.garage.settings.metadata_dir;
                 hostName = config.networking.hostName;
@@ -205,12 +208,18 @@
                   };
                 };
 
-                # s3 api open on lan so other machines can use the buckets.
-                networking.firewall.allowedTCPPorts = [
-                  rpcPort
-                  s3Port
-                  webPort
-                ];
+                # s3 and web endpoints open on lan so other machines can use the
+                # buckets; rpc stays restricted to yggdrasil and peer lan ips
+                networking.firewall = {
+                  allowedTCPPorts = [
+                    s3Port
+                    webPort
+                  ];
+                  interfaces.ygg.allowedTCPPorts = [ rpcPort ];
+                  extraInputRules = lib.mkIf (peerLanIps != [ ]) ''
+                    ip saddr { ${lib.concatStringsSep ", " peerLanIps} } tcp dport ${toString rpcPort} accept
+                  '';
+                };
 
                 systemd.services.garage = {
                   # don't start (and don't create data on the wrong fs) unless the
@@ -340,45 +349,6 @@
                   '';
                 };
 
-                # cluster layout reconcile: runs on every boot of the elected node
-                # (and after deploys that change it); `layout assign` stages a diff
-                # or nothing, apply only fires when garage reports staged changes.
-                # node removal stays a manual `garage layout remove`.
-                systemd.services.garage-layout-init = lib.mkIf (hostName == bootstrapNode) {
-                  description = "garage cluster layout reconcile";
-                  after = [ "garage.service" ];
-                  requires = [ "garage.service" ];
-                  wantedBy = [ "multi-user.target" ];
-                  path = [
-                    pkgs.garage_2
-                    pkgs.coreutils
-                    pkgs.gnugrep
-                    pkgs.gnused
-                  ];
-                  environment.GARAGE_RPC_SECRET_FILE = "/run/credentials/garage-layout-init.service/rpc_secret";
-                  serviceConfig = {
-                    Type = "oneshot";
-                    RemainAfterExit = true;
-                    LoadCredential = [
-                      "rpc_secret:${config.clan.core.vars.generators.garage-shared.files.rpc_secret.path}"
-                    ];
-                  };
-                  script = ''
-                    for _ in $(seq 1 60); do
-                      garage status >/dev/null 2>&1 && break
-                      sleep 2
-                    done
-
-                    ${assignCmds}
-
-                    version=$(garage layout show 2>/dev/null | grep -oP 'apply --version \K[0-9]+' || true)
-                    if [ -n "$version" ]; then
-                      ${waitForHealthyPeers}
-                      garage layout apply --version "$version"
-                    fi
-                  '';
-                };
-
                 # per-bucket s3 credentials, pre-generated in garage's native
                 # format (GK + 24 hex id, 64-hex secret) so consumers can fetch
                 # them via `clan vars get <machine> garage-buckets/...`.
@@ -402,13 +372,16 @@
                   '') bucketNames;
                 };
 
-                # declarative buckets: created on the bootstrap node, each with its
-                # pre-generated key imported and granted read+write. idempotent, so
-                # growing the list just creates the new buckets on next boot.
-                systemd.services.garage-buckets-init = lib.mkIf (buckets != { } && hostName == bootstrapNode) {
-                  description = "garage declarative buckets bootstrap";
-                  after = [ "garage-layout-init.service" ];
-                  requires = [ "garage-layout-init.service" ];
+                # cluster layout reconcile + declarative buckets bootstrap on the
+                # elected node: runs on every boot (and after deploys that change
+                # it), stages layout assignments, applies only when garage reports
+                # staged changes, then ensures declared buckets, keys, website
+                # flags, and aliases exist. node removal stays manual
+                # (`garage layout remove`).
+                systemd.services.garage-init = lib.mkIf (hostName == bootstrapNode) {
+                  description = "garage cluster layout and buckets reconcile";
+                  after = [ "garage.service" ];
+                  requires = [ "garage.service" ];
                   wantedBy = [ "multi-user.target" ];
                   path = [
                     pkgs.garage_2
@@ -416,7 +389,7 @@
                     pkgs.gnugrep
                     pkgs.gnused
                   ];
-                  environment.GARAGE_RPC_SECRET_FILE = "/run/credentials/garage-buckets-init.service/rpc_secret";
+                  environment.GARAGE_RPC_SECRET_FILE = "/run/credentials/garage-init.service/rpc_secret";
                   serviceConfig = {
                     Type = "oneshot";
                     RemainAfterExit = true;
@@ -435,30 +408,52 @@
                   script = ''
                     set -euo pipefail
 
+                    peers_verified=0
+                    wait_for_healthy_peers() {
+                      [ "$peers_verified" -eq 1 ] && return 0
+                      ${waitForHealthyPeers}
+                      peers_verified=1
+                    }
+
                     for _ in $(seq 1 60); do
-                      garage layout show 2>/dev/null | grep -q 'Current cluster layout version' && break
+                      garage status >/dev/null 2>&1 && break
                       sleep 2
                     done
 
-                    ${waitForHealthyPeers}
+                    ${assignCmds}
 
-                    ${lib.concatStringsSep "\n" (
-                      lib.mapAttrsToList (b: def: ''
-                        if ! garage bucket info ${b} >/dev/null 2>&1; then
-                          garage bucket create ${b}
-                        fi
+                    version=$(garage layout show 2>/dev/null | grep -oP 'apply --version \K[0-9]+' || true)
+                    if [ -n "$version" ]; then
+                      wait_for_healthy_peers
+                      garage layout apply --version "$version"
+                    fi
 
-                        key_id=$(cat "$CREDENTIALS_DIRECTORY"/${b}_access_key_id)
-                        if ! garage key info "$key_id" >/dev/null 2>&1; then
-                          garage key import --yes -n ${b} \
-                            "$key_id" "$(cat "$CREDENTIALS_DIRECTORY"/${b}_secret_access_key)"
-                        fi
+                    ${lib.optionalString (buckets != { }) ''
+                      for _ in $(seq 1 60); do
+                        garage layout show 2>/dev/null | grep -q 'Current cluster layout version' && break
+                        sleep 2
+                      done
 
-                        garage bucket allow --read --write ${lib.optionalString def.owner "--owner"} --key "$key_id" ${b}
-                        ${lib.optionalString def.website "garage bucket website --allow ${b}"}
-                        ${lib.concatMapStringsSep "\n" (a: "garage bucket alias ${b} ${a}") def.aliases}
-                      '') buckets
-                    )}
+                      wait_for_healthy_peers
+
+                      ${lib.concatStringsSep "\n" (
+                        lib.mapAttrsToList (b: def: ''
+                          if ! garage bucket info ${b} >/dev/null 2>&1; then
+                            garage bucket create ${b}
+                          fi
+
+                          key_id=$(cat "$CREDENTIALS_DIRECTORY"/${b}_access_key_id)
+                          if ! garage key info "$key_id" >/dev/null 2>&1; then
+                            garage key import --yes -n ${b} \
+                              "$key_id" "$(cat "$CREDENTIALS_DIRECTORY"/${b}_secret_access_key)"
+                          fi
+
+                          garage bucket allow --read --write ${lib.optionalString def.owner "--owner"} --key "$key_id" ${b}
+                          ${lib.optionalString def.website "garage bucket website --allow ${b}"}
+                          ${lib.concatMapStringsSep "\n" (a: "garage bucket alias ${b} ${a}") def.aliases}
+                        '') buckets
+                      )}
+                    ''}
                   '';
                 };
               };

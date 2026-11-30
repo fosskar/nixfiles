@@ -33,8 +33,8 @@ no clustering, layout, or web ui. This service keeps that baseline and adds:
   - `dataPath`: filesystem path for this node's data blocks (default
     `/var/lib/garage/data`).
   - `rpcAddr`: optional; address other nodes use for rpc. Defaults to the clan
-    yggdrasil name `<machine>.s` (resolved via /etc/hosts on every machine), so
-    it usually needs no value. Override with a LAN IP for raw-LAN rpc.
+    yggdrasil name `<machine>.<clan-domain>` (resolved via /etc/hosts on every
+    machine), so it usually needs no value. Override with a LAN IP for raw-LAN rpc.
   - `ui.enable`: run garage-ui on this node (default false). Co-locate with the
     daemon; consumes the local garage admin token.
 
@@ -78,6 +78,7 @@ next deploy/boot.
 Per-bucket settings:
 
 - `website`: allow anonymous reads via the s3 web endpoint (:3902).
+- `owner`: grant owner permission to the bucket key (needed for S3 bucket configuration such as CORS rules).
 - `aliases`: extra global aliases; the web endpoint routes requests whose
   Host header matches an alias to the bucket (e.g. a public domain fronted by
   netbird-proxy).
@@ -105,8 +106,8 @@ the node's hostname (`s3_region` defaults to it), path-style addressing.
 - `capacity` set on a node is the per-node advertised capacity; it is not a
   cluster-wide quota.
 - rpc binds all interfaces (`[::]:3901`) and advertises the node's rpc address
-  (default `<machine>.s`); the rpc port is opened in the firewall. Nodes must be
-  able to reach each other on it.
+  (default `<machine>.<clan-domain>`); the rpc port is opened on `ygg` and for
+  peer LAN IPs when `rpcAddr` is an IPv4 address.
 - the web endpoint port (3902) is opened in the firewall on every node.
 - `replication_factor` is derived from the node count, and garage does not
   support changing it on a live cluster: that needs a full cluster shutdown,
