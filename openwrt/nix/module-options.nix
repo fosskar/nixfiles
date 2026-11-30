@@ -164,7 +164,7 @@ in
 
   config.files = lib.mkIf (config.authorizedKeys != [ ]) {
     "/etc/dropbear/authorized_keys" = {
-      text = lib.concatStringsSep "\n" config.authorizedKeys + "\n";
+      text = lib.concatStringsSep "\n" (lib.unique config.authorizedKeys) + "\n";
       mode = "0600";
     };
   };

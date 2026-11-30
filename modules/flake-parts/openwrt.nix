@@ -4,6 +4,7 @@
     {
       pkgs,
       lib,
+      self',
       ...
     }:
     let
@@ -14,7 +15,12 @@
         configuration:
         (lib.evalModules {
           modules = [
-            { _module.args = { inherit pkgs; }; }
+            {
+              _module.args = {
+                inherit pkgs self';
+                flake-self = self;
+              };
+            }
             (dir + "/nix/module-options.nix")
             configuration
           ];
@@ -47,14 +53,18 @@
             root=$PWD/root
             mkdir -p "$root/etc/config"
             printf 'root:*:19000:0:99999:7:::\n' > "$root/etc/shadow"
-            jq '[.. | strings | scan("@([A-Za-z0-9_]+)@") | .[0]] | map({key: ., value: "dummy-\(.)"}) | from_entries' \
+            jq '[.. | strings | scan("@([A-Za-z0-9_]+)@") | .[0]] | map({key: ., value: "dummy-\(.)"}) | from_entries + {unused_other_device_secret: "should-not-leak"}' \
               ${json} > secrets.json
             overrides=$(jq -n --arg root "$root" \
               '{root: $root, no_exec: true, packages: [], remove_packages: [], external_packages: [], disable_services: []}')
             export ROOT_PASSWORD_HASH='$6$salt$hash'
-            openwrt-render ${json} secrets.json apply "$overrides" | ucode -
+            openwrt-render ${json} secrets.json apply "$overrides" > apply.uc
+            ! grep -q "should-not-leak" apply.uc
+            ucode - < apply.uc
+            [ ! -e "$root/tmp/nix-uci/stage" ]
             openwrt-render ${json} secrets.json plan "$overrides" | ucode - | tee plan.txt
             [ "$(cat plan.txt)" = "no changes" ]
+            [ ! -e "$root/tmp/nix-uci/stage" ]
             touch $out
           '';
 
@@ -71,7 +81,7 @@
       );
       fetchScript = import (dir + "/nix/scripts/fetch.nix") scriptArgs;
       diffScript = import (dir + "/nix/scripts/diff.nix") {
-        inherit pkgs lib;
+        inherit pkgs lib deviceNames;
         deploy = deployScript;
       };
     in

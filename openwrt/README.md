@@ -19,7 +19,7 @@ nix build .#checks.x86_64-linux.openwrt-apply-<device>  # apply twice to an empt
 ## devices
 
 add a device by creating `devices/<name>/config.nix` (auto-discovered).
-shared settings live in `profiles/` and are imported by device configs; `profiles/roaming.nix` holds the wifi roaming contract.
+shared settings live in `profiles/` (`profiles/common.nix` for base device config, `profiles/roaming.nix` for the wifi roaming contract) and are imported by device configs.
 
 | device   | model             | role    |
 | -------- | ----------------- | ------- |
@@ -112,8 +112,8 @@ clients ──:53──▶ adguard home ──127.0.0.1:5335──▶ unbound �
                  blocklists                     local names ──▶ dnsmasq :54 (dhcp_link)
 ```
 
-- **adguard home** (`:53` on all vlans, web ui `:8080`): filtering via hagezi pro++, tif medium, doh bypass list. full tif (2.2M rules) needs >=2GB ram in agh (caused the 2026-07-18 oom wedge on the 1GB gl-mt6000); keep medium.
-- **unbound** (`127.0.0.1:5335`): full recursion, no third-party resolver ever sees queries. qname minimization (`query_minimize`), strict dnssec validation (`validator`, trust anchor `root.key`), and a full local root zone copy (`auth_icann` zone, refreshed ~daily). root servers are never queried live. `serve-expired` + aggressive prefetch answer from cache during wan outages. binds loopback only (`unbound_srv.conf`) so lan clients cannot bypass agh filtering.
+- **adguard home** (`:53` on `lan`, `srv`, and loopback; `iot`/`gst` are DNAT-redirected to `lan:53`; web ui `:8080`): filtering via hagezi pro++, tif medium, doh bypass list. full tif (2.2M rules) needs >=2GB ram in agh (caused the 2026-07-18 oom wedge on the 1GB gl-mt6000); keep medium.
+- **unbound** (`127.0.0.1:5335`): full recursion, no third-party resolver ever sees queries. qname minimization (`query_minimize`), strict dnssec validation (`validator`, trust anchor `root.key`), and a full local root zone copy (`unbound_ext.conf` `auth-zone`, refreshed ~daily). root servers are never queried live. `serve-expired` + aggressive prefetch answer from cache during wan outages. binds loopback only (`unbound_srv.conf`) so lan clients cannot bypass agh filtering.
 - **dnsmasq** (`:54`, lan-facing but not client-used): dhcp, tftp/pxe, and local hostname resolution; unbound forwards local names/ptr to it via `dhcp_link`.
 - **bypass prevention**: port 53 is dnat-redirected to agh on every vlan (`force dns interception` redirects), dot (853→wan) is REJECTed (`Block-DoT-Bypass`), doh resolver domains are blocked by the hagezi doh list. android "private dns" in strict hostname mode will fail. set it to automatic.
 
@@ -140,11 +140,11 @@ current nixos stable images and regenerates `custom.ipxe` with the matching `ini
 store path parsed from the upstream ipxe script:
 
 ```bash
-ssh root@192.168.10.1 sh /usr/bin/netboot-update
+ssh root@192.168.10.1 /usr/bin/netboot-update
 ```
 
 `/srv/tftp` survives reboots (overlay) but **not sysupgrades**. rerun after every
-flash. bump the release by changing `REL` in `files/netboot-update`.
+flash. bump the release by changing `VERSION` in `files/netboot-update`.
 
 ### UCI config
 
@@ -170,11 +170,14 @@ openwrt/
       deploy.nix                # deploy script
       fetch.nix                 # fetch script
       diff.nix                  # diff script (deploy --dry-run)
+  profiles/
+    common.nix                  # shared device settings (ssh, beszel, timezone, secrets)
+    roaming.nix                 # 802.11r/k + usteer wifi roaming contract
   devices/
     secrets.yaml                # shared sops secrets (age/yubikey)
     router/
       config.nix                # device config
-      files/                    # extra config files pushed to device
+      files/                    # extra config files pushed to device (plus adguardhome.yaml reference)
     ap/
       config.nix
 ```

@@ -7,7 +7,10 @@ let
   # prints the ucode program; ROOT_PASSWORD_HASH sets the root password hash
   render = pkgs.writeShellApplication {
     name = "openwrt-render";
-    runtimeInputs = [ pkgs.jq ];
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.jq
+    ];
     text = ''
       overrides=''${4:-}
       [ -n "$overrides" ] || overrides='{}'
@@ -22,30 +25,55 @@ let
   configJson =
     name: device:
     let
-      inherit (device.uci) settings;
+      validateSettings = lib.mapAttrs (
+        conf: sections:
+        lib.mapAttrs (
+          secName: sec:
+          if builtins.isList sec then
+            lib.imap0 (
+              i: item:
+              if !(builtins.isAttrs item) || (item._type or null) != secName then
+                throw "device ${name}: uci.settings.${conf}.${secName}[${toString i}] must be an attrset with _type = \"${secName}\""
+              else
+                item
+            ) sec
+          else if !(builtins.isAttrs sec) || !(sec ? _type) || !(builtins.isString sec._type) then
+            throw "device ${name}: uci.settings.${conf}.${secName} must be an attrset with string _type"
+          else
+            sec
+        ) sections
+      );
+      settings = validateSettings device.uci.settings;
     in
     pkgs.writeText "openwrt-${name}.json" (
       builtins.toJSON {
-        inherit (device) packages;
-        remove_packages = device.removePackages;
+        packages = lib.unique device.packages;
+        remove_packages = lib.unique device.removePackages;
         external_packages = map (p: {
           inherit (p) name;
           check = if p.checkCommand != "" then p.checkCommand else "apk info -e ${lib.escapeShellArg p.name}";
           install = p.installCommand;
         }) device.externalPackages;
-        disable_services = device.disableServices;
-        files = lib.mapAttrsToList (path: f: {
-          inherit path;
-          inherit (f) content restart;
-          mode = octal f.mode;
-        }) device.files;
+        disable_services = lib.unique device.disableServices;
+        files = lib.mapAttrsToList (
+          path: f:
+          if !lib.hasPrefix "/" path then
+            throw "device ${name}: files key \"${path}\" must be an absolute path"
+          else
+            {
+              inherit path;
+              inherit (f) content;
+              restart = lib.unique f.restart;
+              mode = octal f.mode;
+            }
+        ) device.files;
         root_password_secret = device.rootPasswordSecret;
         uci = {
           inherit settings;
-          inherit (device.uci) delete;
+          delete = lib.unique device.uci.delete;
           exclusive = map (
             c: if settings ? ${c} then c else throw "device ${name}: uci.exclusive ${c} is not in uci.settings"
-          ) device.uci.exclusive;
+          ) (lib.unique device.uci.exclusive);
         };
       }
     );

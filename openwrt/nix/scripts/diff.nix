@@ -3,11 +3,17 @@
   pkgs,
   lib,
   deploy,
+  deviceNames,
 }:
-pkgs.writeShellScriptBin "openwrt-diff" ''
-  if [ $# -ne 1 ]; then
-    echo "usage: openwrt-diff <device>"
-    exit 1
-  fi
-  exec ${lib.getExe deploy} "$1" --dry-run
-''
+pkgs.writeShellApplication {
+  name = "openwrt-diff";
+  text = ''
+    if [ $# -ne 1 ] || [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
+      echo "usage: openwrt-diff <device>"
+      echo ""
+      echo "devices: ${deviceNames}"
+      exit 1
+    fi
+    exec ${lib.getExe deploy} "$1" --dry-run
+  '';
+}

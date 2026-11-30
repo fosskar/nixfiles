@@ -4,7 +4,8 @@
 set -eu
 
 TFTP=/srv/tftp
-REL=https://github.com/nix-community/nixos-images/releases/download/nixos-26.05
+VERSION=nixos-26.05
+REL="https://github.com/nix-community/nixos-images/releases/download/$VERSION"
 
 mkdir -p "$TFTP/nixos"
 
@@ -27,20 +28,21 @@ cmdline=$(curl -fsSL "$REL/netboot-x86_64-linux.ipxe" \
   | sed -e 's/ initrd=[^ ]*//' -e 's/ ${cmdline}//')
 [ -n "$cmdline" ] || { echo "error: could not parse cmdline from upstream ipxe" >&2; exit 1; }
 
-cat > "$TFTP/custom.ipxe" <<EOF
+cat > "$TFTP/custom.ipxe.tmp" <<EOF
 #!ipxe
 :custom
 menu custom netboot menu
-item nixos NixOS Installer (nixos-26.05)
+item nixos NixOS Installer ($VERSION)
 item back back to main menu
 choose target && goto \${target}
 :nixos
-kernel tftp://192.168.10.1/nixos/bzImage initrd=initrd $cmdline
-initrd tftp://192.168.10.1/nixos/initrd
+kernel tftp://\${next-server}/nixos/bzImage initrd=initrd $cmdline
+initrd tftp://\${next-server}/nixos/initrd
 boot
 :back
 exit
 EOF
+mv "$TFTP/custom.ipxe.tmp" "$TFTP/custom.ipxe"
 
 echo "done:"
 ls -la "$TFTP" "$TFTP/nixos"

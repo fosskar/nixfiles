@@ -43,13 +43,14 @@ function succeeds(cmd) {
 	return system('(' + cmd + ') >/dev/null 2>&1') == 0;
 }
 
-function mkdirp(path) {
+function mkdirp(path, mode) {
+	let m = mode ?? 0755;
 	let cur = '';
 	for (let part in split(path, '/')) {
 		if (part == '')
 			continue;
 		cur += '/' + part;
-		if (!fs.stat(cur) && !fs.mkdir(cur, 0755))
+		if (!fs.stat(cur) && !fs.mkdir(cur, m))
 			die(sprintf('mkdir %s: %s', cur, fs.error()));
 	}
 }
@@ -63,10 +64,16 @@ function write_file(path, content, mode) {
 	let fh = fs.open(tmp, 'w', mode);
 	if (!fh)
 		die(sprintf('open %s: %s', tmp, fs.error()));
-	fh.write(content);
-	fh.close();
-	if (!fs.chmod(tmp, mode) || !fs.rename(tmp, path))
+	let n = fh.write(content);
+	let closed = fh.close();
+	if (n != length(content) || !closed) {
+		fs.unlink(tmp);
+		die(sprintf('write %s: %s', tmp, fs.error() || 'short write'));
+	}
+	if (!fs.chmod(tmp, mode) || !fs.rename(tmp, path)) {
+		fs.unlink(tmp);
 		die(sprintf('write %s: %s', path, fs.error()));
+	}
 }
 
 // --- packages and services
@@ -76,7 +83,9 @@ function installed(names) {
 	if (!length(names))
 		return set;
 	// exits 1 when any package is missing; it prints the installed ones
-	let p = fs.popen('apk info -e ' + join(' ', map(names, q)));
+	let p = fs.popen('apk info -e ' + join(' ', map(names, q)) + ' 2>/dev/null');
+	if (!p)
+		die('apk info failed: ' + fs.error());
 	for (let n in split(p.read('all'), '\n'))
 		if (n != '')
 			set[n] = true;
@@ -84,13 +93,18 @@ function installed(names) {
 	return set;
 }
 
+let changed = false;
 let have_pkgs = installed([ ...cfg.remove_packages, ...cfg.packages ]);
 let remove = filter(cfg.remove_packages, p => have_pkgs[p]);
 let add = filter(cfg.packages, p => !have_pkgs[p]);
-for (let p in remove)
+for (let p in remove) {
 	log('- package ' + p);
-for (let p in add)
+	changed = true;
+}
+for (let p in add) {
 	log('+ package ' + p);
+	changed = true;
+}
 if (!plan && length(remove))
 	act('apk del -q ' + join(' ', map(remove, q)));
 // before uci, so package default configs cannot overwrite ours
@@ -101,18 +115,26 @@ for (let p in cfg.external_packages) {
 	if (succeeds(p.check))
 		continue;
 	log('+ external package ' + p.name);
+	changed = true;
 	if (!plan)
 		act(p.install);
 }
 
 for (let s in cfg.disable_services) {
 	let init = '/etc/init.d/' + s;
-	if (!fs.stat(init) || !succeeds(q(init) + ' enabled'))
+	if (!fs.stat(init))
+		continue;
+	let enabled = succeeds(q(init) + ' enabled');
+	let running = succeeds(q(init) + ' running');
+	if (!enabled && !running)
 		continue;
 	log('- service ' + s);
+	changed = true;
 	if (plan)
 		continue;
-	act(q(init) + ' disable && ' + q(init) + ' stop');
+	if (enabled)
+		act(q(init) + ' disable');
+	act(q(init) + ' stop');
 	if (s == 'firewall')
 		act('nft flush ruleset');
 }
@@ -129,12 +151,15 @@ if (!plan) {
 // --- uci: staged in a copy of /etc/config, which also keeps pending luci
 // changes in /tmp/.uci out of our commits
 
+mkdirp(state, 0700);
+fs.chmod(state, 0700);
 const confdir = root + '/etc/config';
 const stage = state + '/stage';
-run(sprintf('rm -rf %s %s && mkdir -p %s %s && cp -a %s/. %s',
-	q(stage), q(state + '/delta'), q(stage), q(state + '/delta'), q(confdir), q(stage)));
+const delta = state + '/delta';
+run(sprintf('rm -rf %s %s && mkdir -m 700 -p %s %s && cp -a %s/. %s',
+	q(stage), q(delta), q(stage), q(delta), q(confdir), q(stage)));
 
-let c = uci.cursor(stage, state + '/delta');
+let c = uci.cursor(stage, delta);
 let touched = {};
 
 function check(ok, what) {
@@ -289,6 +314,13 @@ function stat_mode(path) {
 	return st ? st.mode : null;
 }
 
+function has_secret(s) {
+	for (let r in cfg.redact)
+		if (index(s, r) >= 0)
+			return true;
+	return false;
+}
+
 for (let conf in sort(keys(touched))) {
 	check(c.commit(conf), 'commit ' + conf);
 	let path = confdir + '/' + conf;
@@ -296,9 +328,14 @@ for (let conf in sort(keys(touched))) {
 	let next = fs.readfile(stage + '/' + conf);
 	if (old == next)
 		continue;
-	push(writes, { path, content: next, mode: stat_mode(path) ?? 0644, old, old_mode: stat_mode(path) });
+	let old_mode = stat_mode(path);
+	let mode = old_mode ?? (has_secret(next) ? 0600 : 0644);
+	push(writes, { path, content: next, mode, old, old_mode });
 	push(reload, conf);
 }
+
+// remove staged configs (which contain substituted secrets) before returning
+run(sprintf('rm -rf %s %s', q(stage), q(delta)));
 
 for (let f in cfg.files) {
 	let path = root + f.path;
@@ -337,14 +374,26 @@ if (cfg.root_password_hash != null) {
 	let next = join('\n', lines);
 	if (next != old) {
 		log('~ root password');
-		push(writes, { path, content: next, mode: stat_mode(path), old, old_mode: stat_mode(path) });
+		let old_mode = stat_mode(path);
+		push(writes, { path, content: next, mode: old_mode, old, old_mode });
 	}
 }
 
 if (!length(writes)) {
-	log('no changes');
+	if (!changed)
+		log('no changes');
 	exit(0);
 }
+
+// core configs first so network/wireless/firewall/dhcp converge in dependency order;
+// skip reloading services that are already scheduled for a full restart
+const reload_order = [ 'system', 'network', 'wireless', 'firewall', 'dhcp' ];
+function reload_rank(conf) {
+	let i = index(reload_order, conf);
+	return i >= 0 ? i : length(reload_order);
+}
+reload = filter(reload, conf => !restart[conf]);
+reload = sort(reload, (a, b) => reload_rank(a) - reload_rank(b) || (a < b ? -1 : a > b ? 1 : 0));
 
 let reload_lines = [];
 for (let conf in reload) {
@@ -365,7 +414,7 @@ if (plan)
 // --- apply with rollback
 
 let dir = state + '/' + trim(fs.readfile('/proc/sys/kernel/random/uuid'));
-mkdirp(dir + '/snapshot');
+mkdirp(dir + '/snapshot', 0700);
 let restore = [];
 for (let i, w in writes) {
 	if (w.old == null) {
@@ -385,11 +434,13 @@ fs.writefile(dir + '/watchdog.sh', join('\n', [
 	...reload_lines,
 	'',
 ]));
-fs.writefile(dir + '/apply.sh', join('\n', [
-	...reload_lines,
-	'touch ' + q(dir + '/reloaded'),
-	'',
-]));
+let apply_lines = [ 'rc=0' ];
+for (let line in reload_lines)
+	push(apply_lines, sprintf('(%s) || rc=$?', line));
+push(apply_lines, sprintf('printf "%%d\\n" "$rc" > %s && mv %s %s',
+	q(dir + '/reloaded.tmp'), q(dir + '/reloaded.tmp'), q(dir + '/reloaded')));
+push(apply_lines, '');
+fs.writefile(dir + '/apply.sh', join('\n', apply_lines));
 act(sprintf('setsid sh %s >%s 2>&1 </dev/null &', q(dir + '/watchdog.sh'), q(dir + '/watchdog.log')));
 
 for (let w in writes)

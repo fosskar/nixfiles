@@ -1,29 +1,20 @@
 # Zyxel NWA50AX Pro AP, dumb AP mode
 # static ip: 192.168.10.2, gateway: 192.168.10.1 (main router)
-let
-  roaming = import ../../profiles/roaming.nix;
-in
+{ flake-self, ... }:
 {
   imports = [
-    roaming.module
-    (
-      { pkgs, ... }:
-      {
-        externalPackages = [
-          (pkgs.callPackage ../../../packages/beszel-agent-openwrt/package.nix { }).openwrtExternalPackage
-        ];
-      }
-    )
+    ../../profiles/common.nix
+    ../../profiles/roaming.nix
   ];
 
   host = "192.168.10.2";
+  hostname = "openwrt-ap";
+  beszelTokenSecret = "beszel_token_ap";
 
-  removePackages = [
-    "luci-app-openwisp"
-    "openwisp-config"
-    "openwisp-monitoring"
-    "netjson-monitoring"
-  ];
+  roaming.radios = {
+    main_2g = "radio0";
+    main_5g = "radio1";
+  };
 
   disableServices = [
     "dnsmasq"
@@ -32,110 +23,59 @@ in
     "radius"
   ];
 
-  rootPasswordSecret = "root_password";
-
-  authorizedKeys = [
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID3AsDe157avF+iFa1TavZHwjDpugyePDqJ6gaRNzGIA openpgp:0xDA6712BE"
-  ];
-
-  uci = {
-    secrets.sops.files = [ ../secrets.yaml ];
-
-    exclusive = [
-      "beszel-agent"
-      "dropbear"
-      "wireless"
-    ];
-
-    settings = {
-      attendedsysupgrade.client = {
-        _type = "client";
-        advanced_mode = "1";
-        login_check_for_upgrades = "1";
+  uci.settings = {
+    network = {
+      globals = {
+        _type = "globals";
+        packet_steering = "1";
       };
-
-      # key-only ssh; luci logs in with the root password separately
-      dropbear.main = {
-        _type = "dropbear";
-        enable = "1";
-        Port = "22";
-        PasswordAuth = "off";
-        RootPasswordAuth = "off";
-      };
-
-      beszel-agent.agent = {
-        _type = "agent";
-        enabled = "1";
-        port = "45876";
-        public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHN601z/tNqh+R7x9JaCDayBioT2aQs1tEGv0tOSF/wu";
-        hub_url = "https://beszel.nx3.eu";
-        token = "@beszel_token_ap@";
-      };
-
-      system.system = [
+      device = [
         {
-          _type = "system";
-          hostname = "openwrt-ap";
+          _type = "device";
+          name = "br-lan";
+          type = "bridge";
+          ports = [ "eth0" ];
         }
       ];
+      lan = {
+        _type = "interface";
+        device = "br-lan";
+        proto = "static";
+        ipaddr = "192.168.10.2/24";
+        gateway = flake-self.router.lan;
+        dns = flake-self.router.lan;
+      };
+    };
 
-      network = {
-        globals = {
-          _type = "globals";
-          packet_steering = "1";
-        };
-        device = [
-          {
-            _type = "device";
-            name = "br-lan";
-            type = "bridge";
-            ports = [ "eth0" ];
-          }
-        ];
-        lan = {
-          _type = "interface";
-          device = "br-lan";
-          proto = "static";
-          ipaddr = "192.168.10.2";
-          netmask = "255.255.255.0";
-          gateway = "192.168.10.1";
-          dns = "192.168.10.1";
-        };
+    # disable DHCP because its a dumb AP, the main router will handle DHCP and routing
+    dhcp.lan = {
+      _type = "dhcp";
+      interface = "lan";
+      ignore = "1";
+    };
+
+    wireless = {
+      radio0 = {
+        _type = "wifi-device";
+        type = "mac80211";
+        path = "platform/soc/18000000.wifi";
+        band = "2g";
+        channel = "1";
+        htmode = "HE20";
+        cell_density = "1";
+        country = "DE";
       };
 
-      # disable DHCP because its a dumb AP, the main router will handle DHCP and routing
-      dhcp = {
-        lan = {
-          _type = "dhcp";
-          interface = "lan";
-          ignore = "1";
-        };
-      };
-
-      wireless = {
-        radio0 = {
-          _type = "wifi-device";
-          type = "mac80211";
-          path = "platform/soc/18000000.wifi";
-          band = "2g";
-          channel = "1";
-          htmode = "HE20";
-          cell_density = "1";
-          country = "DE";
-        };
-        main0_2g = roaming.wifiIface "radio0";
-
-        radio1 = {
-          _type = "wifi-device";
-          type = "mac80211";
-          path = "platform/soc/18000000.wifi+1";
-          band = "5g";
-          channel = "44";
-          htmode = "HE80";
-          cell_density = "1";
-          country = "DE";
-        };
-        main1_5g = roaming.wifiIface "radio1";
+      radio1 = {
+        _type = "wifi-device";
+        type = "mac80211";
+        path = "platform/soc/18000000.wifi+1";
+        band = "5g";
+        # non-overlapping 80 MHz channel with router (ch 36)
+        channel = "100";
+        htmode = "HE80";
+        cell_density = "1";
+        country = "DE";
       };
     };
   };

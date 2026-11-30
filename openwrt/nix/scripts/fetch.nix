@@ -8,8 +8,9 @@
 pkgs.writeShellApplication {
   name = "openwrt-fetch";
   runtimeInputs = [
+    pkgs.coreutils
     pkgs.nix
-    pkgs.nixfmt
+    pkgs.nixfmt-rs
     pkgs.openssh
   ];
   text = ''
@@ -26,6 +27,7 @@ pkgs.writeShellApplication {
     DEVICE="$1"; shift
 
     case "$DEVICE" in
+      --help|-h) usage ;;
       ${lib.concatStringsSep "\n" (
         lib.mapAttrsToList (name: device: ''
           ${name}) HOST=${lib.escapeShellArg "root@${device.host}"} ;;

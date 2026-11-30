@@ -21,10 +21,6 @@ dns:
   ratelimit: 1000
   ratelimit_subnet_len_ipv4: 32
   ratelimit_subnet_len_ipv6: 128
-  ratelimit_whitelist:
-    # nixbox; ineffective in this adguard version, kept for intent
-    - 192.168.20.200
-    - fd8a:2e59:7bfd:20::502
   upstream_dns:
     # unbound
     - 127.0.0.1:5335
@@ -39,9 +35,6 @@ dns:
   enable_dnssec: true
   cache_enabled: false
   cache_size: 0 # 0MB
-  cache_ttl_min: 600
-  cache_ttl_max: 86400
-  cache_optimistic: true
 # filter lists
 filters:
   - enabled: true

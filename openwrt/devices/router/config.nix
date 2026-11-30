@@ -1,31 +1,120 @@
 # GL.iNet GL-MT6000 (flint 2), main router
+{
+  lib,
+  flake-self,
+  ...
+}:
 let
-  roaming = import ../../profiles/roaming.nix;
+  inherit (flake-self) hosts router;
+  apIp = "192.168.10.2";
+
+  mkGuestWifi = device: {
+    _type = "wifi-iface";
+    inherit device;
+    network = "gst";
+    mode = "ap";
+    ssid = "@wifi_ssid_guest@";
+    encryption = "sae-mixed";
+    key = "@wifi_password_guest@";
+    isolate = "1";
+  };
+
+  mkDnsRedirect =
+    {
+      name,
+      src,
+      dest,
+      dest_ip,
+      family,
+    }:
+    {
+      _type = "redirect";
+      target = "DNAT";
+      inherit
+        name
+        src
+        dest
+        dest_ip
+        family
+        ;
+      proto = [
+        "tcp"
+        "udp"
+      ];
+      src_dip = "!${dest_ip}";
+      src_dport = "53";
+      dest_port = "53";
+    };
+
+  # allow DHCP and DNS on isolated VLANs whose zone input policy is REJECT
+  vlanBaseRules =
+    lib.concatMapAttrs
+      (zone: label: {
+        "${zone}_dhcp" = {
+          _type = "rule";
+          name = "Allow-${label}-DHCP";
+          src = zone;
+          proto = "udp";
+          dest_port = "67-68";
+          target = "ACCEPT";
+        };
+        "${zone}_dns" = {
+          _type = "rule";
+          name = "Allow-${label}-DNS";
+          src = zone;
+          proto = [
+            "udp"
+            "tcp"
+          ];
+          dest_port = "53";
+          target = "ACCEPT";
+        };
+      })
+      {
+        iot = "IoT";
+        gst = "Gst";
+        srv = "Srv";
+      };
+
+  # A records for statically addressed machines (flake.hosts). They take no
+  # DHCPv4 lease, so <name>.lan would otherwise only resolve to odhcpd's AAAA.
+  staticDomains = lib.listToAttrs (
+    map
+      (
+        name:
+        lib.nameValuePair (lib.replaceStrings [ "-" ] [ "_" ] name) {
+          _type = "domain";
+          inherit name;
+          ip = hosts.${name}.lan;
+        }
+      )
+      [
+        "nixbox"
+        "nixworker"
+        "desktop"
+        "ha-green"
+      ]
+  );
 in
 {
   imports = [
-    roaming.module
-    (
-      { pkgs, ... }:
-      {
-        externalPackages = [
-          (pkgs.callPackage ../../../packages/beszel-agent-openwrt/package.nix { }).openwrtExternalPackage
-        ];
-      }
-    )
+    ../../profiles/common.nix
+    ../../profiles/roaming.nix
   ];
 
-  host = "192.168.10.1";
+  host = router.lan;
+  hostname = "openwrt";
+  beszelTokenSecret = "beszel_token_router";
 
-  authorizedKeys = [
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID3AsDe157avF+iFa1TavZHwjDpugyePDqJ6gaRNzGIA openpgp:0xDA6712BE"
-  ];
+  roaming.radios = {
+    main_2g = "radio0";
+    main_5g = "radio1";
+  };
 
   packages = [
     "adguardhome"
-
+    "curl"
     "irqbalance"
-
     "telegraf-full"
 
     "unbound-daemon"
@@ -37,13 +126,6 @@ in
     "luci-app-sqm"
 
     "zram-swap"
-  ];
-
-  removePackages = [
-    "luci-app-openwisp"
-    "openwisp-config"
-    "openwisp-monitoring"
-    "netjson-monitoring"
   ];
 
   files = {
@@ -58,7 +140,10 @@ in
       mode = "0600";
       restart = [ "unbound" ];
     };
-    "/etc/crontabs/root" = ./files/crontabs-root;
+    "/etc/crontabs/root" = {
+      source = ./files/crontabs-root;
+      restart = [ "cron" ];
+    };
     "/etc/telegraf.conf" = {
       source = ./files/telegraf.conf;
       restart = [ "telegraf" ];
@@ -67,58 +152,32 @@ in
       source = ./files/sysctl-hardening.conf;
       restart = [ "sysctl" ];
     };
-    "/usr/bin/netboot-update" = ./files/netboot-update;
+    "/usr/bin/netboot-update" = {
+      source = ./files/netboot-update;
+      mode = "0755";
+    };
     "/etc/sysupgrade.conf" = ./files/sysupgrade.conf;
   };
 
-  rootPasswordSecret = "root_password";
-
   uci = {
-    secrets.sops.files = [ ../secrets.yaml ];
+    exclusive = [ "sqm" ];
 
-    exclusive = [
-      "beszel-agent"
-      "dropbear"
-      "sqm"
-      "wireless"
+    delete = [
+      "firewall.iot_icmpv6"
+      "firewall.iot_dhcpv6"
     ];
 
     settings = {
-      attendedsysupgrade.client = {
-        _type = "client";
-        advanced_mode = "1";
-        login_check_for_upgrades = "1";
-      };
-
-      # key-only ssh; luci logs in with the root password separately
-      dropbear.main = {
-        _type = "dropbear";
-        enable = "1";
-        Port = "22";
-        PasswordAuth = "off";
-        RootPasswordAuth = "off";
-      };
-
-      beszel-agent.agent = {
-        _type = "agent";
+      irqbalance.irqbalance = {
+        _type = "irqbalance";
         enabled = "1";
-        port = "45876";
-        public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHN601z/tNqh+R7x9JaCDayBioT2aQs1tEGv0tOSF/wu";
-        hub_url = "https://beszel.nx3.eu";
-        token = "@beszel_token_router@";
       };
-
-      system.system = [
-        {
-          _type = "system";
-          hostname = "openwrt";
-        }
-      ];
 
       network = {
         globals = {
           _type = "globals";
           packet_steering = "2";
+          ula_prefix = "fd8a:2e59:7bfd::/48";
         };
         device = [
           {
@@ -153,10 +212,9 @@ in
           _type = "interface";
           device = "br-lan";
           proto = "static";
-          ipaddr = "192.168.10.1";
-          netmask = "255.255.255.0";
+          ipaddr = "${router.lan}/24";
           ip6addr = "fd8a:2e59:7bfd::1/64";
-          ip6assign = "60";
+          ip6assign = "64";
         };
         wan = {
           _type = "interface";
@@ -184,9 +242,9 @@ in
           _type = "interface";
           device = "br-srv";
           proto = "static";
-          ipaddr = "192.168.20.1/24";
+          ipaddr = "${router.srv}/24";
           ip6addr = "fd8a:2e59:7bfd:20::1/64";
-          ip6assign = "60";
+          ip6assign = "64";
         };
       };
 
@@ -198,10 +256,9 @@ in
           band = "2g";
           channel = "11";
           htmode = "HE20";
+          cell_density = "1";
           country = "DE";
         };
-        # main wifi: 2.4GHz
-        main_2g = roaming.wifiIface "radio0";
         # IoT wifi: hidden, 2.4GHz only, separate network
         iot = {
           _type = "wifi-iface";
@@ -214,16 +271,7 @@ in
           hidden = "1";
           isolate = "1";
         };
-        gst_2g = {
-          _type = "wifi-iface";
-          device = "radio0";
-          network = "gst";
-          mode = "ap";
-          ssid = "@wifi_ssid_guest@";
-          encryption = "sae-mixed";
-          key = "@wifi_password_guest@";
-          isolate = "1";
-        };
+        gst_2g = mkGuestWifi "radio0";
 
         radio1 = {
           _type = "wifi-device";
@@ -232,23 +280,13 @@ in
           band = "5g";
           channel = "36";
           htmode = "HE80";
+          cell_density = "1";
           country = "DE";
         };
-        # main wifi: 5GHz
-        main_5g = roaming.wifiIface "radio1";
-        gst_5g = {
-          _type = "wifi-iface";
-          device = "radio1";
-          network = "gst";
-          mode = "ap";
-          ssid = "@wifi_ssid_guest@";
-          encryption = "sae-mixed";
-          key = "@wifi_password_guest@";
-          isolate = "1";
-        };
+        gst_5g = mkGuestWifi "radio1";
       };
 
-      dhcp = {
+      dhcp = staticDomains // {
         dnsmasq = [
           {
             _type = "dnsmasq";
@@ -259,10 +297,9 @@ in
             local = "/lan/";
             domain = "lan";
             expandhosts = "1";
-            cachesize = "0"; # adguard home handles DNS caching
+            cachesize = "0"; # unbound handles DNS caching
             readethers = "1";
             leasefile = "/tmp/dhcp.leases";
-            resolvfile = "/tmp/resolv.conf.d/resolv.conf.auto";
             localservice = "1";
             ednspacket_max = "1232";
             port = "54"; # adguard uses 53
@@ -277,6 +314,10 @@ in
         lan = {
           _type = "dhcp";
           interface = "lan";
+          # starts at .160 so dynamic leases never collide with static hosts (.50, .100, .150)
+          start = "160";
+          limit = "90";
+          leasetime = "12h";
           dhcpv4 = "server";
           dhcpv6 = "server";
           ra = "server";
@@ -285,8 +326,8 @@ in
             "other-config"
           ];
           dhcp_option = [
-            "3,192.168.10.1"
-            "6,192.168.10.1"
+            "3,${router.lan}"
+            "6,${router.lan}"
             "15,lan"
           ];
           dns = "fd8a:2e59:7bfd::1";
@@ -313,7 +354,7 @@ in
           start = "100";
           limit = "50";
           leasetime = "12h";
-          dhcp_option = [ "6,192.168.20.1" ];
+          dhcp_option = [ "6,${router.srv}" ];
           dhcpv4 = "server";
           dhcpv6 = "server";
           ra = "server";
@@ -333,7 +374,7 @@ in
         openwrt_ap = {
           _type = "host";
           name = "openwrt-ap";
-          ip = "192.168.10.2";
+          ip = apIp;
           mac = "64:DD:68:37:2A:32";
         };
         printer = {
@@ -366,33 +407,10 @@ in
           ip = "192.168.20.211";
           mac = "30:52:53:02:BF:49";
         };
-
-        # a records for the statically addressed machines (flake.hosts in
-        # modules/flake-parts/hosts.nix). they take no dhcpv4 lease, so
-        # <name>.lan otherwise only resolves to odhcpd's dhcpv6 aaaa records
-        nixbox = {
-          _type = "domain";
-          name = "nixbox";
-          ip = "192.168.20.200";
-        };
-        nixworker = {
-          _type = "domain";
-          name = "nixworker";
-          ip = "192.168.20.210";
-        };
-        desktop = {
-          _type = "domain";
-          name = "desktop";
-          ip = "192.168.10.100";
-        };
-        ha_green = {
-          _type = "domain";
-          name = "ha-green";
-          ip = "192.168.10.50";
-        };
       };
 
-      # clients → AdGuard (port 53, filtering) → unbound (port 5335, recursive resolution) → root DNS servers (-> dnsmaq (port 54, caching, DHCP integration, local DNS))
+      # clients → AdGuard (:53, filtering) → unbound (:5335, recursive + cache) → authoritative servers
+      #                                       └─ local names → dnsmasq (:54, DHCP + local DNS)
       unbound = {
         ub_main = {
           _type = "unbound";
@@ -403,7 +421,7 @@ in
           num_threads = "2"; # /usr/lib/unbound/unbound.sh caps any value above 1 to 2
           recursion = "aggressive";
           resource = "large";
-          ttl_min = "1200";
+          ttl_min = "60";
           unbound_control = "2";
           validator = "1";
           query_minimize = "1";
@@ -411,8 +429,8 @@ in
         };
       };
 
-      # sqm needs software offloading only (flow_offloading_hw incompatible).
-      # exclusive, so the package default sqm.eth1 is deleted too
+      # flow offloading is kept off in firewall.defaults so CAKE sees every packet accurately.
+      # exclusive, so the package default sqm.eth1 is deleted too.
       sqm.queue = [
         {
           _type = "queue";
@@ -436,11 +454,14 @@ in
         }
       ];
 
-      firewall = {
+      firewall = vlanBaseRules // {
         defaults = [
           {
             _type = "defaults";
-            flow_offloading = "1"; # software offloading to work with sqm
+            synflood_protect = "1";
+            input = "REJECT";
+            output = "ACCEPT";
+            forward = "REJECT";
           }
         ];
         zone = [
@@ -477,6 +498,7 @@ in
             input = "REJECT";
             output = "ACCEPT";
             forward = "REJECT";
+            # hide LAN client IPs from IoT devices and keep subnet-picky IoT APIs working
             masq = "1";
           }
           {
@@ -520,133 +542,52 @@ in
             dest = "wan";
           }
         ];
-        redirect = [
-          # this intercepts every connection and forces it to use the router for DNS, so that adguard home can filter DNS requests and block ads, trackers, etc. even if the client has a custom DNS server configured
+        # intercept all port-53 DNS traffic not already targeting AdGuard Home so
+        # clients with hardcoded resolvers still go through AdGuard filtering
+        redirect = map mkDnsRedirect [
           {
-            _type = "redirect";
-            target = "DNAT";
             name = "force dns interception";
-            dest = "lan";
-            proto = [
-              "tcp"
-              "udp"
-            ];
             src = "lan";
-            src_dport = "53";
-            dest_ip = "192.168.10.1";
-            dest_port = "53";
+            dest = "lan";
+            dest_ip = router.lan;
             family = "ipv4";
           }
           {
-            _type = "redirect";
-            target = "DNAT";
             name = "force dns interception - iot";
-            dest = "lan";
-            proto = [
-              "tcp"
-              "udp"
-            ];
             src = "iot";
-            src_dport = "53";
-            dest_ip = "192.168.10.1";
-            dest_port = "53";
+            dest = "lan";
+            dest_ip = router.lan;
             family = "ipv4";
           }
           {
-            _type = "redirect";
-            target = "DNAT";
             name = "force dns interception - srv";
-            dest = "srv";
-            proto = [
-              "tcp"
-              "udp"
-            ];
             src = "srv";
-            src_dport = "53";
-            dest_ip = "192.168.20.1";
-            dest_port = "53";
+            dest = "srv";
+            dest_ip = router.srv;
             family = "ipv4";
           }
           {
-            _type = "redirect";
-            target = "DNAT";
             name = "force dns interception - gst";
-            dest = "lan";
-            proto = [
-              "tcp"
-              "udp"
-            ];
             src = "gst";
-            src_dport = "53";
-            dest_ip = "192.168.10.1";
-            dest_port = "53";
+            dest = "lan";
+            dest_ip = router.lan;
             family = "ipv4";
           }
           {
-            _type = "redirect";
-            target = "DNAT";
             name = "force dns interception v6";
-            dest = "lan";
-            proto = [
-              "tcp"
-              "udp"
-            ];
             src = "lan";
-            src_dport = "53";
-            dest_ip = "fd8a:2e59:7bfd::1";
-            dest_port = "53";
-            family = "ipv6";
-          }
-          {
-            _type = "redirect";
-            target = "DNAT";
-            name = "force dns interception - iot v6";
             dest = "lan";
-            proto = [
-              "tcp"
-              "udp"
-            ];
-            src = "iot";
-            src_dport = "53";
             dest_ip = "fd8a:2e59:7bfd::1";
-            dest_port = "53";
             family = "ipv6";
           }
           {
-            _type = "redirect";
-            target = "DNAT";
             name = "force dns interception - srv v6";
-            dest = "srv";
-            proto = [
-              "tcp"
-              "udp"
-            ];
             src = "srv";
-            src_dport = "53";
+            dest = "srv";
             dest_ip = "fd8a:2e59:7bfd:20::1";
-            dest_port = "53";
             family = "ipv6";
           }
         ];
-        iot_dhcp = {
-          _type = "rule";
-          name = "Allow-IoT-DHCP";
-          src = "iot";
-          proto = "udp";
-          dest_port = "67-68";
-          target = "ACCEPT";
-        };
-        iot_dns = {
-          _type = "rule";
-          name = "Allow-IoT-DNS";
-          src = "iot";
-          proto = [
-            "udp"
-            "tcp"
-          ];
-          dest_port = "53";
-          target = "ACCEPT";
-        };
         block_dot = {
           _type = "rule";
           name = "Block-DoT-Bypass";
@@ -658,44 +599,6 @@ in
           ];
           dest_port = "853";
           target = "REJECT";
-        };
-        gst_dhcp = {
-          _type = "rule";
-          name = "Allow-Gst-DHCP";
-          src = "gst";
-          proto = "udp";
-          dest_port = "67-68";
-          target = "ACCEPT";
-        };
-        gst_dns = {
-          _type = "rule";
-          name = "Allow-Gst-DNS";
-          src = "gst";
-          proto = [
-            "udp"
-            "tcp"
-          ];
-          dest_port = "53";
-          target = "ACCEPT";
-        };
-        srv_dhcp = {
-          _type = "rule";
-          name = "Allow-Srv-DHCP";
-          src = "srv";
-          proto = "udp";
-          dest_port = "67-68";
-          target = "ACCEPT";
-        };
-        srv_dns = {
-          _type = "rule";
-          name = "Allow-Srv-DNS";
-          src = "srv";
-          proto = [
-            "udp"
-            "tcp"
-          ];
-          dest_port = "53";
-          target = "ACCEPT";
         };
         srv_ssh_router = {
           _type = "rule";
@@ -710,7 +613,7 @@ in
           name = "Allow-Srv-SSH-AP";
           src = "srv";
           dest = "lan";
-          dest_ip = "192.168.10.2";
+          dest_ip = apIp;
           proto = "tcp";
           dest_port = "22";
           target = "ACCEPT";
@@ -728,7 +631,7 @@ in
           name = "Allow-Srv-HomeAssistant";
           src = "srv";
           dest = "lan";
-          dest_ip = "192.168.10.50";
+          dest_ip = hosts.ha-green.lan;
           proto = "tcp";
           dest_port = "8123";
           target = "ACCEPT";
@@ -754,30 +657,12 @@ in
           family = "ipv6";
           target = "ACCEPT";
         };
-        iot_icmpv6 = {
-          _type = "rule";
-          name = "Allow-IoT-ICMPv6";
-          src = "iot";
-          proto = "icmp";
-          family = "ipv6";
-          limit = "1000/sec";
-          target = "ACCEPT";
-        };
-        iot_dhcpv6 = {
-          _type = "rule";
-          name = "Allow-IoT-DHCPv6";
-          src = "iot";
-          proto = "udp";
-          dest_port = "547";
-          family = "ipv6";
-          target = "ACCEPT";
-        };
         iot_mqtt = {
           _type = "rule";
           name = "Allow-IoT-MQTT-HomeAssistant";
           src = "iot";
           dest = "lan";
-          dest_ip = "192.168.10.50";
+          dest_ip = hosts.ha-green.lan;
           proto = "tcp";
           dest_port = "1883";
           target = "ACCEPT";

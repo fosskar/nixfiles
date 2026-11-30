@@ -4,6 +4,7 @@
 
 let uci = require('uci');
 
+// empty savedir keeps uncommitted luci deltas in /tmp/.uci out of the diff
 let live = uci.cursor('/etc/config', '/tmp/nix-uci/fetch-delta');
 let rom = uci.cursor('/rom/etc/config', '/tmp/nix-uci/fetch-delta');
 
