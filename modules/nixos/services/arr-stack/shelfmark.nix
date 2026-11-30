@@ -101,8 +101,9 @@
             LIBRARY_CHECK_AUDIOBOOKSHELF_ENABLED = "true";
             AUDIOBOOKSHELF_URL = "http://127.0.0.1:13378/audiobookshelf";
 
-            # ebooks only; audiobooks use SUPPORTED_AUDIOBOOK_FORMATS
-            SUPPORTED_FORMATS = "epub";
+            # the ebook formats send to kindle accepts; audiobooks use
+            # SUPPORTED_AUDIOBOOK_FORMATS
+            SUPPORTED_FORMATS = "epub,pdf";
 
             # silo and audiobookshelf expect one folder per book
             INGEST_DIR = "${mediaRoot}/books/ebooks";
