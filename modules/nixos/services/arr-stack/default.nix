@@ -51,10 +51,10 @@
                 "radarr"
                 "bazarr"
                 "sabnzbd"
-                "jellyfin"
                 "audiobookshelf"
                 "droppedneedle"
               ]
+              ++ lib.optional config.services.jellyfin.enable "jellyfin"
               ++ lib.optional config.services.lidarr.enable "lidarr"
               ++ lib.optional config.services.navidrome.enable "navidrome"
             )
