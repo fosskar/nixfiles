@@ -10,7 +10,9 @@
     }:
     let
       serviceName = "silo";
-      localHost = "${serviceName}.${flake-self.domains.local}";
+      localHost = "media.${flake-self.domains.local}";
+      # the old name stays served for apps still set to it
+      legacyHost = "${serviceName}.${flake-self.domains.local}";
       # silo binds every port to all interfaces; the firewall stays closed
       listenPort = 8190;
       listenUrl = "http://127.0.0.1:${toString listenPort}";
@@ -626,11 +628,14 @@
         # --- caddy ---
 
         # no proxy-auth - silo has built-in auth
-        services.caddy.virtualHosts.${localHost}.extraConfig = ''
-          reverse_proxy ${listenUrl} {
-            flush_interval -1
-          }
-        '';
+        services.caddy.virtualHosts.${localHost} = {
+          serverAliases = [ legacyHost ];
+          extraConfig = ''
+            reverse_proxy ${listenUrl} {
+              flush_interval -1
+            }
+          '';
+        };
 
         # jellyfin clients such as streamyfin connect here
         services.caddy.virtualHosts.${jellyfinHost}.extraConfig = ''
