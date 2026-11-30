@@ -142,6 +142,8 @@
             "silo.tmdb" = { };
             "silo.tvdb" = { };
             "silo.theintrodb" = { };
+            # covers, narrators and series for the audiobook library
+            "silo.audiobook-metadata" = { };
             "silo.auth.oidc" = {
               config = {
                 connection = {
@@ -523,6 +525,21 @@
               api GET /admin/autoscan/settings | jq -c '.enabled = true' \
                 | api PUT /admin/autoscan/settings -H 'If-Match: *' --data-binary @- >/dev/null
               echo "enabled autoscan"
+
+              # an audiobook library created before the audiobook plugin has no
+              # provider chain, and an install only appends to chains that exist
+              api GET /libraries | jq -r '.items[] | select(.type == "audiobooks") | .id' | while read -r id; do
+                [ "$(api GET "/libraries/$id/providers" | jq '.levels | length')" = 0 ] || continue
+                chain=$(api GET '/libraries/provider-defaults?library_type=audiobooks' | jq -c '{
+                  levels: [.levels[] | select(.entries | length > 0) | {
+                    content_level,
+                    entries: [.entries[] | {plugin_installation_id, capability_id, priority, enabled}]
+                  }]
+                }')
+                [ "$(jq '.levels | length' <<<"$chain")" != 0 ] || continue
+                api PUT "/libraries/$id/providers" --data-binary "$chain" >/dev/null
+                echo "set the provider chain of library $id"
+              done
 
               # subtitle providers: reads a provider configuration from stdin and
               # saves it with the validator silo returns for the stored one
