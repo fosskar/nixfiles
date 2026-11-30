@@ -22,7 +22,7 @@
         pkgs.vulkan-tools
         pkgs.mesa-demos
         pkgs.libva-utils
-        pkgs.nvtopPackages.intel
+        pkgs.nvtop
       ];
 
       users.groups.video.members = lib.mkAfter config.users.groups.wheel.members;

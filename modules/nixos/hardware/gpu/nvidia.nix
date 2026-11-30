@@ -20,7 +20,7 @@
         pkgs.clinfo
         pkgs.vulkan-tools
         pkgs.libva-utils
-        pkgs.nvtopPackages.nvidia
+        pkgs.nvtop
       ];
 
       users.groups.video.members = lib.mkAfter config.users.groups.wheel.members;
