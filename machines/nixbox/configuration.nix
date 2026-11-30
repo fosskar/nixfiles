@@ -53,6 +53,7 @@
     self.modules.nixos.whisperServer
     self.modules.nixos.meilisearch
     self.modules.nixos.mcp
+    self.modules.nixos.routerMonitoring
   ]
   ++ (nflib.scanPaths ./. { });
 

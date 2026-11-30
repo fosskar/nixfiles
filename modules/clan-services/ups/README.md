@@ -17,14 +17,15 @@ inventory.instances = {
 
 ## Roles
 
-- `primary`: the machine with the UPS data cable (USB). Runs the `usbhid-ups`
-  driver, `upsd` in `netserver` mode (listens on `::` plus `127.0.0.1` for the
-  local telegraf poller; the firewall opens 3493 on the yggdrasil `ygg`
+- `primary`: the machine with the UPS data cable (USB). Runs the configured NUT
+  driver (defaults: `usbhid-ups`, Eaton Ellipse PRO `0463:FFFF`, name
+  `eaton-ellipse`), `upsd` in `netserver` mode (listens on `::` plus `127.0.0.1`
+  for the local telegraf poller; the firewall opens 3493 on the yggdrasil `ygg`
   interface only) and the primary `upsmon`. Declares a gatus TCP probe on
-  `<primary>.s:3493`. Shuts down last and powers off the UPS outlets.
+  `<primary>.<clan-domain>:3493`. Shuts down last and powers off the UPS outlets.
 - `secondary`: a machine drawing power from the same UPS but without a data
   cable. Runs `upsmon` in `netclient` mode, monitors the primary over the
-  yggdrasil mesh (`eaton-ellipse@<primary>.s`) with `powerValue = 1`, and shuts
+  yggdrasil mesh (`<upsName>@<primary>.<clan-domain>`) with `powerValue = 1`, and shuts
   itself down on low battery before the primary kills the outlets.
 
 ## Hardware
