@@ -78,7 +78,7 @@ _: {
         dependencies = [ mnemosyne-memory ];
       };
 
-      stateDir = config.services.hermes-agent.stateDir;
+      inherit (config.services.hermes-agent) stateDir user group;
 
       # all 42 tool schemas go out in full on every model call, 9k of a new
       # session's 22k tokens. recall and saving of user turns run as hooks
@@ -103,7 +103,7 @@ _: {
       # the managed one, and has no env var for tools; its own config is the
       # second place it looks
       systemd.tmpfiles.rules = [
-        "d ${stateDir}/.hermes/mnemosyne 0750 hermes hermes - -"
+        "d ${stateDir}/.hermes/mnemosyne 0750 ${user} ${group} - -"
         "L+ ${stateDir}/.hermes/mnemosyne/config.yaml - - - - ${mnemosyneConfig}"
       ];
     };

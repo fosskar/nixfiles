@@ -163,7 +163,7 @@
                 enable = lib.mkEnableOption "the home assistant integration";
                 address = lib.mkOption {
                   type = lib.types.str;
-                  default = "192.168.10.50";
+                  default = self.hosts.ha-green.lan;
                   description = "home assistant IPv4 address used in the agent's URL.";
                 };
                 port = lib.mkOption {
@@ -224,10 +224,14 @@
                         };
                       }
                     ];
-                    prompts = {
-                      matrix-access-token = "Matrix access token for ${settings.matrix.userId}";
-                      matrix-recovery-key = "Matrix recovery key for ${settings.matrix.userId}";
-                    };
+                    prompts =
+                      let
+                        matrixUser = if settings.matrix.userId != null then settings.matrix.userId else "<unset>";
+                      in
+                      {
+                        matrix-access-token = "Matrix access token for ${matrixUser}";
+                        matrix-recovery-key = "Matrix recovery key for ${matrixUser}";
+                      };
                     env = {
                       MATRIX_ACCESS_TOKEN = "matrix-access-token";
                       MATRIX_RECOVERY_KEY = "matrix-recovery-key";
@@ -271,8 +275,7 @@
                     modules = [
                       self.modules.nixos.hermesTelegram
                       {
-                        services.hermes-agent.managed.environment.TELEGRAM_ALLOWED_USERS =
-                          lib.concatStringsSep "," settings.telegram.allowedUsers;
+                        services.hermes-agent.telegram.allowedUsers = settings.telegram.allowedUsers;
                       }
                     ];
                     prompts.telegram-bot-token = "Telegram bot token from @BotFather";
@@ -299,28 +302,53 @@
                   type = "hidden";
                   persist = true;
                 };
+
+                hermesModule = {
+                  imports = [
+                    self.modules.nixos.hermesAgent
+
+                    (
+                      { config, flake-self, ... }:
+                      {
+                        services.hermes-agent = {
+                          localProvider.enable = localProvider;
+                          inherit (settings) fastModel deepModel;
+
+                          skillDirs =
+                            map (
+                              dir: "${config.services.hermes-agent.package}/share/hermes-agent/${dir}"
+                            ) settings.packageSkills
+                            ++ map (name: "${flake-self.llm.skills.${name}}") settings.skills;
+
+                          inherit (settings) catalogPlugins;
+
+                          overrides = settings.agentSettings;
+
+                          soul = if settings.soul == null then null else flake-self.llm.souls.${settings.soul};
+                        };
+                      }
+                    )
+                  ]
+                  ++ lib.optional settings.computerUse.enable self.modules.nixos.hermesComputerUse
+                  ++ lib.optional settings.mnemosyne.enable self.modules.nixos.hermesMnemosyne
+                  ++ lib.concatMap (channel: channel.modules) active;
+                };
               in
               {
                 imports = [ self.modules.nixos.fencr ];
 
-                options.nixfiles.hermes.${instanceName} = {
-                  webapp.enable = lib.mkOption {
-                    type = lib.types.bool;
-                    readOnly = true;
-                    description = "whether this instance serves the webapp.";
-                  };
-                  module = lib.mkOption {
-                    type = lib.types.deferredModule;
-                    readOnly = true;
-                    description = "Hermes application module for host composition.";
-                  };
-                };
-
                 config = {
+                  assertions = [
+                    {
+                      assertion = !settings.matrix.enable || settings.matrix.userId != null;
+                      message = "hermes (${instanceName}): matrix.userId must be set when matrix.enable is true.";
+                    }
+                  ];
+
                   networking.hosts.${sandbox.ip} = [ sandboxHost ];
                   fencr.sandboxes.${instanceName} = {
                     services = [
-                      config.nixfiles.hermes.${instanceName}.module
+                      hermesModule
                       (
                         { agentSandbox, ... }:
                         {
@@ -393,40 +421,6 @@
                     }) keyProviders
                   );
 
-                  nixfiles.hermes.${instanceName} = {
-                    webapp.enable = settings.webapp.enable;
-                    module = {
-                      imports = [
-                        self.modules.nixos.hermesAgent
-
-                        (
-                          { config, flake-self, ... }:
-                          {
-                            services.hermes-agent = {
-                              localProvider.enable = localProvider;
-                              inherit (settings) fastModel deepModel;
-
-                              skillDirs =
-                                map (
-                                  dir: "${config.services.hermes-agent.package}/share/hermes-agent/${dir}"
-                                ) settings.packageSkills
-                                ++ map (name: "${flake-self.llm.skills.${name}}") settings.skills;
-
-                              inherit (settings) catalogPlugins;
-
-                              overrides = settings.agentSettings;
-
-                              soul = if settings.soul == null then null else flake-self.llm.souls.${settings.soul};
-                            };
-                          }
-                        )
-                      ]
-                      ++ lib.optional settings.computerUse.enable self.modules.nixos.hermesComputerUse
-                      ++ lib.optional settings.mnemosyne.enable self.modules.nixos.hermesMnemosyne
-                      ++ lib.concatMap (channel: channel.modules) active;
-                    };
-                  };
-
                   services.caddy.virtualHosts.${webHost}.extraConfig = lib.mkIf settings.webapp.enable ''
                     reverse_proxy ${sandbox.ip}:${toString webappPort}
                   '';
@@ -496,7 +490,7 @@
                   services.gatus.settings.endpoints = lib.mkIf settings.webapp.enable [
                     {
                       name = "Hermes ${instanceName}";
-                      url = "https://${webHost}";
+                      url = "https://${webHost}/api/health";
                       enabled = true;
                       alerts = [ { type = "matrix"; } ];
                       interval = "5m";
@@ -534,9 +528,11 @@
                           else
                             ''echo "${variable}=$(cat "$prompts/${prompt}")"'';
                         lines = lib.mapAttrsToList envLine (mergeAttrsOf "env");
+                        # write the raw API key: fencr adds "Bearer " for Authorization
+                        # presets automatically and sends the raw key for x-api-key presets
+                        # (anthropic) and opencode's /messages paths
                         authorizations = map (
-                          provider:
-                          ''printf 'Bearer %s' "$(cat "$prompts/${provider}-api-key")" > "$out/${provider}-authorization"''
+                          provider: ''printf '%s' "$(cat "$prompts/${provider}-api-key")" > "$out/${provider}-authorization"''
                         ) keyProviders;
                       in
                       ''

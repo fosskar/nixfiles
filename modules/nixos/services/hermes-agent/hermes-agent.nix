@@ -125,18 +125,6 @@
 
       settingsFormat = pkgs.formats.yaml { };
 
-      # hermes' managed scope (hermes_cli/managed_scope.py): these keys are
-      # pinned over HERMES_HOME/config.yaml and .env, and the agent and the
-      # dashboard cannot change them. upstream's settings and environment stay
-      # empty, so activation copies no nix value into HERMES_HOME and a key
-      # removed here leaves nothing behind
-      managedDir = pkgs.linkFarm "hermes-managed" {
-        "config.yaml" = settingsFormat.generate "hermes-managed-config.yaml" cfg.managed.settings;
-        ".env" = pkgs.writeText "hermes-managed.env" (
-          lib.concatLines (lib.mapAttrsToList (name: value: "${name}=${value}") cfg.managed.environment)
-        );
-      };
-
       routeModel = lib.types.submodule {
         options = {
           provider = lib.mkOption { type = lib.types.str; };
@@ -297,7 +285,7 @@
         };
 
         overrides = lib.mkOption {
-          type = lib.types.attrsOf lib.types.raw;
+          inherit (settingsFormat) type;
           default = { };
           description = ''
             merged over this module's settings defaults. precedence is spelled
@@ -344,13 +332,13 @@
 
           extraPackages = [
             rtk
-            # lazy optional-dep installs into HERMES_LAZY_INSTALL_TARGET go
-            # through uv; without it the pip tier fails on the store env
             pkgs.uv
             pkgs.local.blogwatcher-cli
             pkgs.curl
             pkgs.gh
-            pkgs.gitMinimal
+            # upstream puts pkgs.git on the service PATH only, not in the user
+            # profile; listing the same derivation avoids pulling git-minimal too
+            pkgs.git
             pkgs.himalaya
             # bitwarden logins for the agent's vault backend; hermes calls bw, rbw does not fit
             pkgs.bitwarden-cli
@@ -362,9 +350,23 @@
           managed.environment.SEARXNG_URL = "https://search.${flake-self.domains.local}/";
         };
 
-        # HERMES_MANAGED=false below lifts upstream's blanket refusal of
-        # config writes; managedDir pins only the declared keys. hermes update
-        # stays refused by its own /nix/store check
+        # hermes' managed scope (hermes_cli/managed_scope.py) reads /etc/hermes
+        # by default when HERMES_MANAGED_DIR is unset, so the gateway, interactive
+        # shells and cron workers all see the same pinned keys and env. upstream's
+        # settings and environment stay empty, so activation copies no nix value
+        # into HERMES_HOME and a key removed here leaves nothing behind
+        environment.etc = {
+          "hermes/config.yaml".source =
+            settingsFormat.generate "hermes-managed-config.yaml" cfg.managed.settings;
+          "hermes/.env".text = lib.concatLines (
+            lib.mapAttrsToList (name: value: "${name}=${value}") cfg.managed.environment
+          );
+        };
+
+        # HERMES_MANAGED=false lifts upstream's blanket refusal of config writes
+        # (including .managed in interactive shells); /etc/hermes pins only the
+        # declared keys. hermes update stays refused by its own /nix/store check
+        environment.variables.HERMES_MANAGED = "false";
 
         # upstream's setup merges config.yaml as root and only chmods it, so a
         # fresh state dir leaves it root:root and the gateway cannot read it.
@@ -376,39 +378,65 @@
           fi
         '';
 
+        # skills.external_dirs is read only from the agent's own config.yaml, never
+        # the managed one, so declarative skills go into its skills dir as symlinks.
+        # pruning old /nix/store symlinks keeps removals from leaving dangling links
+        # without touching agent- or hub-installed skill directories
+        system.activationScripts.hermes-agent-skills = lib.stringAfter [ "hermes-agent-setup" ] ''
+          skills_dir=${lib.escapeShellArg "${stateDir}/.hermes/skills"}
+          ${pkgs.coreutils}/bin/mkdir -p "$skills_dir"
+          for entry in "$skills_dir"/*; do
+            [ -L "$entry" ] || continue
+            case "$(${pkgs.coreutils}/bin/readlink "$entry")" in
+              /nix/store/*) ${pkgs.coreutils}/bin/rm -f "$entry" ;;
+            esac
+          done
+          ${lib.concatMapStringsSep "\n" (
+            dir:
+            let
+              base = baseNameOf dir;
+              # a store path's basename carries its hash
+              unhashed = builtins.match "[0-9a-z]{32}-(.*)" base;
+              name = if unhashed == null then base else builtins.head unhashed;
+            in
+            ''${pkgs.coreutils}/bin/ln -sfn ${lib.escapeShellArg dir} "$skills_dir/${name}"''
+          ) cfg.skillDirs}
+          if ${pkgs.coreutils}/bin/id ${cfg.user} >/dev/null 2>&1; then
+            ${pkgs.coreutils}/bin/chown ${cfg.user}:${cfg.group} "$skills_dir"
+            ${pkgs.coreutils}/bin/chown -h ${cfg.user}:${cfg.group} "$skills_dir"/* 2>/dev/null || true
+          fi
+        '';
+
+        # login shells as the hermes user (including `sudo -iu hermes` below)
+        # get the writable venv and npm prefixes on PATH, matching the service.
+        # the hermes user (the webapp terminal) runs the cli directly: its
+        # service sets NoNewPrivileges, so sudo refuses there
+        environment.loginShellInit = ''
+          if [ "$(id -un)" = ${cfg.user} ]; then
+            export NPM_CONFIG_PREFIX=${stateDir}/npm
+            export VIRTUAL_ENV=${stateDir}/venv
+            export PATH="${stateDir}/venv/bin:${stateDir}/npm/bin:$PATH"
+          fi
+        '';
+
         # -i, not -H: a login shell resets PATH to hermes' own profile. with the
         # caller's PATH the agent's packages are not found and unreadable /root
         # entries turn "command not found" into EACCES
-        # the hermes user (the webapp terminal) runs the cli directly: its
-        # service sets NoNewPrivileges, so sudo refuses there
         environment.interactiveShellInit = ''
           if [ "$(id -un)" != ${cfg.user} ]; then
-            alias hermes='sudo -iu hermes env HERMES_MANAGED=false HERMES_MANAGED_DIR=${managedDir} HERMES_LAZY_INSTALL_TARGET=${stateDir}/lazy-deps NPM_CONFIG_PREFIX=${stateDir}/npm VIRTUAL_ENV=${stateDir}/venv hermes'
+            alias hermes='sudo -iu ${cfg.user} hermes'
           fi
         '';
 
         # what upstream's ubuntu container mode exists for: somewhere the agent
         # can pip/npm install at runtime
         systemd.tmpfiles.rules = [
-          "d ${stateDir}/venv 0750 hermes hermes - -"
-          "d ${stateDir}/npm 0750 hermes hermes - -"
-          "d ${stateDir}/lazy-deps 0750 hermes hermes - -"
+          "d ${stateDir}/venv 0750 ${cfg.user} ${cfg.group} - -"
+          "d ${stateDir}/npm 0750 ${cfg.user} ${cfg.group} - -"
           # opt out of seeding the bundled skill catalog; only hermes' essential skills get copied
-          "f ${stateDir}/.hermes/.no-bundled-skills 0640 hermes hermes - -"
+          "f ${stateDir}/.hermes/.no-bundled-skills 0640 ${cfg.user} ${cfg.group} - -"
           "L+ ${soulTemplatesDir} - - - - ${soulTemplates}"
         ]
-        # skills.external_dirs is read only from the agent's own config.yaml, never
-        # the managed one, so skills go into its skills dir as local skills
-        ++ map (
-          dir:
-          let
-            base = baseNameOf dir;
-            # a store path's basename carries its hash
-            unhashed = builtins.match "[0-9a-z]{32}-(.*)" base;
-            name = if unhashed == null then base else builtins.head unhashed;
-          in
-          "L+ ${stateDir}/.hermes/skills/${name} - - - - ${dir}"
-        ) cfg.skillDirs
         ++ lib.optionals (cfg.soul != null) [
           "C ${stateDir}/.hermes/SOUL.md - - - - ${cfg.soul}"
           "z ${stateDir}/.hermes/SOUL.md 0644 ${cfg.user} ${cfg.group} -"
@@ -416,7 +444,7 @@
         ++ [
           # webapp/desktop ui preferences, seeded once: simple interface mode.
           # f never overwrites, so later changes from the webapp stay
-          "f ${stateDir}/.hermes/ui-preferences.json 0660 hermes hermes - ${
+          "f ${stateDir}/.hermes/ui-preferences.json 0660 ${cfg.user} ${cfg.group} - ${
             builtins.toJSON {
               version = 1;
               revision = 1;
@@ -464,7 +492,8 @@
           before = [ "hermes-agent.service" ];
           serviceConfig = {
             Type = "oneshot";
-            User = "hermes";
+            User = cfg.user;
+            Group = cfg.group;
             RemainAfterExit = true;
           };
           # the venv symlinks its interpreter from the store; after a python
@@ -481,8 +510,7 @@
           '';
         };
 
-        users.users.hermes.linger = true;
-        users.users.hermes.packages = [
+        users.users.${cfg.user}.packages = [
           pkgs.nodejs
           pkgs.python3
         ];
@@ -497,7 +525,7 @@
         systemd.services.hermes-agent = {
           # "+" runs as root
           serviceConfig.ExecStartPre = lib.mkBefore [
-            "+${pkgs.coreutils}/bin/chown ${cfg.user}:${cfg.group} ${stateDir}/.hermes/config.yaml"
+            "+${pkgs.coreutils}/bin/chown ${cfg.user}:${cfg.group} ${stateDir}/.hermes/config.yaml ${stateDir}/.hermes/skills"
             # hermes stages a plugin's desktop half by copying it; from the read-only
             # store the copy cannot take its marker, and the failed staging dir
             # cannot be removed either, so one leaks on every reconcile
@@ -511,8 +539,6 @@
           ];
           environment = {
             HERMES_MANAGED = lib.mkForce "false";
-            HERMES_MANAGED_DIR = "${managedDir}";
-            HERMES_LAZY_INSTALL_TARGET = "${stateDir}/lazy-deps";
             NPM_CONFIG_PREFIX = "${stateDir}/npm";
             VIRTUAL_ENV = "${stateDir}/venv";
           };

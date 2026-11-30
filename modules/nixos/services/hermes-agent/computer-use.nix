@@ -64,10 +64,16 @@
           DISPLAY = display;
           HERMES_CUA_DRIVER_CMD = lib.getExe driver;
           # dbus-run-session finds xfconfd only through XDG_DATA_DIRS; without
-          # it xfce ignores the launcher's seeded panel and theme config
-          XDG_DATA_DIRS = "${botDesktop}/share";
+          # it xfce ignores the launcher's seeded panel and theme config. keep
+          # the user and system share dirs alongside botDesktop
+          XDG_DATA_DIRS = "${botDesktop}/share:/etc/profiles/per-user/${user}/share:/run/current-system/sw/share";
         };
       };
+
+      # hermes-xvfb writes /tmp/.X11-unix/X99 in the real /tmp and bot_desktop's
+      # Xvnc checks /tmp/.X*-lock there; upstream's PrivateTmp would isolate
+      # hermes-agent from both
+      systemd.services.hermes-agent.serviceConfig.PrivateTmp = lib.mkForce false;
 
       systemd.services.hermes-xvfb = {
         description = "virtual display for the Hermes agent";
