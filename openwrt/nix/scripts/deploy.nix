@@ -62,15 +62,10 @@ pkgs.writeShellApplication {
     esac
 
     tmpdir=$(mktemp -d)
-    cleanup() {
-      ssh -S "$tmpdir/ctl" -O exit "$HOST" >/dev/null 2>&1 || true
-      rm -rf "$tmpdir"
-    }
-    trap cleanup EXIT
+    trap 'rm -rf "$tmpdir"' EXIT
 
-    # multiplex pre-apply ssh (shadow read + ucode run) to avoid redundant yubikey touches
-    ssh_pre() {
-      ssh -o ConnectTimeout=5 -o ControlMaster=auto -o ControlPath="$tmpdir/ctl" -o ControlPersist=30 "$HOST" "$@"
+    ssh_() {
+      ssh -o ConnectTimeout=5 -o ControlPath=none "$HOST" "$@"
     }
 
     secrets='{}'
@@ -82,7 +77,7 @@ pkgs.writeShellApplication {
     ROOT_PASSWORD_HASH=
     if [ -n "$PASSWORD_SECRET" ]; then
       password=$(printf '%s' "$secrets" | jq -er --arg k "$PASSWORD_SECRET" '.[$k]')
-      current=$(ssh_pre cat /etc/shadow | awk -F: '$1 == "root" { print $2 }')
+      current=$(ssh_ cat /etc/shadow | awk -F: '$1 == "root" { print $2 }')
       if [[ "$current" =~ ^\$([156])\$(rounds=[0-9]+\$)?([^$]+)\$ ]] && [ -z "''${BASH_REMATCH[2]}" ]; then
         candidate=$(printf '%s\n' "$password" | openssl passwd "-''${BASH_REMATCH[1]}" -salt "''${BASH_REMATCH[3]}" -stdin)
         [ "$candidate" = "$current" ] && ROOT_PASSWORD_HASH=$current
@@ -96,23 +91,21 @@ pkgs.writeShellApplication {
 
     if [ "$MODE" = plan ]; then
       echo "# plan for $DEVICE ($HOST)"
-      printf '%s\n' "$program" | ssh_pre ucode -
+      printf '%s\n' "$program" | ssh_ ucode -
       exit 0
     fi
 
     echo "deploying $DEVICE to $HOST..."
     log="$tmpdir/apply.out"
     ssh_rc=0
-    printf '%s\n' "$program" | ssh_pre ucode - | tee "$log" || ssh_rc=$?
+    printf '%s\n' "$program" | ssh_ ucode - | tee "$log" || ssh_rc=$?
     dir=$(sed -n 's/^nix-uci-pending: //p' "$log")
     if [ -z "$dir" ]; then
       exit "$ssh_rc"
     fi
 
-    # drop the pre-apply multiplexed connection; fresh connections below prove
-    # the device is still reachable after the reload (rollback fires after 120s)
-    ssh -S "$tmpdir/ctl" -O exit "$HOST" >/dev/null 2>&1 || true
-
+    # fresh connections prove the device is still reachable after the reload;
+    # the device restores the old state 120s after the apply unless confirmed
     deadline=$((SECONDS + 90))
     until ssh -o ConnectTimeout=5 -o ControlPath=none -o BatchMode=yes "$HOST" test -e "$dir/reloaded" 2>/dev/null; do
       if [ "$SECONDS" -ge "$deadline" ]; then
@@ -123,8 +116,7 @@ pkgs.writeShellApplication {
     done
     sleep 5
     # shellcheck disable=SC2029 # $dir expands locally on purpose
-    if ! reload_rc=$(ssh -o ConnectTimeout=5 -o ControlPath=none "$HOST" \
-      "mv '$dir/pending' '$dir/confirmed' && cat '$dir/apply.log' >&2 && cat '$dir/reloaded'"); then
+    if ! reload_rc=$(ssh_ "mv '$dir/pending' '$dir/confirmed' && cat '$dir/apply.log' >&2 && cat '$dir/reloaded'"); then
       echo "error: confirm failed, $HOST rolled back or is unreachable; see $dir on the device" >&2
       exit 1
     fi
