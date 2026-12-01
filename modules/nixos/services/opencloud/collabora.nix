@@ -2,6 +2,7 @@
   flake.modules.nixos.opencloud =
     {
       flake-self,
+      lib,
       pkgs,
       ...
     }:
@@ -27,11 +28,18 @@
         port = collaboraPort;
         aliasGroups = [ { host = "https://${localHost}:443"; } ];
         settings = {
+          logging.level_startup = "warning";
           net.listen = "loopback";
           ssl.enable = false;
           ssl.termination = true;
         };
       };
+
+      # coolwsd is Type=simple and opens 9980 seconds after startup; wait so
+      # opencloud's collaboration service sees /hosting/discovery immediately
+      systemd.services.coolwsd.serviceConfig.ExecStartPost =
+        "${lib.getExe pkgs.curl} -gsf -o /dev/null --retry 60 --retry-connrefused --retry-delay 1 "
+        + "http://[::1]:${toString collaboraPort}/hosting/discovery";
 
       fileSystems."/usr/share/fonts/collabora" = {
         device = "${collaboraFonts}/share/fonts";

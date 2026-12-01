@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"strings"
@@ -15,7 +16,12 @@ const (
 	exitInputFile      = 2
 	exitAlreadyDoneOCR = 6
 	exitEncryptedPDF   = 8
+
+	ocrJobs       = "2"
+	scanChunkSize = 64 * 1024
 )
+
+var ocrmypdfMarker = []byte("OCRmyPDF")
 
 // ocr runs ocrmypdf in its default mode, which refuses any pdf that already
 // has text on a page, so born-digital pdfs and this service's own output are
@@ -29,7 +35,7 @@ const (
 // made journald drop this service's own messages. only the last line is kept
 // for the error of a failed run.
 func ocr(ctx context.Context, languages, src, dst string) (skip string, err error) {
-	cmd := exec.CommandContext(ctx, "ocrmypdf", "--output-type", "pdfa", "--tagged-pdf-mode", "ignore", "--language", languages, src, dst)
+	cmd := exec.CommandContext(ctx, "ocrmypdf", "--output-type", "pdfa", "--tagged-pdf-mode", "ignore", "--jobs", ocrJobs, "--language", languages, src, dst)
 	out := &tail{max: 4096}
 	cmd.Stdout = out
 	cmd.Stderr = out
@@ -73,9 +79,37 @@ func (t *tail) lastLine() string {
 // when ocr found no text on its pages, default mode would otherwise accept it
 // again and every backfill would upload another identical version.
 func processedByOCRmyPDF(path string) (bool, error) {
-	data, err := os.ReadFile(path)
+	f, err := os.Open(path)
 	if err != nil {
 		return false, err
 	}
-	return bytes.Contains(data, []byte("OCRmyPDF")), nil
+	defer f.Close()
+	return containsMarker(f, ocrmypdfMarker, scanChunkSize)
+}
+
+func containsMarker(r io.Reader, marker []byte, chunkSize int) (bool, error) {
+	overlap := len(marker) - 1
+	buf := make([]byte, overlap+chunkSize)
+	carry := 0
+	for {
+		n, err := r.Read(buf[carry:])
+		if n > 0 {
+			window := buf[:carry+n]
+			if bytes.Contains(window, marker) {
+				return true, nil
+			}
+			if len(window) > overlap {
+				copy(buf, window[len(window)-overlap:])
+				carry = overlap
+			} else {
+				carry = len(window)
+			}
+		}
+		if errors.Is(err, io.EOF) {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
+	}
 }

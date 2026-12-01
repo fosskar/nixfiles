@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -149,14 +150,28 @@ func TestProcessedByOCRmyPDF(t *testing.T) {
 	}
 }
 
-func TestOCRIgnoresTaggedPDFs(t *testing.T) {
+func TestProcessedByOCRmyPDFChunkBoundary(t *testing.T) {
+	content := "0123456789OCRmyPDF trailing"
+	for _, chunkSize := range []int{1, 3, 4, 8, 12, 64} {
+		got, err := containsMarker(strings.NewReader(content), ocrmypdfMarker, chunkSize)
+		if err != nil || !got {
+			t.Fatalf("chunkSize=%d: got %v, %v", chunkSize, got, err)
+		}
+		got, err = containsMarker(strings.NewReader("0123456789OCRmyPD trailing"), ocrmypdfMarker, chunkSize)
+		if err != nil || got {
+			t.Fatalf("chunkSize=%d negative: got %v, %v", chunkSize, got, err)
+		}
+	}
+}
+
+func TestOCRIgnoresTaggedPDFsAndLimitsJobs(t *testing.T) {
 	bin := t.TempDir()
-	script := "#!/bin/sh\ncase \" $* \" in *' --tagged-pdf-mode ignore '*) exit 0 ;; esac\nexit 7\n"
+	script := "#!/bin/sh\ncase \" $* \" in *' --tagged-pdf-mode ignore '*) ;; *) exit 7 ;; esac\ncase \" $* \" in *' --jobs 2 '*) exit 0 ;; esac\nexit 7\n"
 	if err := os.WriteFile(filepath.Join(bin, "ocrmypdf"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin)
 	if _, err := ocr(context.Background(), languages, "in.pdf", "out.pdf"); err != nil {
-		t.Fatalf("ocrmypdf was not called with --tagged-pdf-mode ignore: %v", err)
+		t.Fatalf("ocrmypdf was not called with expected flags: %v", err)
 	}
 }

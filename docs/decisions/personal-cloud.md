@@ -47,12 +47,13 @@ the metadata point is the structural one: with nextcloud the database co-owns fi
 
 ## accepted tradeoffs
 
-- young, fast-moving project: needed workarounds in this repo (oidc identity stabilization, refresh-token lifespan, permission-fixer service, disabled web extensions).
+- young, fast-moving project: needed workarounds in this repo (oidc identity stabilization, refresh-token lifespan, custom ocr consumer).
 - no app ecosystem: each need gets a standalone service instead of a nextcloud app. deliberate - small sharp tools over one platform - but more services to run.
 - weaker mobile/desktop clients than nextcloud.
 - no dms features (tagging, correspondents, ingest workflows) - accepted because unused, see above.
 
 ## repo wiring
 
-- `modules/nixos/services/opencloud.nix`: opencloud, tika, radicale.
+- `modules/nixos/services/opencloud/`: opencloud + tika + clamav antivirus (`opencloud.nix`), collabora online (`collabora.nix`), radicale (`radicale.nix`), yjs relay (`yjs.nix`), scanned-pdf ocr consumer (`ocr.nix`).
+- `modules/nixos/mcp/opencloud.nix`: read-only opencloud and caldav mcp backends for fencr sandboxes.
 - imported on `nixbox` (`machines/nixbox/configuration.nix`).

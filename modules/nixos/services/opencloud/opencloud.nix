@@ -76,13 +76,12 @@
       };
 
       # web extensions for WEB_ASSET_APPS_PATH; restart to pick up changes.
-      # each release zip has a single top-level dir, so fetchzip strips it and
-      # linkFarm gives every app its own dir named like its apps.yaml key
+      # linkFarm gives every extension its own dir named like its apps.yaml key
       webApps = pkgs.linkFarm "opencloud-web-apps" (
         map
           (app: {
             name = app;
-            path = pkgs.local."opencloud-web-${app}".src;
+            path = pkgs.local."opencloud-web-${app}";
           })
           [
             "maps"
@@ -265,7 +264,7 @@
             WEBFINGER_ANDROID_OIDC_CLIENT_SCOPES = "openid profile email groups offline_access";
             WEBFINGER_IOS_OIDC_CLIENT_ID = "OpenCloudIOS";
             WEBFINGER_IOS_OIDC_CLIENT_SCOPES = "openid profile email groups offline_access";
-            WEB_OPTION_ACCOUNT_EDIT_LINK = "https://auth.${flake-self.domains.public}/settings";
+            WEB_OPTION_ACCOUNT_EDIT_LINK_HREF = "https://auth.${flake-self.domains.public}/settings";
             WEB_OPTION_DISABLE_FEEDBACK_LINK = "true";
             WEB_OPTION_DISABLE_SPONSOR_LINK = "true";
 
@@ -311,10 +310,24 @@
                 };
               };
             };
-            web.web.config.oidc = {
-              authority = oidcIssuerUrl;
-              client_id = "OpenCloudWeb";
-              scope = "openid profile email groups";
+            web.web.config = {
+              # omit app-store: WEB_ASSET_APPS_PATH is an immutable nix store linkFarm
+              apps = [
+                "files"
+                "search"
+                "text-editor"
+                "pdf-viewer"
+                "external"
+                "admin-settings"
+                "epub-reader"
+                "preview"
+                "rclone-crypt"
+              ];
+              oidc = {
+                authority = oidcIssuerUrl;
+                client_id = "OpenCloudWeb";
+                scope = "openid profile email groups";
+              };
             };
           };
         };
@@ -326,7 +339,7 @@
                 "OpenCloud" = {
                   href = "https://${localHost}";
                   icon = "https://${localHost}/themes/opencloud/assets/favicon.svg";
-                  siteMonitor = listenUrl;
+                  siteMonitor = "${listenUrl}/status.php";
                 };
               }
             ];
@@ -336,11 +349,22 @@
         services.gatus.settings.endpoints = [
           {
             name = "OpenCloud";
-            url = "https://${localHost}";
+            url = "https://${localHost}/status.php";
             enabled = true;
             alerts = [ { type = "matrix"; } ];
             interval = "5m";
-            conditions = [ "[STATUS] == 200" ];
+            conditions = [
+              "[STATUS] == 200"
+              "[BODY].installed == true"
+              "[BODY].maintenance == false"
+            ];
+          }
+        ];
+
+        services.telegraf.extraConfig.inputs.prometheus = lib.mkIf config.services.telegraf.enable [
+          {
+            urls = [ "http://127.0.0.1:9205/metrics" ];
+            metric_version = 2;
           }
         ];
 
@@ -358,7 +382,7 @@
         '';
 
         clan.core.state.opencloud.folders = [
-          "/etc/opencloud"
+          "/etc/opencloud/opencloud.yaml"
           "/var/lib/opencloud"
         ];
 
@@ -373,6 +397,8 @@
 
         systemd.services.opencloud = {
           after = [
+            "nss-lookup.target"
+            "caddy.service"
             "tika.service"
           ]
           ++ lib.optional config.services.clamav.daemon.enable "clamav-daemon.service";
@@ -428,35 +454,6 @@
             user = "opencloud";
             group = "opencloud";
             mode = "0750";
-          };
-        };
-
-        systemd.services.opencloud-permission-fixer = {
-          description = "fix opencloud file permissions for group access";
-          after = [ "opencloud.service" ];
-          requires = [ "opencloud.service" ];
-          wantedBy = [ "multi-user.target" ];
-          path = [
-            pkgs.inotify-tools
-            pkgs.coreutils
-            pkgs.findutils
-          ];
-          unitConfig.RequiresMountsFor = [ dataDir ];
-          serviceConfig = {
-            Type = "simple";
-            User = "opencloud";
-            Group = "opencloud";
-            Restart = "always";
-            RestartSec = 5;
-            ExecStart = pkgs.writeShellScript "opencloud-permission-fixer" ''
-              ${pkgs.inotify-tools}/bin/inotifywait -m -r -e create,moved_to --format '%w%f' "${dataDir}" | while read -r path; do
-                if [ -f "$path" ]; then
-                  chmod g+rw "$path"
-                elif [ -d "$path" ]; then
-                  chmod g+rwx "$path"
-                fi
-              done
-            '';
           };
         };
       }

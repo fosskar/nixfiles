@@ -11,6 +11,9 @@
         LoadCredential = "envfile:${config.clan.core.vars.generators.opencloud-ocr.files.envfile.path}";
         Nice = 19;
         IOSchedulingClass = "idle";
+        CPUQuota = "200%";
+        MemoryHigh = "1G";
+        MemoryMax = "2G";
 
         DynamicUser = true;
         UMask = "0077";

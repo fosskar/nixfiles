@@ -1,17 +1,23 @@
 {
   flake.modules.nixos.opencloud =
     {
+      config,
       lib,
       options,
       ...
     }:
     let
+      localHost = lib.removePrefix "https://" config.services.opencloud.url;
       radicaleRoute = endpoint: scriptName: {
         inherit endpoint;
         backend = "http://127.0.0.1:5232";
         remote_user_header = "X-Remote-User";
         skip_x_access_token = true;
-        additional_headers = [ { "X-Script-Name" = scriptName; } ];
+        additional_headers = [
+          { "X-Script-Name" = scriptName; }
+          { "X-Forwarded-Host" = localHost; }
+          { "X-Forwarded-Proto" = "https"; }
+        ];
       };
     in
     {
@@ -32,17 +38,15 @@
         services.radicale = {
           enable = true;
           settings = {
-            server = {
-              hosts = [ "127.0.0.1:5232" ];
-              ssl = false;
-            };
+            # omit server.hosts so nixpkgs enables IPAddressAllow=localhost;
+            # radicale defaults to 127.0.0.1:5232.
+            server.ssl = false;
             auth.type = "http_x_remote_user";
             web.type = "none";
-            # native collection sharing (radicale 3.7+, beta), map-based.
+            # native collection sharing (map-based); database_path defaults to
+            # "" (<filesystem_folder>/collection-db/files).
             sharing = {
               type = "files";
-              # must stay empty (explicit path crashes init in 3.7.4).
-              database_path = "";
               collection_by_map = true;
               permit_create_map = true;
               default_permissions_create_map = "rw";

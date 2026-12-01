@@ -27,21 +27,44 @@
             ExecStart = lib.getExe pkgs.local.opencloud-yjs;
             DynamicUser = true;
             Restart = "on-failure";
+            UMask = "0077";
             NoNewPrivileges = true;
             CapabilityBoundingSet = "";
             ProtectSystem = "strict";
             ProtectHome = true;
             PrivateTmp = true;
             PrivateDevices = true;
+            ProtectKernelTunables = true;
+            ProtectKernelModules = true;
+            ProtectKernelLogs = true;
+            ProtectControlGroups = true;
+            ProtectClock = true;
+            ProtectHostname = true;
+            LockPersonality = true;
+            RestrictRealtime = true;
+            RestrictNamespaces = true;
+            RestrictAddressFamilies = [
+              "AF_INET"
+              "AF_INET6"
+              "AF_UNIX"
+            ];
+            # server.ts hardcodes 0.0.0.0; restrict traffic to loopback so
+            # netbird wt0 cannot reach the unencrypted relay directly
+            IPAddressAllow = "localhost";
+            IPAddressDeny = "any";
+            SystemCallArchitectures = "native";
+            SystemCallFilter = [ "@system-service" ];
           };
         };
 
         services.opencloud.environment.WEB_OPTION_YJS_SERVER_URL = "wss://${localHost}/yjs";
 
-        # path matcher sorts this before the catch-all opencloud reverse_proxy;
-        # hocuspocus authenticates inside the websocket, so no proxy auth here
+        # handle_path strips /yjs before proxying so /healthz/ready works
+        # through caddy too; hocuspocus authenticates inside the websocket
         services.caddy.virtualHosts.${localHost}.extraConfig = ''
-          reverse_proxy /yjs* 127.0.0.1:${toString yjsPort}
+          handle_path /yjs* {
+            reverse_proxy 127.0.0.1:${toString yjsPort}
+          }
         '';
       };
     };

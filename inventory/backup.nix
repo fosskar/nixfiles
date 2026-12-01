@@ -114,6 +114,10 @@ _: {
                   # regenerable media; originals remain backed up: https://docs.immich.app/administration/backup-and-restore/#filesystem
                   "sh:**/tank/apps/immich/encoded-video"
                   "sh:**/tank/apps/immich/thumbs"
+                  # regenerable/transient opencloud runtime caches (user files live on /tank/apps/opencloud; storage/ and idm/ stay backed up)
+                  "sh:**/var/lib/opencloud/search"
+                  "sh:**/var/lib/opencloud/nats"
+                  "sh:**/var/lib/opencloud/thumbnails"
                 ];
                 destinations = {
                   "storagebox" = {
