@@ -15,6 +15,7 @@ import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import Response
 from omnivoice import OmniVoice, VoiceClonePrompt
+from omnivoice.models.omnivoice import _resolve_instruct
 from pydantic import BaseModel
 from transformers import BitsAndBytesConfig
 
@@ -83,9 +84,20 @@ def release_when_idle(idle_seconds):
                 return
 
 
+def parse_instruct(raw: Optional[str]) -> Optional[str]:
+    if not raw or not raw.strip():
+        return None
+    try:
+        return _resolve_instruct(raw)
+    except ValueError:
+        # ignore free-form openai style prompts omnivoice does not understand
+        return None
+
+
 def resolve_voice(loaded_model, voice: str, instructions: Optional[str]):
-    if instructions:
-        return None, instructions.strip()
+    parsed_instructions = parse_instruct(instructions)
+    if parsed_instructions:
+        return None, parsed_instructions
     key = (voice or "").strip()
     if not key or key.lower() == "auto":
         return None, None
@@ -116,8 +128,9 @@ def resolve_voice(loaded_model, voice: str, instructions: Optional[str]):
     preset = PRESET_INSTRUCTS.get(key.lower())
     if preset:
         return None, preset
-    if "," in key:
-        return None, key
+    parsed_key = parse_instruct(key) if "," in key else None
+    if parsed_key:
+        return None, parsed_key
     return None, PRESET_INSTRUCTS["warm"]
 
 
@@ -159,6 +172,7 @@ def speech(req: SpeechRequest):
     with lock:
         if model is None:
             model = load_model()
+            last_used = time.monotonic()
         clone_prompt, instruct = resolve_voice(
             model, req.voice, req.instructions
         )
