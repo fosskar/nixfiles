@@ -64,9 +64,9 @@
           WHISPER_HOST = "127.0.0.1";
           WHISPER_PORT = toString port;
           WHISPER_MODEL = model;
-          # the model takes 1356 MiB of the 2932 MiB llama-cpp leaves free,
-          # and a 4k transcode up to 1390 MiB; it loads in 2 s
-          WHISPER_IDLE_SECONDS = "60";
+          # 0 keeps the model resident in vram; llama-cpp's 10000 MiB moe-cache
+          # leaves ~4.6 GiB free for whisper (1.36 GiB) plus a 4k transcode (1.39 GiB)
+          WHISPER_IDLE_SECONDS = "0";
         };
         serviceConfig = {
           ExecStart = lib.getExe server;

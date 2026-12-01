@@ -124,11 +124,12 @@ in
               kv-unified = true;
               # every expert in ram, the most used ones cached in vram: +25% generation
               # over fit's 12 offloaded expert layers. the rest peaks at 9817/24467 MiB;
-              # a 13500 MiB cache left too little for encoding a 4k image
+              # 10000 MiB leaves ~4.6 GiB free for whisper-server (1.36 GiB resident)
+              # plus a 4k transcode (1.39 GiB)
               cpu-moe = true;
               fit = "off";
               n-gpu-layers = 999;
-              moe-cache-mib = 11500;
+              moe-cache-mib = 10000;
               ubatch-size = 2048;
               temp = 1.0;
               top-p = 0.95;

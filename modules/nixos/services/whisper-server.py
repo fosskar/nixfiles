@@ -17,6 +17,14 @@ model = None
 last_used = 0.0
 
 
+def load_model():
+    return WhisperModel(
+        os.environ["WHISPER_MODEL"],
+        device="cuda",
+        compute_type="int8_float16",
+    )
+
+
 def release_when_idle(idle_seconds):
     # dropping the model keeps a 240 MiB cuda context; only an exit frees
     # all vram. systemd restarts the server with nothing loaded
@@ -47,11 +55,7 @@ def transcribe(
     verbose = response_format == "verbose_json"
     with lock:
         if model is None:
-            model = WhisperModel(
-                os.environ["WHISPER_MODEL"],
-                device="cuda",
-                compute_type="int8_float16",
-            )
+            model = load_model()
         segments, info = model.transcribe(
             file.file,
             language=language or None,
@@ -89,11 +93,16 @@ def transcribe(
 
 
 if __name__ == "__main__":
-    threading.Thread(
-        target=release_when_idle,
-        args=(int(os.environ["WHISPER_IDLE_SECONDS"]),),
-        daemon=True,
-    ).start()
+    idle_seconds = int(os.environ.get("WHISPER_IDLE_SECONDS", "0"))
+    if idle_seconds > 0:
+        threading.Thread(
+            target=release_when_idle,
+            args=(idle_seconds,),
+            daemon=True,
+        ).start()
+    else:
+        # preload when staying resident so the first request has no cold start
+        model = load_model()
     uvicorn.run(
         app,
         host=os.environ["WHISPER_HOST"],
