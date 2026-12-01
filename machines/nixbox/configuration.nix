@@ -67,6 +67,10 @@
     };
   };
 
+  # llama-cpp keeps ~21 GiB of MoE experts in host RAM; cap ARC at 8 GiB to leave
+  # headroom and reduce unmovable-page fragmentation
+  nixfiles.zfs.arcMaxBytes = 8 * 1024 * 1024 * 1024;
+
   nixfiles.mcpOpencloud.accounts = {
     hermes = "simon";
     hermina = "hermina";

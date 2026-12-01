@@ -13,8 +13,6 @@
       boot.kernel.sysctl = {
         # zram is cheap, prefer swap over killing processes
         "vm.swappiness" = lib.mkDefault 100;
-        # disable watermark boosting (not needed with zram)
-        "vm.watermark_boost_factor" = lib.mkDefault 0;
         # wake kswapd earlier
         "vm.watermark_scale_factor" = lib.mkDefault 125;
         # zram is in memory, no readahead needed

@@ -17,9 +17,6 @@
           # the default (kill the faulting task) and oops_limit=10000
           "oops=panic"
 
-          # no slab merging: harder heap exploitation, costs some performance
-          "slab_nomerge"
-
           # Disable debugfs which exposes sensitive information about the kernel
           "debugfs=off"
 

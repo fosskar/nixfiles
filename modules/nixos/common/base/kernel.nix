@@ -7,13 +7,6 @@
 
         # obsolete fixed-address syscalls, ROP target; breaks very old binaries
         "vsyscall=none"
-
-        # buddy allocator free poisoning
-        "page_poison=on"
-
-        # performance improvement for direct-mapped memory-side-cache utilization
-        # reduces the predictability of page allocations
-        "page_alloc.shuffle=1"
       ];
 
       # obscure network protocols nobody uses
