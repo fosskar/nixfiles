@@ -1,219 +1,260 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>STT · Whisper</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg: #0f1115;
-      --card: #181c23;
-      --border: #2a3140;
-      --text: #eef1f6;
-      --muted: #8f9bb0;
-      --accent: #6aa6ff;
-      --accent-hover: #84b6ff;
-      --rec: #ff5c5c;
-      --err: #ff6b6b;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100dvh;
-      background: var(--bg);
-      color: var(--text);
-      font: 16px/1.45 system-ui, -apple-system, sans-serif;
-      display: flex;
-      justify-content: center;
-      padding: 20px 14px;
-    }
-    main {
-      width: 100%;
-      max-width: 540px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-    }
-    h1 { margin: 0; font-size: 1.25rem; font-weight: 600; }
-    .sub { color: var(--muted); font-size: 0.85rem; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    label {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-    select, textarea {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font: inherit;
-      font-size: 1rem;
-      color: var(--text);
-    }
-    textarea { min-height: 140px; resize: vertical; }
-    .actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    button, .file-btn {
-      display: inline-flex;
-      justify-content: center;
-      align-items: center;
-      border-radius: 10px;
-      padding: 12px 14px;
-      font: 600 0.95rem/1 system-ui, sans-serif;
-      cursor: pointer;
-      text-align: center;
-    }
-    button.primary {
-      background: var(--accent);
-      color: #0b1020;
-      border: 0;
-    }
-    button.primary:hover:not(:disabled) { background: var(--accent-hover); }
-    button.primary.recording { background: var(--rec); color: #fff; }
-    button:disabled { opacity: 0.55; cursor: wait; }
-    .file-btn {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text);
-    }
-    .file-btn:hover { border-color: var(--accent); }
-    input[type="file"] { display: none; }
-    .status {
-      min-height: 1.2em;
-      font-size: 0.88rem;
-      color: var(--muted);
-    }
-    .status.err { color: var(--err); }
-  </style>
-</head>
-<body>
-  <main>
-    <header>
-      <h1>STT · Whisper</h1>
-      <span class="sub">stt.nx3.eu</span>
-    </header>
-    <section class="card">
-      <label>
-        Language
-        <select id="lang">
-          <option value="">Auto-detect</option>
-          <option value="de">Deutsch</option>
-          <option value="en">English</option>
-        </select>
-      </label>
-
-      <div class="actions">
-        <button id="rec" class="primary" type="button">Record mic</button>
-        <label class="file-btn">
-          Choose file
-          <input id="file" type="file" accept="audio/*,video/*">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>STT · Whisper</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0f1115;
+        --card: #181c23;
+        --border: #2a3140;
+        --text: #eef1f6;
+        --muted: #8f9bb0;
+        --accent: #6aa6ff;
+        --accent-hover: #84b6ff;
+        --rec: #ff5c5c;
+        --err: #ff6b6b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.45 system-ui,
+          -apple-system,
+          sans-serif;
+        display: flex;
+        justify-content: center;
+        padding: 20px 14px;
+      }
+      main {
+        width: 100%;
+        max-width: 540px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 600;
+      }
+      .sub {
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      select,
+      textarea {
+        width: 100%;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font: inherit;
+        font-size: 1rem;
+        color: var(--text);
+      }
+      textarea {
+        min-height: 140px;
+        resize: vertical;
+      }
+      .actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      button,
+      .file-btn {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        border-radius: 10px;
+        padding: 12px 14px;
+        font:
+          600 0.95rem/1 system-ui,
+          sans-serif;
+        cursor: pointer;
+        text-align: center;
+      }
+      button.primary {
+        background: var(--accent);
+        color: #0b1020;
+        border: 0;
+      }
+      button.primary:hover:not(:disabled) {
+        background: var(--accent-hover);
+      }
+      button.primary.recording {
+        background: var(--rec);
+        color: #fff;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: wait;
+      }
+      .file-btn {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text);
+      }
+      .file-btn:hover {
+        border-color: var(--accent);
+      }
+      input[type="file"] {
+        display: none;
+      }
+      .status {
+        min-height: 1.2em;
+        font-size: 0.88rem;
+        color: var(--muted);
+      }
+      .status.err {
+        color: var(--err);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>STT · Whisper</h1>
+        <span class="sub">stt.nx3.eu</span>
+      </header>
+      <section class="card">
+        <label>
+          Language
+          <select id="lang">
+            <option value="">Auto-detect</option>
+            <option value="de">Deutsch</option>
+            <option value="en">English</option>
+          </select>
         </label>
-      </div>
 
-      <div id="status" class="status"></div>
-      <textarea id="out" placeholder="Transcript appears here..." readonly></textarea>
-    </section>
-  </main>
-  <script>
-    const langEl = document.getElementById("lang");
-    const recBtn = document.getElementById("rec");
-    const fileEl = document.getElementById("file");
-    const statusEl = document.getElementById("status");
-    const outEl = document.getElementById("out");
-    let recorder = null;
-    let stream = null;
-    let chunks = [];
-    let recTimer = null;
+        <div class="actions">
+          <button id="rec" class="primary" type="button">Record mic</button>
+          <label class="file-btn">
+            Choose file
+            <input id="file" type="file" accept="audio/*,video/*" />
+          </label>
+        </div>
 
-    async function transcribe(blob, filename) {
-      recBtn.disabled = true;
-      statusEl.className = "status";
-      const t0 = performance.now();
-      statusEl.textContent = "Transcribing…";
-      try {
-        const form = new FormData();
-        form.append("file", blob, filename);
-        form.append("response_format", "verbose_json");
-        if (langEl.value) form.append("language", langEl.value);
-        const res = await fetch("/v1/audio/transcriptions", {
-          method: "POST",
-          body: form,
-        });
-        if (!res.ok) {
-          throw new Error(`${res.status} ${await res.text()}`);
-        }
-        const data = await res.json();
-        outEl.value = (data.text || "").trim();
-        const secs = ((performance.now() - t0) / 1000).toFixed(2);
-        statusEl.textContent = `Done in ${secs}s (lang: ${data.language || "?"})`;
-      } catch (e) {
-        statusEl.textContent = `Error: ${e.message}`;
-        statusEl.className = "status err";
-      } finally {
-        recBtn.disabled = false;
-      }
-    }
+        <div id="status" class="status"></div>
+        <textarea
+          id="out"
+          placeholder="Transcript appears here..."
+          readonly
+        ></textarea>
+      </section>
+    </main>
+    <script>
+      const langEl = document.getElementById("lang");
+      const recBtn = document.getElementById("rec");
+      const fileEl = document.getElementById("file");
+      const statusEl = document.getElementById("status");
+      const outEl = document.getElementById("out");
+      let recorder = null;
+      let stream = null;
+      let chunks = [];
+      let recTimer = null;
 
-    recBtn.addEventListener("click", async () => {
-      if (recorder && recorder.state === "recording") {
-        recorder.stop();
-        return;
-      }
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        chunks = [];
-        recorder = new MediaRecorder(stream);
-        recorder.ondataavailable = (e) => {
-          if (e.data.size) chunks.push(e.data);
-        };
-        recorder.onstop = () => {
-          clearInterval(recTimer);
-          recBtn.classList.remove("recording");
-          recBtn.textContent = "Record mic";
-          stream.getTracks().forEach((t) => t.stop());
-          const mime = recorder.mimeType || "audio/webm";
-          const ext = mime.includes("mp4") ? "m4a" : mime.includes("ogg") ? "ogg" : "webm";
-          transcribe(new Blob(chunks, { type: mime }), `recording.${ext}`);
-        };
-        recorder.start();
-        recBtn.classList.add("recording");
+      async function transcribe(blob, filename) {
+        recBtn.disabled = true;
+        statusEl.className = "status";
         const t0 = performance.now();
-        recBtn.textContent = "Stop (0s)";
-        recTimer = setInterval(() => {
-          recBtn.textContent = `Stop (${Math.floor((performance.now() - t0) / 1000)}s)`;
-        }, 250);
-      } catch (e) {
-        statusEl.textContent = `Mic error: ${e.message}`;
-        statusEl.className = "status err";
+        statusEl.textContent = "Transcribing…";
+        try {
+          const form = new FormData();
+          form.append("file", blob, filename);
+          form.append("response_format", "verbose_json");
+          if (langEl.value) form.append("language", langEl.value);
+          const res = await fetch("/v1/audio/transcriptions", {
+            method: "POST",
+            body: form,
+          });
+          if (!res.ok) {
+            throw new Error(`${res.status} ${await res.text()}`);
+          }
+          const data = await res.json();
+          outEl.value = (data.text || "").trim();
+          const secs = ((performance.now() - t0) / 1000).toFixed(2);
+          statusEl.textContent = `Done in ${secs}s (lang: ${data.language || "?"})`;
+        } catch (e) {
+          statusEl.textContent = `Error: ${e.message}`;
+          statusEl.className = "status err";
+        } finally {
+          recBtn.disabled = false;
+        }
       }
-    });
 
-    fileEl.addEventListener("change", () => {
-      const f = fileEl.files && fileEl.files[0];
-      if (f) transcribe(f, f.name);
-      fileEl.value = "";
-    });
-  </script>
-</body>
+      recBtn.addEventListener("click", async () => {
+        if (recorder && recorder.state === "recording") {
+          recorder.stop();
+          return;
+        }
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          chunks = [];
+          recorder = new MediaRecorder(stream);
+          recorder.ondataavailable = (e) => {
+            if (e.data.size) chunks.push(e.data);
+          };
+          recorder.onstop = () => {
+            clearInterval(recTimer);
+            recBtn.classList.remove("recording");
+            recBtn.textContent = "Record mic";
+            stream.getTracks().forEach((t) => t.stop());
+            const mime = recorder.mimeType || "audio/webm";
+            const ext = mime.includes("mp4")
+              ? "m4a"
+              : mime.includes("ogg")
+                ? "ogg"
+                : "webm";
+            transcribe(new Blob(chunks, { type: mime }), `recording.${ext}`);
+          };
+          recorder.start();
+          recBtn.classList.add("recording");
+          const t0 = performance.now();
+          recBtn.textContent = "Stop (0s)";
+          recTimer = setInterval(() => {
+            recBtn.textContent = `Stop (${Math.floor((performance.now() - t0) / 1000)}s)`;
+          }, 250);
+        } catch (e) {
+          statusEl.textContent = `Mic error: ${e.message}`;
+          statusEl.className = "status err";
+        }
+      });
+
+      fileEl.addEventListener("change", () => {
+        const f = fileEl.files && fileEl.files[0];
+        if (f) transcribe(f, f.name);
+        fileEl.value = "";
+      });
+    </script>
+  </body>
 </html>

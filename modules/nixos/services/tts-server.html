@@ -1,274 +1,318 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TTS · OmniVoice</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg: #0f1115;
-      --card: #181c23;
-      --border: #2a3140;
-      --text: #eef1f6;
-      --muted: #8f9bb0;
-      --accent: #6aa6ff;
-      --accent-hover: #84b6ff;
-      --err: #ff6b6b;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100dvh;
-      background: var(--bg);
-      color: var(--text);
-      font: 16px/1.45 system-ui, -apple-system, sans-serif;
-      display: flex;
-      justify-content: center;
-      padding: 20px 14px;
-    }
-    main {
-      width: 100%;
-      max-width: 540px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-    }
-    h1 { margin: 0; font-size: 1.25rem; font-weight: 600; }
-    .sub { color: var(--muted); font-size: 0.85rem; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    label {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-    select, textarea, input[type="range"] {
-      width: 100%;
-      font: inherit;
-      color: var(--text);
-    }
-    select, textarea {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 1rem;
-    }
-    textarea { min-height: 110px; resize: vertical; }
-    select:focus, textarea:focus {
-      outline: 2px solid var(--accent);
-      outline-offset: 1px;
-    }
-    .row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .samples {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .chip {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      border-radius: 999px;
-      padding: 5px 11px;
-      font-size: 0.82rem;
-      cursor: pointer;
-    }
-    .chip:hover { color: var(--text); border-color: var(--accent); }
-    button.primary {
-      background: var(--accent);
-      color: #0b1020;
-      border: 0;
-      border-radius: 10px;
-      padding: 12px 16px;
-      font: 600 1rem/1 system-ui, sans-serif;
-      cursor: pointer;
-    }
-    button.primary:hover:not(:disabled) { background: var(--accent-hover); }
-    button.primary:disabled { opacity: 0.55; cursor: wait; }
-    audio { width: 100%; margin-top: 2px; }
-    .status {
-      min-height: 1.2em;
-      font-size: 0.88rem;
-      color: var(--muted);
-    }
-    .status.err { color: var(--err); }
-  </style>
-</head>
-<body>
-  <main>
-    <header>
-      <h1>TTS · OmniVoice</h1>
-      <span class="sub">tts.nx3.eu</span>
-    </header>
-    <section class="card">
-      <label>
-        Voice
-        <select id="voice"></select>
-      </label>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TTS · OmniVoice</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0f1115;
+        --card: #181c23;
+        --border: #2a3140;
+        --text: #eef1f6;
+        --muted: #8f9bb0;
+        --accent: #6aa6ff;
+        --accent-hover: #84b6ff;
+        --err: #ff6b6b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.45 system-ui,
+          -apple-system,
+          sans-serif;
+        display: flex;
+        justify-content: center;
+        padding: 20px 14px;
+      }
+      main {
+        width: 100%;
+        max-width: 540px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 600;
+      }
+      .sub {
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      select,
+      textarea,
+      input[type="range"] {
+        width: 100%;
+        font: inherit;
+        color: var(--text);
+      }
+      select,
+      textarea {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 1rem;
+      }
+      textarea {
+        min-height: 110px;
+        resize: vertical;
+      }
+      select:focus,
+      textarea:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .samples {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .chip {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--muted);
+        border-radius: 999px;
+        padding: 5px 11px;
+        font-size: 0.82rem;
+        cursor: pointer;
+      }
+      .chip:hover {
+        color: var(--text);
+        border-color: var(--accent);
+      }
+      button.primary {
+        background: var(--accent);
+        color: #0b1020;
+        border: 0;
+        border-radius: 10px;
+        padding: 12px 16px;
+        font:
+          600 1rem/1 system-ui,
+          sans-serif;
+        cursor: pointer;
+      }
+      button.primary:hover:not(:disabled) {
+        background: var(--accent-hover);
+      }
+      button.primary:disabled {
+        opacity: 0.55;
+        cursor: wait;
+      }
+      audio {
+        width: 100%;
+        margin-top: 2px;
+      }
+      .status {
+        min-height: 1.2em;
+        font-size: 0.88rem;
+        color: var(--muted);
+      }
+      .status.err {
+        color: var(--err);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>TTS · OmniVoice</h1>
+        <span class="sub">tts.nx3.eu</span>
+      </header>
+      <section class="card">
+        <label>
+          Voice
+          <select id="voice"></select>
+        </label>
 
-      <label>
-        Language
-        <select id="lang">
-          <option value="">Auto</option>
-          <option value="de">Deutsch (de)</option>
-          <option value="en">English (en)</option>
-        </select>
-      </label>
+        <label>
+          Language
+          <select id="lang">
+            <option value="">Auto</option>
+            <option value="de">Deutsch (de)</option>
+            <option value="en">English (en)</option>
+          </select>
+        </label>
 
-      <label>
-        Text
-        <textarea id="text" placeholder="Type something to speak..."></textarea>
-      </label>
+        <label>
+          Text
+          <textarea
+            id="text"
+            placeholder="Type something to speak..."
+          ></textarea>
+        </label>
 
-      <div class="samples">
-        <button class="chip" type="button" data-sample="de">DE Sample</button>
-        <button class="chip" type="button" data-sample="en">EN Sample</button>
-      </div>
+        <div class="samples">
+          <button class="chip" type="button" data-sample="de">DE Sample</button>
+          <button class="chip" type="button" data-sample="en">EN Sample</button>
+        </div>
 
-      <label>
-        <span class="row">
-          <span>Speed</span>
-          <span id="speedVal">1.0×</span>
-        </span>
-        <input id="speed" type="range" min="0.7" max="1.4" step="0.05" value="1.0">
-      </label>
+        <label>
+          <span class="row">
+            <span>Speed</span>
+            <span id="speedVal">1.0×</span>
+          </span>
+          <input
+            id="speed"
+            type="range"
+            min="0.7"
+            max="1.4"
+            step="0.05"
+            value="1.0"
+          />
+        </label>
 
-      <button id="speak" class="primary" type="button">Speak</button>
-      <div id="status" class="status"></div>
-      <audio id="player" controls hidden></audio>
-    </section>
-  </main>
-  <script>
-    const SAMPLES = {
-      de: "Hallo! Das ist ein kurzer Test meiner Stimme auf OmniVoice. Klingt das natürlich?",
-      en: "Hello! This is a quick test of my voice on OmniVoice. How does it sound?",
-    };
-    const voiceEl = document.getElementById("voice");
-    const langEl = document.getElementById("lang");
-    const textEl = document.getElementById("text");
-    const speedEl = document.getElementById("speed");
-    const speedValEl = document.getElementById("speedVal");
-    const speakBtn = document.getElementById("speak");
-    const statusEl = document.getElementById("status");
-    const player = document.getElementById("player");
-    let lastUrl = null;
+        <button id="speak" class="primary" type="button">Speak</button>
+        <div id="status" class="status"></div>
+        <audio id="player" controls hidden></audio>
+      </section>
+    </main>
+    <script>
+      const SAMPLES = {
+        de: "Hallo! Das ist ein kurzer Test meiner Stimme auf OmniVoice. Klingt das natürlich?",
+        en: "Hello! This is a quick test of my voice on OmniVoice. How does it sound?",
+      };
+      const voiceEl = document.getElementById("voice");
+      const langEl = document.getElementById("lang");
+      const textEl = document.getElementById("text");
+      const speedEl = document.getElementById("speed");
+      const speedValEl = document.getElementById("speedVal");
+      const speakBtn = document.getElementById("speak");
+      const statusEl = document.getElementById("status");
+      const player = document.getElementById("player");
+      let lastUrl = null;
 
-    textEl.value = SAMPLES.de;
+      textEl.value = SAMPLES.de;
 
-    speedEl.addEventListener("input", () => {
-      speedValEl.textContent = `${Number(speedEl.value).toFixed(2).replace(/0$/, "")}×`;
-    });
-
-    document.querySelectorAll(".chip").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        textEl.value = SAMPLES[btn.dataset.sample];
-        textEl.focus();
+      speedEl.addEventListener("input", () => {
+        speedValEl.textContent = `${Number(speedEl.value).toFixed(2).replace(/0$/, "")}×`;
       });
-    });
 
-    async function loadVoices() {
-      try {
-        const res = await fetch("/v1/voices");
-        const data = await res.json();
-        voiceEl.innerHTML = "";
-        if (data.cloned && data.cloned.length) {
-          const grp = document.createElement("optgroup");
-          grp.label = "Cloned voices";
-          for (const v of data.cloned) {
-            const opt = document.createElement("option");
-            opt.value = v;
-            opt.textContent = v;
-            grp.appendChild(opt);
-          }
-          voiceEl.appendChild(grp);
-        }
-        if (data.presets && data.presets.length) {
-          const grp = document.createElement("optgroup");
-          grp.label = "Built-in presets";
-          for (const v of data.presets) {
-            const opt = document.createElement("option");
-            opt.value = v;
-            opt.textContent = v;
-            grp.appendChild(opt);
-          }
-          voiceEl.appendChild(grp);
-        }
-      } catch (e) {
-        statusEl.textContent = `Could not load voices: ${e.message}`;
-        statusEl.className = "status err";
-      }
-    }
-
-    async function speak() {
-      const input = textEl.value.trim();
-      if (!input) return;
-      speakBtn.disabled = true;
-      statusEl.className = "status";
-      const t0 = performance.now();
-      const timer = setInterval(() => {
-        statusEl.textContent = `Generating… ${((performance.now() - t0) / 1000).toFixed(1)}s`;
-      }, 100);
-      try {
-        const body = {
-          model: "omnivoice",
-          voice: voiceEl.value || "warm",
-          input,
-          speed: Number(speedEl.value),
-          response_format: "mp3",
-        };
-        if (langEl.value) body.lang_code = langEl.value;
-        const res = await fetch("/v1/audio/speech", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
+      document.querySelectorAll(".chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          textEl.value = SAMPLES[btn.dataset.sample];
+          textEl.focus();
         });
-        if (!res.ok) {
-          throw new Error(`${res.status} ${await res.text()}`);
+      });
+
+      async function loadVoices() {
+        try {
+          const res = await fetch("/v1/voices");
+          const data = await res.json();
+          voiceEl.innerHTML = "";
+          if (data.cloned && data.cloned.length) {
+            const grp = document.createElement("optgroup");
+            grp.label = "Cloned voices";
+            for (const v of data.cloned) {
+              const opt = document.createElement("option");
+              opt.value = v;
+              opt.textContent = v;
+              grp.appendChild(opt);
+            }
+            voiceEl.appendChild(grp);
+          }
+          if (data.presets && data.presets.length) {
+            const grp = document.createElement("optgroup");
+            grp.label = "Built-in presets";
+            for (const v of data.presets) {
+              const opt = document.createElement("option");
+              opt.value = v;
+              opt.textContent = v;
+              grp.appendChild(opt);
+            }
+            voiceEl.appendChild(grp);
+          }
+        } catch (e) {
+          statusEl.textContent = `Could not load voices: ${e.message}`;
+          statusEl.className = "status err";
         }
-        const blob = await res.blob();
-        if (lastUrl) URL.revokeObjectURL(lastUrl);
-        lastUrl = URL.createObjectURL(blob);
-        player.src = lastUrl;
-        player.hidden = false;
-        const secs = ((performance.now() - t0) / 1000).toFixed(2);
-        statusEl.textContent = `Done in ${secs}s (${voiceEl.value})`;
-        player.play().catch(() => {});
-      } catch (e) {
-        statusEl.textContent = `Error: ${e.message}`;
-        statusEl.className = "status err";
-      } finally {
-        clearInterval(timer);
-        speakBtn.disabled = false;
       }
-    }
 
-    speakBtn.addEventListener("click", speak);
-    textEl.addEventListener("keydown", (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") speak();
-    });
+      async function speak() {
+        const input = textEl.value.trim();
+        if (!input) return;
+        speakBtn.disabled = true;
+        statusEl.className = "status";
+        const t0 = performance.now();
+        const timer = setInterval(() => {
+          statusEl.textContent = `Generating… ${((performance.now() - t0) / 1000).toFixed(1)}s`;
+        }, 100);
+        try {
+          const body = {
+            model: "omnivoice",
+            voice: voiceEl.value || "warm",
+            input,
+            speed: Number(speedEl.value),
+            response_format: "mp3",
+          };
+          if (langEl.value) body.lang_code = langEl.value;
+          const res = await fetch("/v1/audio/speech", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          if (!res.ok) {
+            throw new Error(`${res.status} ${await res.text()}`);
+          }
+          const blob = await res.blob();
+          if (lastUrl) URL.revokeObjectURL(lastUrl);
+          lastUrl = URL.createObjectURL(blob);
+          player.src = lastUrl;
+          player.hidden = false;
+          const secs = ((performance.now() - t0) / 1000).toFixed(2);
+          statusEl.textContent = `Done in ${secs}s (${voiceEl.value})`;
+          player.play().catch(() => {});
+        } catch (e) {
+          statusEl.textContent = `Error: ${e.message}`;
+          statusEl.className = "status err";
+        } finally {
+          clearInterval(timer);
+          speakBtn.disabled = false;
+        }
+      }
 
-    loadVoices();
-  </script>
-</body>
+      speakBtn.addEventListener("click", speak);
+      textEl.addEventListener("keydown", (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === "Enter") speak();
+      });
+
+      loadVoices();
+    </script>
+  </body>
 </html>

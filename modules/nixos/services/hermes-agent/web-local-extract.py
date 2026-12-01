@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 import pymupdf
 import trafilatura
 from curl_cffi import requests
+from curl_cffi.requests.exceptions import RequestException
 
 TIMEOUT = 30
 MAX_BYTES = 20 * 1024 * 1024
@@ -40,7 +41,7 @@ def main() -> None:
             allow_redirects=True,
             max_redirects=8,
         )
-    except Exception as exc:
+    except RequestException as exc:
         fail(url, "network", f"network error: {exc}")
         return
 
@@ -66,7 +67,7 @@ def main() -> None:
     if "application/pdf" in ctype or final_url.lower().endswith(".pdf"):
         try:
             title, content = extract_pdf(data)
-        except Exception as exc:
+        except (pymupdf.FileDataError, RuntimeError, ValueError) as exc:
             fail(url, "pdf_error", f"PDF extraction failed: {exc}", status)
             return
         if not content:

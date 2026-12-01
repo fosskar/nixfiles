@@ -7,7 +7,6 @@ import subprocess
 import threading
 import time
 from pathlib import Path
-from typing import Optional
 
 import soundfile as sf
 import torch
@@ -53,8 +52,8 @@ class SpeechRequest(BaseModel):
     voice: str = "warm"
     response_format: str = "opus"
     speed: float = 1.0
-    instructions: Optional[str] = None
-    lang_code: Optional[str] = None
+    instructions: str | None = None
+    lang_code: str | None = None
 
 
 def load_model():
@@ -90,7 +89,7 @@ def release_when_idle(idle_seconds):
                 return
 
 
-def parse_instruct(raw: Optional[str]) -> Optional[str]:
+def parse_instruct(raw: str | None) -> str | None:
     if not raw or not raw.strip():
         return None
     try:
@@ -100,7 +99,7 @@ def parse_instruct(raw: Optional[str]) -> Optional[str]:
         return None
 
 
-def resolve_voice(loaded_model, voice: str, instructions: Optional[str]):
+def resolve_voice(loaded_model, voice: str, instructions: str | None):
     parsed_instructions = parse_instruct(instructions)
     if parsed_instructions:
         return None, parsed_instructions
@@ -157,8 +156,18 @@ def encode_audio(samples, sample_rate: int, fmt: str) -> tuple[bytes, str]:
     if ff_args is None:
         return wav_bytes, media_type
     proc = subprocess.run(
-        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "wav",
-         "-i", "pipe:0", *ff_args, "pipe:1"],
+        [
+            "ffmpeg",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "wav",
+            "-i",
+            "pipe:0",
+            *ff_args,
+            "pipe:1",
+        ],
         input=wav_bytes,
         capture_output=True,
         check=True,
@@ -199,18 +208,15 @@ def speech(req: SpeechRequest):
         raise HTTPException(status_code=400, detail="empty input")
     fmt = req.response_format.lower()
     if fmt not in FORMAT_SPEC:
-        raise HTTPException(
-            status_code=400, detail=f"unsupported format: {fmt}"
-        )
+        msg = f"unsupported format: {fmt}"
+        raise HTTPException(status_code=400, detail=msg)
     steps = int(os.environ.get("TTS_NUM_STEPS", "20"))
     speed = max(0.5, min(2.0, float(req.speed or 1.0)))
     with lock:
         if model is None:
             model = load_model()
             last_used = time.monotonic()
-        clone_prompt, instruct = resolve_voice(
-            model, req.voice, req.instructions
-        )
+        clone, instruct = resolve_voice(model, req.voice, req.instructions)
         gen_kwargs = {
             "text": text,
             "num_step": steps,
@@ -218,8 +224,8 @@ def speech(req: SpeechRequest):
         }
         if req.lang_code:
             gen_kwargs["language"] = req.lang_code
-        if clone_prompt is not None:
-            gen_kwargs["voice_clone_prompt"] = clone_prompt
+        if clone is not None:
+            gen_kwargs["voice_clone_prompt"] = clone
         elif instruct:
             gen_kwargs["instruct"] = instruct
         audio = model.generate(**gen_kwargs)

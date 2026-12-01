@@ -52,7 +52,7 @@ def allowed_languages():
     return [lang.strip().lower() for lang in raw.split(",") if lang.strip()]
 
 
-def pick_language(loaded_model, audio, asked: str, vad_filter: bool):
+def pick_language(m, audio, asked: str, vad_filter: bool):
     code = (asked or "").strip().lower().replace("_", "-").split("-")[0]
     if code:
         return code
@@ -62,11 +62,9 @@ def pick_language(loaded_model, audio, asked: str, vad_filter: bool):
     if len(allowed) == 1:
         return allowed[0]
     try:
-        _, _, probs = loaded_model.detect_language(
-            audio, vad_filter=vad_filter
-        )
-    except Exception:
-        _, _, probs = loaded_model.detect_language(audio)
+        _, _, probs = m.detect_language(audio, vad_filter=vad_filter)
+    except (RuntimeError, ValueError):
+        _, _, probs = m.detect_language(audio)
     sub = {lang: prob for lang, prob in probs if lang in allowed}
     return max(sub, key=sub.get) if sub else None
 
