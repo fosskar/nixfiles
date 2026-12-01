@@ -4,11 +4,12 @@ import os
 import signal
 import threading
 import time
+from pathlib import Path
 from typing import Annotated
 
 import uvicorn
 from fastapi import FastAPI, File, Form, UploadFile
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse
 from faster_whisper import WhisperModel
 
 app = FastAPI()
@@ -34,6 +35,11 @@ def release_when_idle(idle_seconds):
             if model and time.monotonic() - last_used > idle_seconds:
                 os.kill(os.getpid(), signal.SIGTERM)
                 return
+
+
+@app.get("/", response_class=HTMLResponse)
+def index():
+    return Path(os.environ["STT_UI_HTML"]).read_text(encoding="utf-8")
 
 
 @app.get("/health")

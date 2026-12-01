@@ -13,7 +13,7 @@ import soundfile as sf
 import torch
 import uvicorn
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import Response
+from fastapi.responses import HTMLResponse, Response
 from omnivoice import OmniVoice, VoiceClonePrompt
 from omnivoice.models.omnivoice import _resolve_instruct
 from pydantic import BaseModel
@@ -157,9 +157,29 @@ def encode_audio(samples, sample_rate: int, fmt: str) -> tuple[bytes, str]:
     return proc.stdout, media_type
 
 
+@app.get("/", response_class=HTMLResponse)
+def index():
+    return Path(os.environ["TTS_UI_HTML"]).read_text(encoding="utf-8")
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/v1/voices")
+def list_voices():
+    cloned = set()
+    voices_dir = Path(os.environ.get("TTS_VOICES_DIR", ""))
+    if voices_dir.is_dir():
+        for ext in ("*.wav", "*.pt"):
+            for path in voices_dir.glob(ext):
+                if path.is_file():
+                    cloned.add(path.stem)
+    return {
+        "cloned": sorted(cloned),
+        "presets": list(PRESET_INSTRUCTS.keys()),
+    }
 
 
 @app.post("/v1/audio/speech")

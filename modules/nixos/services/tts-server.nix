@@ -95,6 +95,7 @@
             TTS_IDLE_SECONDS = "0";
             PYTORCH_CUDA_ALLOC_CONF = "expandable_segments:True";
             TTS_VOICES_DIR = "${stateDir}/voices";
+            TTS_UI_HTML = "${./tts-server.html}";
             HF_HOME = "${stateDir}/hf";
             HOME = stateDir;
           };

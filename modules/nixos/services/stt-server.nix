@@ -64,6 +64,7 @@
           STT_HOST = "127.0.0.1";
           STT_PORT = toString port;
           STT_MODEL = model;
+          STT_UI_HTML = "${./stt-server.html}";
           # 0 keeps the model resident in vram alongside llama-cpp and tts-server
           STT_IDLE_SECONDS = "0";
         };
