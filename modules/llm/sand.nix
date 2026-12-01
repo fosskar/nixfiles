@@ -9,8 +9,7 @@ _: {
     }:
     let
       sand = inputs.sand.packages.${pkgs.stdenv.hostPlatform.system}.sand;
-      # the store keeps its sediment-era path; moving it is a manual step on every machine
-      db = "${config.xdg.stateHome}/sediment/data";
+      db = "${config.xdg.stateHome}/sand/sand.db";
       server = {
         command = lib.getExe sand;
         env.SAND_DB = db;
@@ -69,5 +68,10 @@ _: {
         recallHook
       ];
       home.sessionVariables.SAND_DB = db;
+      # exported in shellInit, not just sessionVariables: herdr panes are
+      # non-login shells and never source hm-session-vars
+      programs.fish.shellInit = ''
+        set -gx SAND_DB ${lib.escapeShellArg db}
+      '';
     };
 }
