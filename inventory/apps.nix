@@ -14,7 +14,7 @@
           provider = "opencode-go";
         };
         # hy4-flash declares none and high
-        agentSettings.agent.reasoning_effort = "high";
+        agentSettings.agent.reasoning_effort = "none";
         fastModel = {
           provider = "opencode-go";
           model = "minimax-m3.1-flash";
