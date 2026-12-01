@@ -59,7 +59,6 @@
           language = "de";
           personality = "everyday";
         };
-        agentSettings.tts.piper.voice = "de_DE-thorsten-high";
         agentSettings.model = {
           default = "qwen3.8-flash";
           provider = "opencode-go";

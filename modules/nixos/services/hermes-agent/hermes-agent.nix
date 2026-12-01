@@ -296,7 +296,10 @@ in
         timezone = "Europe/Berlin";
         terminal.backend = "local";
         # local, in-process; the piper dependency group below ships piper-tts
-        tts.provider = "piper";
+        tts = {
+          provider = "piper";
+          piper.voice = "de_DE-thorsten-high";
+        };
         voice = {
           auto_tts = true;
           auto_tts_mode = "voice_only";
