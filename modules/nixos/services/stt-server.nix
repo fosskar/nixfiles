@@ -126,5 +126,19 @@
           interval = "5m";
         }
       ];
+
+      services.homepage-dashboard.services = [
+        {
+          "llm" = [
+            {
+              "Whisper STT" = {
+                href = "https://stt.${flake-self.domains.local}";
+                icon = "mdi-microphone";
+                siteMonitor = "${flake-self.sttServer.url}/health";
+              };
+            }
+          ];
+        }
+      ];
     };
 }

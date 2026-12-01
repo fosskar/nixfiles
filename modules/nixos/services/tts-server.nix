@@ -163,6 +163,20 @@
             interval = "5m";
           }
         ];
+
+        services.homepage-dashboard.services = [
+          {
+            "llm" = [
+              {
+                "OmniVoice TTS" = {
+                  href = "https://tts.${flake-self.domains.local}";
+                  icon = "mdi-volume-high";
+                  siteMonitor = "${flake-self.ttsServer.url}/health";
+                };
+              }
+            ];
+          }
+        ];
       }
       // lib.optionalAttrs (options ? preservation) {
         preservation.preserveAt."/persist".directories = [
