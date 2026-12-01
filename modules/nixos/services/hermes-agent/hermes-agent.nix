@@ -55,6 +55,93 @@ in
         cp -r "$HOME/.hermes/plugins/rtk-rewrite" "$out"
       '';
 
+      # upstream's OpenCodeGoProfile only maps reasoning_effort for glm-5.2,
+      # kimi-k2 and deepseek-v4, dropping it on glm-5.3*, hy3/hy4* and kimi-k3*.
+      # a user model-provider plugin shadows opencode-go in place; delegating to
+      # super() first lets upstream's own mapping win once added
+      opencodeGoReasoningPlugin = pkgs.runCommand "opencode-go-reasoning" { } ''
+        mkdir -p "$out"
+        cat > "$out/plugin.yaml" <<'EOF'
+        manifest_version: 1
+        name: opencode-go-reasoning
+        version: 0.1.0
+        description: Forward reasoning_effort to GLM-5.3, Hy3/Hy4, and Kimi-K3 on OpenCode Go
+        kind: model-provider
+        EOF
+        cat > "$out/__init__.py" <<'EOF'
+        import dataclasses
+        from typing import Any
+
+        from agent import reasoning_effort as re_
+        from providers import _REGISTRY, _discover_providers, register_provider
+
+        _discover_providers()
+        _bundled = _REGISTRY["opencode-go"]
+        _BundledCls = type(_bundled)
+
+
+        class PatchedOpenCodeGoProfile(_BundledCls):
+            def build_api_kwargs_extras(
+                self, *, reasoning_config: dict | None = None, model: str | None = None, **context
+            ) -> tuple[dict[str, Any], dict[str, Any]]:
+                extra, top = super().build_api_kwargs_extras(
+                    reasoning_config=reasoning_config, model=model, **context
+                )
+                if extra or top or not isinstance(reasoning_config, dict):
+                    return extra, top
+
+                m = (model or "").strip().rsplit("/", 1)[-1].lower()
+                disabled = reasoning_config.get("enabled") is False
+                effort = "none" if disabled else re_.requested_effort(reasoning_config)
+                if effort is None:
+                    return {}, {}
+
+                if any(tok in m for tok in ("glm-5.3", "glm-5-3", "glm-5p3")):
+                    if effort == "none":
+                        return {}, {"reasoning_effort": "low"}
+                    clamped = re_.clamp_effort(effort, re_.GLM53_EFFORTS, re_.GLM53_OVERRIDES)
+                    return {}, {"reasoning_effort": clamped if clamped in re_.GLM53_EFFORTS else "low"}
+
+                if m.startswith("hy4"):
+                    return {}, {"reasoning_effort": "none" if effort in ("none", "minimal", "low") else "high"}
+
+                if m.startswith("hy3"):
+                    if effort in ("none", "minimal"):
+                        return {}, {"reasoning_effort": "none"}
+                    return {}, {"reasoning_effort": "low" if effort == "low" else "high"}
+
+                if m.startswith("kimi-k3"):
+                    if m == "kimi-k3":
+                        return ({}, {}) if effort == "none" else ({}, {"reasoning_effort": "max"})
+                    if effort == "none":
+                        return {}, {"reasoning_effort": "low"}
+                    clamped = re_.clamp_effort(effort, re_.KIMI_K3_EFFORTS, re_.KIMI_K3_OVERRIDES)
+                    return {}, {"reasoning_effort": clamped if clamped in re_.KIMI_K3_EFFORTS else "high"}
+
+                if m.startswith("qwen"):
+                    if effort == "none":
+                        return {"thinking": {"type": "disabled"}}, {}
+                    efforts = ("low", "high", "xhigh") if m.startswith("qwen4") else ("low", "medium", "xhigh")
+                    overrides = {"minimal": "low", "max": "xhigh", **({} if "high" in efforts else {"high": "xhigh"})}
+                    clamped = re_.clamp_effort(effort, efforts, overrides)
+                    return {}, {"reasoning_effort": clamped if clamped in efforts else "low"}
+
+                if m.startswith("minimax-m3.1"):
+                    efforts = ("low", "medium", "high", "xhigh", "max")
+                    clamped = "low" if effort in ("none", "minimal") else re_.clamp_effort(effort, efforts)
+                    return {}, {"reasoning_effort": clamped if clamped in efforts else "low"}
+
+                return {}, {}
+
+
+        register_provider(
+            PatchedOpenCodeGoProfile(
+                **{f.name: getattr(_bundled, f.name) for f in dataclasses.fields(_bundled)}
+            )
+        )
+        EOF
+      '';
+
       # top-level scalar of a flat yaml file; enough for catalog entries and
       # plugin manifests, including the json-styled ones (hermes-terminal)
       yamlField =
@@ -386,7 +473,11 @@ in
 
           # symlinked into HERMES_HOME/plugins and gated by plugins.enabled
           # above; both halves are required or the hook silently never registers
-          extraPlugins = [ rtkPlugin ] ++ map (plugin: plugin.package) catalogPlugins;
+          extraPlugins = [
+            rtkPlugin
+            opencodeGoReasoningPlugin
+          ]
+          ++ map (plugin: plugin.package) catalogPlugins;
 
           extraPackages = [
             rtk
