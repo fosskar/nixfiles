@@ -10,7 +10,7 @@ from typing import Annotated
 import uvicorn
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.responses import HTMLResponse, PlainTextResponse
-from faster_whisper import WhisperModel
+from faster_whisper import WhisperModel, decode_audio
 
 app = FastAPI()
 lock = threading.Lock()
@@ -47,6 +47,30 @@ def health():
     return {"status": "ok"}
 
 
+def allowed_languages():
+    raw = os.environ.get("STT_LANGUAGES", "")
+    return [lang.strip().lower() for lang in raw.split(",") if lang.strip()]
+
+
+def pick_language(loaded_model, audio, asked: str, vad_filter: bool):
+    code = (asked or "").strip().lower().replace("_", "-").split("-")[0]
+    if code:
+        return code
+    allowed = allowed_languages()
+    if not allowed:
+        return None
+    if len(allowed) == 1:
+        return allowed[0]
+    try:
+        _, _, probs = loaded_model.detect_language(
+            audio, vad_filter=vad_filter
+        )
+    except Exception:
+        _, _, probs = loaded_model.detect_language(audio)
+    sub = {lang: prob for lang, prob in probs if lang in allowed}
+    return max(sub, key=sub.get) if sub else None
+
+
 @app.post("/v1/audio/transcriptions")
 def transcribe(
     file: Annotated[UploadFile, File()],
@@ -59,14 +83,18 @@ def transcribe(
 ):
     global model, last_used
     verbose = response_format == "verbose_json"
+    audio = decode_audio(file.file)
     with lock:
         if model is None:
             model = load_model()
+            last_used = time.monotonic()
+        chosen_lang = pick_language(model, audio, language, vad_filter)
         segments, info = model.transcribe(
-            file.file,
-            language=language or None,
+            audio,
+            language=chosen_lang,
             vad_filter=vad_filter,
             word_timestamps=verbose,
+            condition_on_previous_text=False,
             temperature=0,
         )
         # silo joins the words with spaces, so they have to be whole words
