@@ -1,9 +1,9 @@
 { config, ... }:
 {
-  # read through flake-self by consumers such as silo
-  flake.whisperServer = {
+  # read through flake-self by consumers such as silo and hermes-agent
+  flake.sttServer = {
     port = 8178;
-    url = "http://127.0.0.1:${toString config.flake.whisperServer.port}";
+    url = "http://127.0.0.1:${toString config.flake.sttServer.port}";
     # the server loads one model and ignores the name a request sends
     model = "whisper-large-v3-turbo";
   };
@@ -11,7 +11,7 @@
   # openai-style speech-to-text with whole words and word times, on the
   # nvidia gpu. whisper.cpp returns sub-word tokens as words, which silo
   # joins with spaces
-  flake.modules.nixos.whisperServer =
+  flake.modules.nixos.sttServer =
     {
       flake-self,
       lib,
@@ -19,7 +19,7 @@
       ...
     }:
     let
-      inherit (flake-self.whisperServer) port;
+      inherit (flake-self.sttServer) port;
       # plain nixpkgs with cuda: the nixos-cuda cache has these builds. this
       # host's own cuda package set would compile onnxruntime, opencv and more
       cudaPkgs = import pkgs.path {
@@ -29,14 +29,14 @@
           cudaSupport = true;
         };
       };
-      server = cudaPkgs.writers.writePython3Bin "whisper-server" {
+      server = cudaPkgs.writers.writePython3Bin "stt-server" {
         libraries = [
           cudaPkgs.python3Packages.faster-whisper
           cudaPkgs.python3Packages.fastapi
           cudaPkgs.python3Packages.python-multipart
           cudaPkgs.python3Packages.uvicorn
         ];
-      } (builtins.readFile ./whisper-server.py);
+      } (builtins.readFile ./stt-server.py);
       modelRepo = "https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo/resolve/0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf";
       model = pkgs.linkFarm "faster-whisper-large-v3-turbo" (
         lib.mapAttrs
@@ -57,15 +57,15 @@
       );
     in
     {
-      systemd.services.whisper-server = {
+      systemd.services.stt-server = {
         description = "faster-whisper speech-to-text server";
         wantedBy = [ "multi-user.target" ];
         environment = {
-          WHISPER_HOST = "127.0.0.1";
-          WHISPER_PORT = toString port;
-          WHISPER_MODEL = model;
+          STT_HOST = "127.0.0.1";
+          STT_PORT = toString port;
+          STT_MODEL = model;
           # 0 keeps the model resident in vram alongside llama-cpp and tts-server
-          WHISPER_IDLE_SECONDS = "0";
+          STT_IDLE_SECONDS = "0";
         };
         serviceConfig = {
           ExecStart = lib.getExe server;
@@ -111,14 +111,14 @@
       };
 
       # the hermes sandboxes reach nixbox only on :443
-      services.caddy.virtualHosts."whisper.${flake-self.domains.local}".extraConfig = ''
-        reverse_proxy ${flake-self.whisperServer.url}
+      services.caddy.virtualHosts."stt.${flake-self.domains.local}".extraConfig = ''
+        reverse_proxy ${flake-self.sttServer.url}
       '';
 
       services.gatus.settings.endpoints = [
         {
-          name = "Whisper Server";
-          url = "${flake-self.whisperServer.url}/health";
+          name = "STT Server";
+          url = "${flake-self.sttServer.url}/health";
           conditions = [ "[STATUS] == 200" ];
           enabled = true;
           alerts = [ { type = "matrix"; } ];

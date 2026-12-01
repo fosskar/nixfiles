@@ -124,7 +124,7 @@ in
               kv-unified = true;
               # every expert in ram, the most used ones cached in vram: +25% generation
               # over fit's 12 offloaded expert layers. the rest peaks at 9817/24467 MiB;
-              # 6500 MiB (~16.0 GiB total) leaves ~8.0 GiB for resident whisper (1.36 GiB),
+              # 6500 MiB (~16.0 GiB total) leaves ~8.0 GiB for resident stt-server (1.36 GiB),
               # resident bf16 tts-server (4.64 GiB + generation headroom), and embeddings
               cpu-moe = true;
               fit = "off";

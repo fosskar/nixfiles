@@ -48,7 +48,7 @@ in
       # off, with "low" a batch took 72 s
       aiProvider = "llama-cpp";
       chatModel = "qwen3.6-35b-a3b-mtp";
-      # writes subtitles from audio; the whisperServer feature on this host
+      # writes subtitles from audio; the sttServer feature on this host
       speechProvider = "whisper";
       requestsPlugin = "silo.requests.arr";
       autoscanPlugin = "silo.autoscan.arr";
@@ -207,7 +207,7 @@ in
             ${speechProvider} = {
               type = "whisper";
               name = "faster-whisper";
-              base_url = flake-self.whisperServer.url;
+              base_url = flake-self.sttServer.url;
             };
           };
         };
@@ -595,7 +595,7 @@ in
                   "subtitle_ai.enabled": "true",
                   "subtitle_ai.transcribe_enabled": "true",
                   "ai.speech_provider_id": "${speechProvider}",
-                  "ai.asr_model": "${flake-self.whisperServer.model}",
+                  "ai.asr_model": "${flake-self.sttServer.model}",
                   "ai.text_provider_id": "${aiProvider}",
                   "ai.chat_model": "${chatModel}",
                   "ai.reasoning_effort": "none",

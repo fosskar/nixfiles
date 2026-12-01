@@ -20,7 +20,7 @@
     let
       inherit (flake-self.ttsServer) port;
       stateDir = "/var/lib/tts-server";
-      # plain nixpkgs with cuda: matches whisper-server so nixos-cuda cache hits
+      # plain nixpkgs with cuda: matches stt-server so nixos-cuda cache hits
       cudaPkgs = import pkgs.path {
         inherit (pkgs.stdenv.hostPlatform) system;
         config = {
@@ -89,7 +89,7 @@
             TTS_PORT = toString port;
             TTS_MODEL = "k2-fsa/OmniVoice";
             # bf16 (~4.6 GiB) avoids 4-bit dequant overhead on every diffusion
-            # step and stays resident alongside llama-cpp + whisper
+            # step and stays resident alongside llama-cpp + stt-server
             TTS_QUANTIZATION = "bf16";
             TTS_NUM_STEPS = "20";
             TTS_IDLE_SECONDS = "0";

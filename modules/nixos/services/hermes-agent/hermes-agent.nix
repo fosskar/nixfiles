@@ -310,7 +310,7 @@ in
           auto_tts = true;
           auto_tts_mode = "voice_only";
         };
-        # the gpu whisper server on nixbox, through its caddy route on :443;
+        # the gpu stt server on nixbox, through its caddy route on :443;
         # it needs no key, but a hostname base_url is not treated as local
         stt = {
           # hermes defaults to "en"; "" lets whisper detect the language
@@ -318,9 +318,9 @@ in
           echo_transcripts = false;
           provider = "openai";
           openai = {
-            base_url = "https://whisper.${flake-self.domains.local}/v1";
+            base_url = "https://stt.${flake-self.domains.local}/v1";
             api_key = "not-needed";
-            model = flake-self.whisperServer.model;
+            model = flake-self.sttServer.model;
           };
         };
         # hermes only runs a chromium from PATH on termux; elsewhere it would

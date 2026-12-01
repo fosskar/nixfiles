@@ -19,7 +19,7 @@ last_used = 0.0
 
 def load_model():
     return WhisperModel(
-        os.environ["WHISPER_MODEL"],
+        os.environ["STT_MODEL"],
         device="cuda",
         compute_type="int8_float16",
     )
@@ -93,7 +93,7 @@ def transcribe(
 
 
 if __name__ == "__main__":
-    idle_seconds = int(os.environ.get("WHISPER_IDLE_SECONDS", "0"))
+    idle_seconds = int(os.environ.get("STT_IDLE_SECONDS", "0"))
     if idle_seconds > 0:
         threading.Thread(
             target=release_when_idle,
@@ -105,6 +105,6 @@ if __name__ == "__main__":
         model = load_model()
     uvicorn.run(
         app,
-        host=os.environ["WHISPER_HOST"],
-        port=int(os.environ["WHISPER_PORT"]),
+        host=os.environ["STT_HOST"],
+        port=int(os.environ["STT_PORT"]),
     )

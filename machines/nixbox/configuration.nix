@@ -50,7 +50,7 @@
     self.modules.nixos.microbin
     self.modules.nixos.larapaper
     self.modules.nixos.silo
-    self.modules.nixos.whisperServer
+    self.modules.nixos.sttServer
     self.modules.nixos.ttsServer
     self.modules.nixos.meilisearch
     self.modules.nixos.mcp
