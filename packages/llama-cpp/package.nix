@@ -39,12 +39,6 @@
       lib.filter (flag: !lib.hasPrefix "-DCMAKE_CUDA_ARCHITECTURES" flag) old.cmakeFlags
       ++ lib.optional cudaSupport (lib.cmakeFeature "CMAKE_CUDA_ARCHITECTURES" "120");
 
-    # need torch and transformers; cover the python gguf converter, which is not installed
-    disabledTests = old.disabledTests ++ [
-      "test-conversion-fp8"
-      "test-kv-cache-scales"
-    ];
-
     # semver releases only; upstream also tags every nightly build as
     # b<number>, which pushes semver releases out of the atom feed
     passthru = old.passthru // {

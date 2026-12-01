@@ -2,8 +2,6 @@
   lib,
   buildGo127Module,
   fetchFromGitHub,
-  fetchurl,
-  go_1_27,
   fetchPnpmDeps,
   jellyfin-ffmpeg,
   makeWrapper,
@@ -64,21 +62,8 @@ let
       runHook postInstall
     '';
   });
-
-  # upstream and its shunpike module require go 1.27.4; nixpkgs has it in
-  # staging. drop once go_1_27 reaches 1.27.4
-  # https://redirect.github.com/NixOS/nixpkgs/pull/586269
-  go = go_1_27.overrideAttrs (
-    finalAttrs: _: {
-      version = "1.27.4";
-      src = fetchurl {
-        url = "https://go.dev/dl/go${finalAttrs.version}.src.tar.gz";
-        hash = "sha256-c8+4VxrsDAEXdofbhxY9Rqog6XeWcncokaoXZU2aYJk=";
-      };
-    }
-  );
 in
-(buildGo127Module.override { inherit go; }) {
+buildGo127Module {
   pname = "silo-server";
   inherit version src;
 

@@ -55,18 +55,6 @@
       # };
     in
     {
-      # the home-manager module binds voxtype to default.target, so it starts
-      # before niri imports WAYLAND_DISPLAY into the user manager. wtype then
-      # cannot connect and output falls back to dotool, which types us keycodes
-      # into the de layout (y/z swapped, ' becomes ä)
-      systemd.user.services.voxtype = {
-        Unit = {
-          PartOf = lib.mkForce [ "graphical-session.target" ];
-          After = [ "graphical-session.target" ];
-        };
-        Install.WantedBy = lib.mkForce [ "graphical-session.target" ];
-      };
-
       services.voxtype = {
         enable = true;
         # nixpkgs' cargoUseSystemLibs hook forbids the vendored oniguruma and
