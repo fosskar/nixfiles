@@ -128,6 +128,15 @@
       </label>
 
       <label>
+        Language
+        <select id="lang">
+          <option value="">Auto</option>
+          <option value="de">Deutsch (de)</option>
+          <option value="en">English (en)</option>
+        </select>
+      </label>
+
+      <label>
         Text
         <textarea id="text" placeholder="Type something to speak..."></textarea>
       </label>
@@ -156,6 +165,7 @@
       en: "Hello! This is a quick test of my voice on OmniVoice. How does it sound?",
     };
     const voiceEl = document.getElementById("voice");
+    const langEl = document.getElementById("lang");
     const textEl = document.getElementById("text");
     const speedEl = document.getElementById("speed");
     const speedValEl = document.getElementById("speedVal");
@@ -220,16 +230,18 @@
         statusEl.textContent = `Generating… ${((performance.now() - t0) / 1000).toFixed(1)}s`;
       }, 100);
       try {
+        const body = {
+          model: "omnivoice",
+          voice: voiceEl.value || "warm",
+          input,
+          speed: Number(speedEl.value),
+          response_format: "mp3",
+        };
+        if (langEl.value) body.lang_code = langEl.value;
         const res = await fetch("/v1/audio/speech", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            model: "omnivoice",
-            voice: voiceEl.value || "warm",
-            input,
-            speed: Number(speedEl.value),
-            response_format: "mp3",
-          }),
+          body: JSON.stringify(body),
         });
         if (!res.ok) {
           throw new Error(`${res.status} ${await res.text()}`);

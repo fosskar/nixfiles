@@ -23,7 +23,7 @@ app = FastAPI()
 lock = threading.Lock()
 model = None
 last_used = 0.0
-voice_prompts: dict[str, VoiceClonePrompt] = {}
+voice_prompts: dict[str, tuple[tuple[int, int], VoiceClonePrompt]] = {}
 
 PRESET_INSTRUCTS = {
     "alloy": "male, young adult, low pitch",
@@ -110,16 +110,25 @@ def resolve_voice(loaded_model, voice: str, instructions: Optional[str]):
     voices_dir = Path(os.environ.get("TTS_VOICES_DIR", ""))
     safe = Path(key).name
     if voices_dir.is_dir() and safe == key:
-        if key in voice_prompts:
-            return voice_prompts[key], None
         pt_file = voices_dir / f"{key}.pt"
         if pt_file.is_file():
+            stamp = (pt_file.stat().st_mtime_ns, 0)
+            cached = voice_prompts.get(key)
+            if cached and cached[0] == stamp:
+                return cached[1], None
             prompt = VoiceClonePrompt.load(str(pt_file))
-            voice_prompts[key] = prompt
+            voice_prompts[key] = (stamp, prompt)
             return prompt, None
         wav_file = voices_dir / f"{key}.wav"
         if wav_file.is_file():
             txt_file = voices_dir / f"{key}.txt"
+            stamp = (
+                wav_file.stat().st_mtime_ns,
+                txt_file.stat().st_mtime_ns if txt_file.is_file() else 0,
+            )
+            cached = voice_prompts.get(key)
+            if cached and cached[0] == stamp:
+                return cached[1], None
             ref_text = (
                 txt_file.read_text(encoding="utf-8").strip()
                 if txt_file.is_file()
@@ -129,7 +138,7 @@ def resolve_voice(loaded_model, voice: str, instructions: Optional[str]):
                 ref_audio=str(wav_file),
                 ref_text=ref_text,
             )
-            voice_prompts[key] = prompt
+            voice_prompts[key] = (stamp, prompt)
             return prompt, None
     preset = PRESET_INSTRUCTS.get(key.lower())
     if preset:
