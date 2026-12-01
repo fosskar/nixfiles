@@ -36,10 +36,19 @@
       };
 
       # coolwsd is Type=simple and opens 9980 seconds after startup; wait so
-      # opencloud's collaboration service sees /hosting/discovery immediately
-      systemd.services.coolwsd.serviceConfig.ExecStartPost =
-        "${lib.getExe pkgs.curl} -gsf -o /dev/null --retry 60 --retry-connrefused --retry-delay 1 "
-        + "http://[::1]:${toString collaboraPort}/hosting/discovery";
+      # opencloud's collaboration service sees /hosting/discovery immediately.
+      # re-run systemplate setup and restart coolwsd when collaboraFonts changes.
+      systemd.services.coolwsd-systemplate-setup = {
+        unitConfig.RequiresMountsFor = [ "/usr/share/fonts/collabora" ];
+        restartTriggers = [ collaboraFonts ];
+      };
+      systemd.services.coolwsd = {
+        requires = [ "coolwsd-systemplate-setup.service" ];
+        partOf = [ "coolwsd-systemplate-setup.service" ];
+        serviceConfig.ExecStartPost =
+          "${lib.getExe pkgs.curl} -gsf -o /dev/null --retry 60 --retry-connrefused --retry-delay 1 "
+          + "http://[::1]:${toString collaboraPort}/hosting/discovery";
+      };
 
       fileSystems."/usr/share/fonts/collabora" = {
         device = "${collaboraFonts}/share/fonts";

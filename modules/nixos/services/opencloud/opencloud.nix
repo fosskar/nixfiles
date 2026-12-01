@@ -208,10 +208,43 @@
           port = 9998;
         };
         # tika is Type=simple and the jvm binds seconds later; opencloud's search
-        # service fails 5 times and takes opencloud down if it starts first
-        systemd.services.tika.serviceConfig.ExecStartPost =
-          "${lib.getExe pkgs.curl} -sf -o /dev/null --retry 60 --retry-connrefused --retry-delay 1 "
-          + "http://127.0.0.1:${toString config.services.tika.port}/version";
+        # service fails 5 times and takes opencloud down if it starts first.
+        # cap the watchdog + forked server jvm heaps and lock tika to loopback.
+        systemd.services.tika = {
+          environment.JAVA_TOOL_OPTIONS = "-Xms64m -Xmx512m";
+          serviceConfig = {
+            ExecStartPost =
+              "${lib.getExe pkgs.curl} -sf -o /dev/null --retry 60 --retry-connrefused --retry-delay 1 "
+              + "http://127.0.0.1:${toString config.services.tika.port}/version";
+            MemoryHigh = "768M";
+            MemoryMax = "1G";
+            UMask = "0077";
+            NoNewPrivileges = true;
+            CapabilityBoundingSet = "";
+            ProtectSystem = "strict";
+            ProtectHome = true;
+            PrivateTmp = true;
+            PrivateDevices = true;
+            ProtectKernelTunables = true;
+            ProtectKernelModules = true;
+            ProtectKernelLogs = true;
+            ProtectControlGroups = true;
+            ProtectClock = true;
+            ProtectHostname = true;
+            LockPersonality = true;
+            RestrictRealtime = true;
+            RestrictNamespaces = true;
+            RestrictAddressFamilies = [
+              "AF_INET"
+              "AF_INET6"
+              "AF_UNIX"
+            ];
+            IPAddressAllow = "localhost";
+            IPAddressDeny = "any";
+            SystemCallArchitectures = "native";
+            SystemCallFilter = [ "@system-service" ];
+          };
+        };
 
         services.opencloud = {
           enable = true;
