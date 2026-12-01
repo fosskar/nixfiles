@@ -81,7 +81,8 @@ in
             rev = yamlField entry "sha";
             allRefs = true;
           };
-          root = "${src}/${yamlField entry "subdir"}";
+          subdir = yamlField entry "subdir";
+          root = if subdir == "" then "${src}" else "${src}/${subdir}";
         in
         {
           package = pkgs.runCommand name { } "cp -r ${root} $out";
@@ -89,6 +90,37 @@ in
         };
 
       catalogPlugins = map catalogPlugin cfg.catalogPlugins;
+
+      # web-local needs trafilatura; strip transitive deps already shipped in
+      # hermes' sealed venv so mkVirtualEnv does not see duplicate files
+      alreadyInHermesVenv = [
+        "certifi"
+        "charset-normalizer"
+        "python-dateutil"
+        "six"
+        "urllib3"
+      ];
+      withoutHermesDeps =
+        package:
+        if !(package ? overridePythonAttrs) then
+          package
+        else
+          package.overridePythonAttrs (old: {
+            dependencies = map withoutHermesDeps (
+              lib.filter (dep: !(lib.elem (lib.toLower (dep.pname or "")) alreadyInHermesVenv)) (
+                old.dependencies or [ ]
+              )
+            );
+            propagatedBuildInputs = map withoutHermesDeps (
+              lib.filter (dep: !(lib.elem (lib.toLower (dep.pname or "")) alreadyInHermesVenv)) (
+                old.propagatedBuildInputs or [ ]
+              )
+            );
+            dontCheckRuntimeDeps = true;
+            pythonImportsCheck = [ ];
+            doCheck = false;
+          });
+      trafilatura = withoutHermesDeps cfg.package.python.pkgs.trafilatura;
 
       # cli tools that ship their own skill: the binary for the agent's PATH,
       # the skill dir for its skills
@@ -193,8 +225,13 @@ in
         # hermes only runs a chromium from PATH on termux; elsewhere it would
         # download its own build, which does not run on nixos
         browser.executable_path = lib.getExe pkgs.chromium;
-        # own searxng instead of the paid search apis hermes defaults to
-        web.search_backend = "searxng";
+        # own searxng + local trafilatura extractor instead of paid cloud web apis;
+        # disabling keyless_fallback keeps failed calls off external free tiers
+        web = {
+          search_backend = "searxng";
+          extract_backend = "local";
+          keyless_fallback = false;
+        };
         # standalone plugins are opt-in; bundled platform/backend ones
         # (matrix, searxng) auto-load and are not affected by this list
         plugins.enabled = [
@@ -335,7 +372,8 @@ in
       config = {
         services.hermes-agent = {
           enable = true;
-          catalogPlugins = lib.mkIf (routes != [ ]) [ "advanced-delegation" ];
+          catalogPlugins = [ "web-local" ] ++ lib.optional (routes != [ ]) "advanced-delegation";
+          extraPythonPackages = [ trafilatura ];
           skillDirs = [ "${soulTemplatesSkill}/soul-templates" ] ++ map (tool: tool.skill) toolSkills;
           addToSystemPackages = true;
 
