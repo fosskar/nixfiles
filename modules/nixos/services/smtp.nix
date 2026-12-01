@@ -1,10 +1,16 @@
+{ config, ... }:
 {
+  # shared smtp relay metadata; read via flake-self.smtp in service modules
+  flake.smtp = {
+    host = "smtp.mailbox.org";
+    port = 587;
+    from = "noreply@${config.flake.domains.local}";
+  };
+
   flake.modules.nixos.smtp =
     { flake-self, ... }:
     let
-      smtpHost = "smtp.mailbox.org";
-      smtpPort = 587;
-      smtpFrom = "noreply@${flake-self.domains.local}";
+      inherit (flake-self) smtp;
     in
     {
       config = {
@@ -22,11 +28,11 @@
             echo -n "$USERNAME" > "$out/username"
             echo -n "$PASSWORD" > "$out/password"
             cat > "$out/smtp-env" <<EOF
-            SMTP_HOST=${smtpHost}
-            SMTP_PORT=${toString smtpPort}
+            SMTP_HOST=${smtp.host}
+            SMTP_PORT=${toString smtp.port}
             SMTP_USER=$USERNAME
             SMTP_USERNAME=$USERNAME
-            SMTP_FROM=${smtpFrom}
+            SMTP_FROM=${smtp.from}
             SMTP_PASSWORD=$PASSWORD
             EOF
           '';

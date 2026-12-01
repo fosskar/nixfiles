@@ -12,6 +12,17 @@
         cudaCapabilities = [ "12.0" ];
       };
 
+      # plain nixpkgs with cudaSupport and default capabilities so
+      # cache.nixos-cuda.org hits; the host-level cudaCapabilities override
+      # above would otherwise force local rebuilds of torch, faster-whisper, etc.
+      _module.args.cudaPkgs = import pkgs.path {
+        inherit (pkgs.stdenv.hostPlatform) system;
+        config = {
+          allowUnfree = true;
+          cudaSupport = true;
+        };
+      };
+
       boot.kernelParams = [ "pci=realloc" ];
 
       hardware.graphics.enable = true;

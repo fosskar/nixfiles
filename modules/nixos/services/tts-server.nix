@@ -11,6 +11,7 @@
   # running resident on nixbox's nvidia gpu in bf16 (~4.6 GiB vram)
   flake.modules.nixos.ttsServer =
     {
+      cudaPkgs,
       flake-self,
       lib,
       options,
@@ -20,14 +21,6 @@
     let
       inherit (flake-self.ttsServer) port;
       stateDir = "/var/lib/tts-server";
-      # plain nixpkgs with cuda: matches stt-server so nixos-cuda cache hits
-      cudaPkgs = import pkgs.path {
-        inherit (pkgs.stdenv.hostPlatform) system;
-        config = {
-          allowUnfree = true;
-          cudaSupport = true;
-        };
-      };
       omnivoice = cudaPkgs.python3Packages.buildPythonPackage {
         pname = "omnivoice";
         version = "0.2.1-unstable-2026-11-20";

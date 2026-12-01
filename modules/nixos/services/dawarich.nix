@@ -79,9 +79,9 @@
         redis.createLocally = true;
 
         smtp = {
-          host = "smtp.mailbox.org";
-          port = 587;
-          fromAddress = "noreply@${flake-self.domains.local}";
+          host = flake-self.smtp.host;
+          port = flake-self.smtp.port;
+          fromAddress = flake-self.smtp.from;
         };
 
         extraEnvFiles = [

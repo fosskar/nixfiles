@@ -13,6 +13,7 @@
   # joins with spaces
   flake.modules.nixos.sttServer =
     {
+      cudaPkgs,
       flake-self,
       lib,
       pkgs,
@@ -20,15 +21,6 @@
     }:
     let
       inherit (flake-self.sttServer) port;
-      # plain nixpkgs with cuda: the nixos-cuda cache has these builds. this
-      # host's own cuda package set would compile onnxruntime, opencv and more
-      cudaPkgs = import pkgs.path {
-        inherit (pkgs.stdenv.hostPlatform) system;
-        config = {
-          allowUnfree = true;
-          cudaSupport = true;
-        };
-      };
       server = cudaPkgs.writers.writePython3Bin "stt-server" {
         libraries = [
           cudaPkgs.python3Packages.faster-whisper

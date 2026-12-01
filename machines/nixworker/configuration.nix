@@ -8,6 +8,7 @@
     self.modules.nixos.btrfs
     self.modules.nixos.systemdBoot
     self.modules.nixos.intelGpu
+    self.modules.nixos.immichMl
     self.modules.nixos.llamaCppRpcServer
     self.modules.nixos.siloTranscodeNode
     self.modules.nixos.tunedServerPowersave
