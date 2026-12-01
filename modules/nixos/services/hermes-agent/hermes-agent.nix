@@ -295,10 +295,16 @@ in
       defaults = {
         timezone = "Europe/Berlin";
         terminal.backend = "local";
-        # local, in-process; the piper dependency group below ships piper-tts
+        # local gpu omnivoice server on nixbox through caddy; multilingual en/de
+        # in one voice. piper stays installed in the venv as a fallback
         tts = {
-          provider = "piper";
-          piper.voice = "de_DE-thorsten-high";
+          provider = "openai";
+          openai = {
+            base_url = "https://tts.${flake-self.domains.local}/v1";
+            api_key = "not-needed";
+            model = flake-self.ttsServer.model;
+            voice = "warm";
+          };
         };
         voice = {
           auto_tts = true;
