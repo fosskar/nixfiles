@@ -231,15 +231,6 @@ in
           interval = "5m";
           conditions = [ "[STATUS] == 200" ];
         }
-        {
-          name = "Immich (public)";
-          url = "https://${publicHost}/api/server/ping";
-          group = "public";
-          enabled = true;
-          alerts = [ { type = "matrix"; } ];
-          interval = "5m";
-          conditions = [ "[STATUS] == 200" ];
-        }
       ];
 
       services.caddy.virtualHosts.${localHost}.extraConfig = ''
