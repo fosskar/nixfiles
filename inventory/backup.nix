@@ -118,6 +118,9 @@ _: {
                   "sh:**/var/lib/opencloud/search"
                   "sh:**/var/lib/opencloud/nats"
                   "sh:**/var/lib/opencloud/thumbnails"
+                  # regenerable vaultwarden favicon cache and upload staging
+                  "sh:**/var/lib/vaultwarden/icon_cache"
+                  "sh:**/var/lib/vaultwarden/tmp"
                 ];
                 destinations = {
                   "storagebox" = {
