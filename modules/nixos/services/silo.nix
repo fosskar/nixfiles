@@ -1,3 +1,17 @@
+let
+  transcodePort = 8190;
+  transcodeNodeName = "nixworker";
+  transcodeNodeGenerator =
+    { pkgs, restartUnits }:
+    {
+      share = true;
+      files.node-key.restartUnits = restartUnits;
+      runtimeInputs = [ pkgs.local.silo-server ];
+      script = ''
+        silo node-key generate --id 1 > "$out/node-key"
+      '';
+    };
+in
 {
   flake.modules.nixos.silo =
     {
@@ -91,6 +105,11 @@
           script = ''
             echo "SECRET_KEY=$(pwgen -s 64 1)" > "$out/secret.env"
           '';
+        };
+
+        clan.core.vars.generators.silo-transcode-nixworker = transcodeNodeGenerator {
+          inherit pkgs;
+          restartUnits = [ "silo.service" ];
         };
 
         users.groups = {
@@ -230,6 +249,15 @@
             # port 587 is starttls
             SILO_SMTP_SECURITY = "starttls";
             SILO_CONFIG_FILE = settingsFormat.generate "silo-config.json" config.services.silo.settings;
+            # offload video transcoding to nixworker's arc b50 so nixbox's nvidia
+            # gpu stays dedicated to llm/whisper/tts workloads
+            SILO_TRANSCODE_NODES_FILE = settingsFormat.generate "silo-transcode-nodes.json" {
+              apiVersion = 1;
+              nodes.${transcodeNodeName} = {
+                url = "http://${flake-self.hosts.nixworker.lan}:${toString transcodePort}";
+                key.fromFile = "${credentialsDir}/nixworker-node-key";
+              };
+            };
             SILO_RECOMMENDATIONS_ENABLED = "true";
             SILO_RECOMMENDATIONS_PROVIDER = aiProvider;
             SILO_RECOMMENDATIONS_MODEL = embeddingModel;
@@ -251,6 +279,7 @@
             LoadCredential = [
               "oidc-client-secret:${generators.silo-oidc.files."oauth-client-secret".path}"
               "mdblist-api-key:${generators.silo-mdblist.files.api-key.path}"
+              "nixworker-node-key:${generators.silo-transcode-nixworker.files.node-key.path}"
             ];
             ExecStart = lib.getExe pkgs.local.silo-server;
             # the restart button in the admin ui exits cleanly
@@ -659,5 +688,91 @@
           }
         ];
       };
+    };
+
+  # remote video transcode worker for silo; runs on nixworker's intel arc b50
+  # and streams source bytes over the lan from nixbox (no media mount or db)
+  flake.modules.nixos.siloTranscodeNode =
+    {
+      config,
+      flake-self,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      generators = config.clan.core.vars.generators;
+      coreHost = "media.${flake-self.domains.local}";
+      nodeUrl = "http://${flake-self.hosts.nixworker.lan}:${toString transcodePort}";
+    in
+    {
+      clan.core.vars.generators.silo-transcode-nixworker = transcodeNodeGenerator {
+        inherit pkgs;
+        restartUnits = [ "silo-transcode.service" ];
+      };
+
+      systemd.services.silo-transcode = {
+        description = "silo remote transcode node";
+        after = [ "network-online.target" ];
+        wants = [ "network-online.target" ];
+        wantedBy = [ "multi-user.target" ];
+        environment = {
+          MODE = "transcode";
+          PORT = toString transcodePort;
+          SILO_CORE_URL = "https://${coreHost}";
+          SILO_NODE_KEY_FILE = "/run/credentials/silo-transcode.service/node-key";
+          SILO_NODE_NAME = transcodeNodeName;
+          SILO_NODE_URL = nodeUrl;
+          SILO_NODE_SOURCE_ACCESS = "core";
+          SILO_NODE_HW_ACCEL = "auto";
+          # intel arc b50 (0x8086); keeps transcoding off the amd igpu
+          SILO_NODE_HW_DEVICE = "/dev/dri/by-path/pci-0000:0a:00.0-render";
+          LIBVA_DRIVER_NAME = "iHD";
+          HOME = "/tmp";
+          XDG_CACHE_HOME = "/tmp";
+        };
+        serviceConfig = {
+          DynamicUser = true;
+          SupplementaryGroups = [
+            "render"
+            "video"
+          ];
+          LoadCredential = [
+            "node-key:${generators.silo-transcode-nixworker.files.node-key.path}"
+          ];
+          ExecStart = lib.getExe pkgs.local.silo-server;
+          Restart = "always";
+          RestartSec = 5;
+
+          PrivateTmp = true;
+          NoNewPrivileges = true;
+          CapabilityBoundingSet = "";
+          DeviceAllow = [ "char-drm rw" ];
+          DevicePolicy = "closed";
+          LockPersonality = true;
+          ProtectClock = true;
+          ProtectControlGroups = true;
+          ProtectHome = true;
+          ProtectHostname = true;
+          ProtectKernelLogs = true;
+          ProtectKernelModules = true;
+          ProtectKernelTunables = true;
+          ProtectSystem = "strict";
+          RestrictAddressFamilies = [
+            "AF_INET"
+            "AF_INET6"
+            "AF_UNIX"
+          ];
+          RestrictNamespaces = true;
+          RestrictRealtime = true;
+          RestrictSUIDSGID = true;
+          SystemCallArchitectures = "native";
+        };
+      };
+
+      # only the silo core on nixbox dials the transcode node
+      networking.firewall.extraInputRules = ''
+        ip saddr ${flake-self.hosts.nixbox.lan} tcp dport ${toString transcodePort} accept
+      '';
     };
 }
