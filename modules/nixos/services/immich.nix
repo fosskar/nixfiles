@@ -291,6 +291,8 @@ in
             "video"
           ];
           CacheDirectory = "immich-ml";
+          # keep preprocessing fed under nixbot builds without starving builds or user.slice (1000)
+          CPUWeight = 300;
           Restart = "on-failure";
           RestartSec = 3;
 
