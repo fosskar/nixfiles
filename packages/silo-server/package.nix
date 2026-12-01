@@ -18,13 +18,13 @@
 let
   # upstream has no tags or releases yet
   version = "0-unstable-2026-11-30";
-  rev = "ee293b255519c920b85bc179fe0a8612164f9d2d";
+  rev = "a78b690f137ef2340be5c27164b1b85beda89be0";
 
   src = fetchFromGitHub {
     owner = "Silo-Server";
     repo = "silo-server";
     inherit rev;
-    hash = "sha256-8qwPtpdh7v5ogsHPnEKjyCg0eK+SjhpbNsEgJsaa4j4=";
+    hash = "sha256-eDa/thopcpPeBl9ePshXcqSPzpIXNWhVu3c9HIuRQJE=";
   };
 
   frontend = stdenvNoCC.mkDerivation (finalAttrs: {
@@ -82,7 +82,7 @@ in
   pname = "silo-server";
   inherit version src;
 
-  vendorHash = "sha256-sQuzrbXPPRCdFoyxOrRkH59eodd5VKNjoN4qgioSLSg=";
+  vendorHash = "sha256-29gxWChd/AOx359kkdqXPY1RRF4f26vauZNljA7Q62Y=";
 
   nativeBuildInputs = [
     makeWrapper
