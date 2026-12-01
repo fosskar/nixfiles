@@ -18,4 +18,5 @@ in
   flake.llm.souls.rick-sanchez = ./souls/RICK-SANCHEZ.md;
   flake.llm.souls.angela-merkel = ./souls/ANGELA-MERKEL.md;
   flake.llm.souls.captain-picard = ./souls/CAPTAIN-PICARD.md;
+  flake.llm.souls.aang = ./souls/AANG.md;
 }

@@ -47,7 +47,7 @@
         input = "self";
       };
       roles.server.machines.nixbox.settings = {
-        soul = "ted-lasso";
+        soul = "aang";
         webapp.enable = true;
         providers.opencode_go.enable = true;
         mcp.allow = [
@@ -60,6 +60,7 @@
           language = "de";
           personality = "everyday";
         };
+        agentSettings.tts.openai.voice = "aang";
         agentSettings.model = {
           default = "qwen3.8-flash";
           provider = "opencode-go";
