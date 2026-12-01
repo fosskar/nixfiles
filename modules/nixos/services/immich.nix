@@ -121,6 +121,8 @@ in
           # break-glass admin login when authelia is unavailable
           passwordLogin.enabled = true;
 
+          storageTemplate.enabled = true;
+
           ffmpeg = {
             accel = "nvenc";
             preset = "slow";
