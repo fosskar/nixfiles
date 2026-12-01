@@ -18,7 +18,6 @@
       inputs.clan-core.follows = "clan-core";
       inputs.flake-parts.follows = "flake-parts";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
     };
 
     clan-core = {
@@ -26,7 +25,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
       inputs.sops-nix.follows = "sops-nix";
-      inputs.treefmt-nix.follows = "treefmt-nix";
       inputs.disko.follows = "disko";
       inputs.systems.follows = "systems";
     };
@@ -57,14 +55,12 @@
       url = "github:fosskar/fencr";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.microvm.follows = "microvm";
-      inputs.treefmt-nix.follows = "treefmt-nix";
       inputs.nixbot.follows = "nixbot";
     };
 
     ai-tells-lint = {
       url = "github:fosskar/ai-tells-lint";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
       inputs.nixbot.follows = "nixbot";
     };
 
@@ -99,22 +95,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # format and lint
-    treefmt-nix = {
-      url = "github:numtide/treefmt-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     nixbot = {
       url = "github:Mic92/nixbot";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
     };
 
     radicle-mirror = {
       url = "github:Mic92/radicle-mirror";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
     };
 
     flakelet = {
@@ -166,7 +154,6 @@
     # llm
     llm-agents = {
       url = "github:numtide/llm-agents.nix";
-      inputs.treefmt-nix.follows = "treefmt-nix";
       inputs.flake-parts.follows = "flake-parts";
       inputs.systems.follows = "systems";
     };
@@ -174,14 +161,12 @@
       url = "github:fosskar/pi-pack";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.llm-agents.follows = "llm-agents";
-      inputs.treefmt-nix.follows = "treefmt-nix";
       inputs.nixbot.follows = "nixbot";
       inputs.home-manager.follows = "home-manager";
     };
     sand = {
       url = "github:fosskar/sand";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
       inputs.nixbot.follows = "nixbot";
     };
     cua = {
@@ -198,7 +183,6 @@
     mics-skills = {
       url = "github:Mic92/mics-skills";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
     };
     voxtype = {
       url = "github:peteonrails/voxtype";
@@ -234,7 +218,6 @@
     buzz-flake = {
       url = "github:fosskar/buzz-flake";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
       inputs.nixbot.follows = "nixbot";
     };
 
@@ -242,7 +225,6 @@
       url = "github:fosskar/website";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
-      inputs.treefmt-nix.follows = "treefmt-nix";
       inputs.nixbot.follows = "nixbot";
     };
   };
