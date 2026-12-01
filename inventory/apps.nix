@@ -10,11 +10,11 @@
         soul = "tars";
         webapp.enable = true;
         agentSettings.model = {
-          default = "glm-5.3-flash";
+          default = "hy4-flash";
           provider = "opencode-go";
         };
-        # glm-5.3-flash declares low, high and max; hermes defaults to medium
-        agentSettings.agent.reasoning_effort = "low";
+        # hy4-flash declares none and high
+        agentSettings.agent.reasoning_effort = "high";
         fastModel = {
           provider = "opencode-go";
           model = "minimax-m3.1-flash";
@@ -57,7 +57,7 @@
         agentSettings.display.language = "de";
         agentSettings.tts.piper.voice = "de_DE-thorsten-high";
         agentSettings.model = {
-          default = "glm-5.3-flash";
+          default = "qwen3.8-flash";
           provider = "opencode-go";
         };
         agentSettings.agent.reasoning_effort = "low";
