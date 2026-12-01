@@ -36,7 +36,7 @@
               {
                 "Seerr" = {
                   href = "https://${localHost}";
-                  icon = "jellyseerr.svg";
+                  icon = "sh-jellyseerr";
                   siteMonitor = listenUrl;
                 };
               }

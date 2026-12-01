@@ -49,7 +49,7 @@
               {
                 "Radarr" = {
                   href = "https://${localHost}";
-                  icon = "radarr.svg";
+                  icon = "sh-radarr";
                   siteMonitor = listenUrl;
                 };
               }

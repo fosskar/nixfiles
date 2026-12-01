@@ -40,7 +40,7 @@
               {
                 "MyService" = {
                   href = "https://${localHost}";
-                  icon = "myservice.svg";
+                  icon = "sh-myservice";
                   siteMonitor = listenUrl;
                 };
               }

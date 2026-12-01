@@ -48,19 +48,19 @@
               {
                 "OpenWrt Router" = {
                   href = "https://${flake-self.router.lan}";
-                  icon = "openwrt.svg";
+                  icon = "sh-openwrt";
                 };
               }
               {
                 "OpenWrt AP" = {
                   href = "https://192.168.10.2";
-                  icon = "openwrt.svg";
+                  icon = "sh-openwrt";
                 };
               }
               {
                 "AdGuard Home" = {
                   href = "http://${flake-self.router.lan}:8080";
-                  icon = "adguard-home.svg";
+                  icon = "sh-adguard-home";
                 };
               }
             ];
@@ -109,7 +109,7 @@
               {
                 "NixOS Search" = [
                   {
-                    icon = "nixos.svg";
+                    icon = "sh-nixos";
                     href = "https://search.nixos.org";
                   }
                 ];
@@ -117,7 +117,7 @@
               {
                 "Nixpkgs Repo" = [
                   {
-                    icon = "github.svg";
+                    icon = "sh-github-light";
                     href = "https://github.com/NixOS/nixpkgs";
                   }
                 ];
@@ -129,7 +129,7 @@
               {
                 "Home Manager Search" = [
                   {
-                    icon = "nixos.svg";
+                    icon = "sh-nixos";
                     href = "https://home-manager-options.extranix.com";
                   }
                 ];
@@ -137,7 +137,7 @@
               {
                 "Home Manager Repo" = [
                   {
-                    icon = "github.svg";
+                    icon = "sh-github-light";
                     href = "https://github.com/nix-community/home-manager";
                   }
                 ];
@@ -185,7 +185,7 @@
               {
                 "Clan Repo" = [
                   {
-                    icon = "gitea.svg";
+                    icon = "sh-gitea";
                     href = "https://git.clan.lol/clan/clan-core/";
                   }
                 ];
@@ -193,7 +193,7 @@
               {
                 "Clan Forge" = [
                   {
-                    icon = "gitea.svg";
+                    icon = "sh-gitea";
                     href = "https://git.clan.lol";
                   }
                 ];
@@ -205,7 +205,7 @@
               {
                 "GitHub" = [
                   {
-                    icon = "github.svg";
+                    icon = "sh-github-light";
                     href = "https://github.com";
                   }
                 ];
@@ -221,7 +221,7 @@
               {
                 "geninf" = [
                   {
-                    icon = "gitea.svg";
+                    icon = "sh-gitea";
                     href = "https://git.geninf.io";
                   }
                 ];
@@ -233,7 +233,7 @@
               {
                 "personal.computer" = [
                   {
-                    icon = "discourse.svg";
+                    icon = "sh-discourse";
                     href = "https://personal.computer/";
                   }
                 ];
@@ -241,7 +241,7 @@
               {
                 "Radicle Zulip" = [
                   {
-                    icon = "zulip.svg";
+                    icon = "sh-zulip";
                     href = "https://radicle.zulipchat.com/";
                   }
                 ];
@@ -253,7 +253,7 @@
               {
                 "Hetzner" = [
                   {
-                    icon = "hetzner.svg";
+                    icon = "sh-hetzner";
                     href = "https://accounts.hetzner.com";
                   }
                 ];

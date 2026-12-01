@@ -169,7 +169,7 @@
               {
                 "Paperless" = {
                   href = "https://${localHost}";
-                  icon = "paperless.png";
+                  icon = "sh-paperless-ngx";
                   siteMonitor = listenUrl;
                 };
               }

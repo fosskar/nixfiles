@@ -29,7 +29,7 @@
             {
               "Stirling PDF" = {
                 href = "https://${localHost}";
-                icon = "stirling-pdf.svg";
+                icon = "sh-stirling-pdf";
                 siteMonitor = listenUrl;
               };
             }

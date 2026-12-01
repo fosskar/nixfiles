@@ -218,7 +218,7 @@
               {
                 "Authelia" = {
                   href = "https://${localHost}";
-                  icon = "authelia.svg";
+                  icon = "sh-authelia";
                   siteMonitor = listenUrl;
                 };
               }

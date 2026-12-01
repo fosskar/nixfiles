@@ -66,7 +66,7 @@
               {
                 "Jellyfin" = {
                   href = "https://${localHost}";
-                  icon = "jellyfin.png";
+                  icon = "sh-jellyfin";
                   siteMonitor = listenUrl;
                 };
               }

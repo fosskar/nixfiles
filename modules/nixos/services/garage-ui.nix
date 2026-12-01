@@ -167,7 +167,7 @@
               {
                 "Garage" = {
                   href = "https://${localHost}";
-                  icon = "garage.svg";
+                  icon = "sh-garage";
                   siteMonitor = listenUrl;
                 };
               }

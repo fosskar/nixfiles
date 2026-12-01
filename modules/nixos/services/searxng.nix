@@ -49,7 +49,7 @@
             {
               "SearXNG" = {
                 href = "https://${localHost}";
-                icon = "searxng.svg";
+                icon = "sh-searxng";
                 siteMonitor = listenUrl;
               };
             }

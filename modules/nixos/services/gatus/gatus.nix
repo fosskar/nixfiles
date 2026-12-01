@@ -70,7 +70,7 @@
               {
                 "Gatus" = {
                   href = "https://${localHost}";
-                  icon = "gatus.svg";
+                  icon = "sh-gatus";
                   siteMonitor = listenUrl;
                   widget = {
                     type = "gatus";

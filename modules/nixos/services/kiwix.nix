@@ -30,7 +30,7 @@
             {
               "Kiwix" = {
                 href = "https://${localHost}";
-                icon = "sh-kiwix";
+                icon = "sh-kiwix-light";
                 siteMonitor = listenUrl;
               };
             }

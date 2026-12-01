@@ -46,7 +46,7 @@
               {
                 "Bazarr" = {
                   href = "https://${localHost}";
-                  icon = "bazarr.svg";
+                  icon = "sh-bazarr";
                   siteMonitor = listenUrl;
                 };
               }

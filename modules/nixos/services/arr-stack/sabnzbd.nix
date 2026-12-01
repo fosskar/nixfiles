@@ -161,7 +161,7 @@
               {
                 "SABnzbd" = {
                   href = "https://${localHost}";
-                  icon = "sabnzbd.svg";
+                  icon = "sh-sabnzbd";
                   siteMonitor = listenUrl;
                 };
               }

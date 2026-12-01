@@ -94,7 +94,7 @@
             {
               "Kanidm" = {
                 href = "https://${publicHost}";
-                icon = "kanidm.svg";
+                icon = "sh-kanidm";
               };
             }
           ];

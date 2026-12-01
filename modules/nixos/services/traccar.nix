@@ -90,7 +90,7 @@
             {
               "Traccar" = {
                 href = "https://${localHost}";
-                icon = "traccar.png";
+                icon = "sh-traccar";
                 siteMonitor = listenUrl;
               };
             }

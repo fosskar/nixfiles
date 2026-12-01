@@ -85,7 +85,7 @@
                       {
                         "NetBird" = {
                           href = "https://${settings.domain}";
-                          icon = "netbird.svg";
+                          icon = "sh-netbird";
                           siteMonitor = "https://${settings.domain}";
                         };
                       }

@@ -530,7 +530,7 @@ _: {
                       {
                         "Beszel" = {
                           href = "https://${beszelDomain}";
-                          icon = "beszel.svg";
+                          icon = "sh-beszel";
                           siteMonitor = "http://127.0.0.1:${toString beszelPort}";
                         };
                       }
@@ -544,7 +544,7 @@ _: {
                       ${system.name} = {
                         id = "machine-${system.name}";
                         href = "https://${beszelDomain}";
-                        icon = system.icon or "nixos.svg";
+                        icon = system.icon or "sh-nixos";
                       };
                     }) beszelSystems;
                   }

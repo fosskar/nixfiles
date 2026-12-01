@@ -615,7 +615,7 @@ in
             {
               "Home Assistant" = {
                 href = "https://${localHost}";
-                icon = "home-assistant.svg";
+                icon = "sh-home-assistant";
                 siteMonitor = "https://${localHost}";
               };
             }

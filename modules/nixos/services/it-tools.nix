@@ -17,7 +17,7 @@
             {
               "IT Tools" = {
                 href = "https://${localHost}";
-                icon = "it-tools.svg";
+                icon = "sh-it-tools";
                 siteMonitor = "https://${localHost}";
               };
             }

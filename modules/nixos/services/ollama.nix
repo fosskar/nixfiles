@@ -35,7 +35,7 @@
             {
               "Ollama" = {
                 href = "https://${localHost}";
-                icon = "ollama.png";
+                icon = "sh-ollama";
                 siteMonitor = listenUrl;
               };
             }

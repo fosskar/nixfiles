@@ -280,7 +280,7 @@
               {
                 "Grafana" = {
                   href = "https://${localHost}";
-                  icon = "grafana.svg";
+                  icon = "sh-grafana";
                   siteMonitor = listenUrl;
                 };
               }

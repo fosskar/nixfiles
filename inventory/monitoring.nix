@@ -63,12 +63,12 @@
         server.machines."nixbox".settings.extraSystems = [
           {
             name = "openwrt";
-            icon = "openwrt.svg";
+            icon = "sh-openwrt";
             host = config.flake.router.srv;
           }
           {
             name = "openwrt-ap";
-            icon = "openwrt.svg";
+            icon = "sh-openwrt";
             host = "192.168.10.2";
           }
         ];

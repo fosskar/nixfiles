@@ -131,7 +131,7 @@
               {
                 "Technitium DNS" = {
                   href = "http://${netbirdHost}:${toString webPort}";
-                  icon = "technitium.svg";
+                  icon = "sh-technitium";
                   siteMonitor = "http://${netbirdHost}:${toString webPort}";
                 };
               }

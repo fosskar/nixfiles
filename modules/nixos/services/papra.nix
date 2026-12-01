@@ -120,7 +120,7 @@
             {
               "Papra" = {
                 href = "https://${localHost}";
-                icon = "papra.svg";
+                icon = "sh-papra";
                 siteMonitor = listenUrl;
               };
             }

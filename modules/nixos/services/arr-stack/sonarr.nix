@@ -49,7 +49,7 @@
               {
                 "Sonarr" = {
                   href = "https://${localHost}";
-                  icon = "sonarr.svg";
+                  icon = "sh-sonarr";
                   siteMonitor = listenUrl;
                 };
               }

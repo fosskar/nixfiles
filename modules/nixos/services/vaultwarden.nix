@@ -27,7 +27,7 @@
             {
               "Vaultwarden" = {
                 href = "https://${localHost}";
-                icon = "vaultwarden.svg";
+                icon = "sh-vaultwarden-light";
                 siteMonitor = listenUrl;
               };
             }

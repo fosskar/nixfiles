@@ -71,7 +71,7 @@
             {
               "Zigbee2MQTT" = {
                 href = "http://${flake-self.hosts.${config.networking.hostName}.lan}:${toString frontendPort}";
-                icon = "zigbee2mqtt.svg";
+                icon = "sh-zigbee2mqtt";
               };
             }
           ];

@@ -202,7 +202,7 @@
             {
               "Immich" = {
                 href = "https://${localHost}";
-                icon = "immich.png";
+                icon = "sh-immich";
                 siteMonitor = listenUrl;
               };
             }

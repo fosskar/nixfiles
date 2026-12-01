@@ -92,7 +92,7 @@
             {
               "Miniflux" = {
                 href = "https://${localHost}";
-                icon = "miniflux.svg";
+                icon = "sh-miniflux-light";
                 siteMonitor = listenUrl;
               };
             }

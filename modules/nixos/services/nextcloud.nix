@@ -220,7 +220,7 @@
             {
               "Nextcloud" = {
                 href = "https://${publicHost}";
-                icon = "nextcloud.svg";
+                icon = "sh-nextcloud";
                 siteMonitor = "${listenUrl}/status.php";
               };
             }

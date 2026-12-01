@@ -118,7 +118,7 @@
             {
               "NetBox" = {
                 href = "https://${localHost}";
-                icon = "netbox.svg";
+                icon = "sh-netbox";
                 siteMonitor = listenUrl;
               };
             }

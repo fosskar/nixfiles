@@ -56,7 +56,7 @@
               {
                 "Lidarr" = {
                   href = "https://${localHost}";
-                  icon = "lidarr.svg";
+                  icon = "sh-lidarr";
                   siteMonitor = listenUrl;
                 };
               }
