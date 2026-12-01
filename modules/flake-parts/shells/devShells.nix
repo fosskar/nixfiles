@@ -16,13 +16,7 @@
         ];
       });
 
-      # until it not only a cli flag https://git.clan.lol/clan/clan-core/issues/4624
       defaultShellName = "nixfiles";
-      scripts = [
-        (pkgs.writeShellScriptBin "clan" ''
-          ${clan-cli-patched}/bin/clan "$@"
-        '')
-      ];
     in
     {
       devShells = {
@@ -33,10 +27,10 @@
             export name="${defaultShellName}"
           '';
           packages = [
+            clan-cli-patched
             inputs'.nixbot.packages.nixbot-cli
             pkgs.nix-fast-build
-          ]
-          ++ scripts;
+          ];
         };
 
         terraform = pkgs.mkShellNoCC {
