@@ -46,6 +46,7 @@
         input = "self";
       };
       roles.server.machines.nixbox.settings = {
+        soul = "ted-lasso";
         webapp.enable = true;
         providers.opencode_go.enable = true;
         mcp.allow = [
@@ -54,7 +55,10 @@
         ];
         homeAssistant.enable = true;
         signal.enable = true;
-        agentSettings.display.language = "de";
+        agentSettings.display = {
+          language = "de";
+          personality = "everyday";
+        };
         agentSettings.tts.piper.voice = "de_DE-thorsten-high";
         agentSettings.model = {
           default = "qwen3.8-flash";

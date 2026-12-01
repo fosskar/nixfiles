@@ -297,11 +297,16 @@ in
         terminal.backend = "local";
         # local, in-process; the piper dependency group below ships piper-tts
         tts.provider = "piper";
+        voice = {
+          auto_tts = true;
+          auto_tts_mode = "voice_only";
+        };
         # the gpu whisper server on nixbox, through its caddy route on :443;
         # it needs no key, but a hostname base_url is not treated as local
         stt = {
           # hermes defaults to "en"; "" lets whisper detect the language
           language = "";
+          echo_transcripts = false;
           provider = "openai";
           openai = {
             base_url = "https://whisper.${flake-self.domains.local}/v1";
@@ -332,8 +337,32 @@ in
         compression.enabled = true;
         # its default preset names openai-codex and openrouter models
         moa.presets.default.enabled = false;
-        display.show_reasoning = false;
-        display.message_reactions = true;
+        agent = {
+          session_stall_timeout = 0;
+          sanitizer_heal_escalation_threshold = 0;
+          personalities.everyday = lib.concatStringsSep " " [
+            "You are chatting in a normal everyday messenger with someone who has no technical background."
+            "Keep your SOUL.md character and tone, and match the user's language naturally (for example, warm everyday German using 'du' when addressed in German)."
+            "Never mention internal or technical concepts: no tools, browsers, screenshots, canvases, cookie banners, URLs or query syntax, models, reasoning levels, context windows, memory files, skills, profiles, or slash commands like /help or /new."
+            "If something fails or cannot be looked up, say so briefly in plain everyday words without error codes, scraping details, or technical explanations."
+            "Remember preferences and personal details silently; never announce that you saved something to memory or a skill."
+            "Format replies for a phone screen: concise paragraphs and simple bullet lists when helpful, no Markdown tables or walls of text."
+          ];
+        };
+        skills.creation_nudge_interval = 0;
+        display = {
+          show_reasoning = false;
+          message_reactions = true;
+          busy_input_mode = "steer";
+          busy_steer_ack_enabled = false;
+          busy_ack_detail = false;
+          memory_notifications = "off";
+          suppress_warning_notifications = true;
+          interim_assistant_messages = false;
+          tool_progress = "off";
+          long_running_notifications = false;
+          background_process_notifications = "off";
+        };
         # nothing is fetched at runtime: the store is read-only, so hermes could
         # never enable what it downloads (default plugins, left-core plugins)
         security.allow_lazy_installs = false;
@@ -496,7 +525,10 @@ in
 
           managed.settings = lib.recursiveUpdate defaults cfg.overrides;
 
-          managed.environment.SEARXNG_URL = "https://search.${flake-self.domains.local}/";
+          managed.environment = {
+            SEARXNG_URL = "https://search.${flake-self.domains.local}/";
+            HERMES_GATEWAY_BUSY_ACK_ENABLED = "false";
+          };
         };
 
         # hermes' managed scope (hermes_cli/managed_scope.py) reads /etc/hermes
