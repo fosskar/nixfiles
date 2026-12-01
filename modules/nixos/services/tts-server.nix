@@ -8,7 +8,7 @@
   };
 
   # openai-style multilingual text-to-speech on k2-fsa/OmniVoice (600+ languages)
-  # running resident on nixbox's nvidia gpu in bf16 (~3.3 GiB vram)
+  # running resident on nixbox's nvidia gpu in bf16 (~4.6 GiB vram)
   flake.modules.nixos.ttsServer =
     {
       flake-self,
@@ -88,11 +88,12 @@
             TTS_HOST = "127.0.0.1";
             TTS_PORT = toString port;
             TTS_MODEL = "k2-fsa/OmniVoice";
-            # bf16 (~3.3 GiB) avoids 4-bit dequant overhead on every diffusion
+            # bf16 (~4.6 GiB) avoids 4-bit dequant overhead on every diffusion
             # step and stays resident alongside llama-cpp + whisper
             TTS_QUANTIZATION = "bf16";
             TTS_NUM_STEPS = "20";
             TTS_IDLE_SECONDS = "0";
+            PYTORCH_CUDA_ALLOC_CONF = "expandable_segments:True";
             TTS_VOICES_DIR = "${stateDir}/voices";
             HF_HOME = "${stateDir}/hf";
             HOME = stateDir;

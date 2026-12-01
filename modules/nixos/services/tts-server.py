@@ -216,6 +216,7 @@ if __name__ == "__main__":
             num_step=4,
             instruct=PRESET_INSTRUCTS["warm"],
         )
+        torch.cuda.empty_cache()
     uvicorn.run(
         app,
         host=os.environ["TTS_HOST"],
