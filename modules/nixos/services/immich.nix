@@ -145,6 +145,8 @@ in
           machineLearning = {
             urls = [ mlUrl ];
             clip.modelName = "ViT-SO400M-16-SigLIP2-384__webli";
+            # PP-OCRv5_mobile overflows FP16 (v2) to NaN on Intel Arc OpenVINO
+            ocr.modelName = "PP-OCRv6_medium";
           };
 
           notifications.smtp = {
