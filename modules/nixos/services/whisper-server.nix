@@ -64,8 +64,7 @@
           WHISPER_HOST = "127.0.0.1";
           WHISPER_PORT = toString port;
           WHISPER_MODEL = model;
-          # 0 keeps the model resident in vram; llama-cpp's 10000 MiB moe-cache
-          # leaves ~4.6 GiB free for whisper (1.36 GiB) plus a 4k transcode (1.39 GiB)
+          # 0 keeps the model resident in vram alongside llama-cpp and tts-server
           WHISPER_IDLE_SECONDS = "0";
         };
         serviceConfig = {

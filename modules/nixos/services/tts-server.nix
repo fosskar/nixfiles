@@ -8,7 +8,7 @@
   };
 
   # openai-style multilingual text-to-speech on k2-fsa/OmniVoice (600+ languages)
-  # running on nixbox's nvidia gpu in 4-bit (~2.2 GiB vram) with idle unload
+  # running resident on nixbox's nvidia gpu in 4-bit (~2.2 GiB vram)
   flake.modules.nixos.ttsServer =
     {
       flake-self,
@@ -88,9 +88,10 @@
             TTS_HOST = "127.0.0.1";
             TTS_PORT = toString port;
             TTS_MODEL = "k2-fsa/OmniVoice";
-            # 4bit fits ~2.2 GiB inside the ~3.3 GiB left after llama-cpp + whisper
+            # 4bit (~2.2 GiB) stays resident alongside llama-cpp + whisper;
+            # silo transcoding runs on nixworker
             TTS_QUANTIZATION = "4bit";
-            TTS_IDLE_SECONDS = "300";
+            TTS_IDLE_SECONDS = "0";
             TTS_VOICES_DIR = "${stateDir}/voices";
             HF_HOME = "${stateDir}/hf";
             HOME = stateDir;
