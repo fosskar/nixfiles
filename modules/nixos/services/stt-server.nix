@@ -57,6 +57,9 @@
           STT_PORT = toString port;
           STT_MODEL = model;
           STT_UI_HTML = "${./stt-server.html}";
+          # restrict auto-detection to languages spoken here; explicit request
+          # language still overrides this
+          STT_LANGUAGES = "de,en";
           # 0 keeps the model resident in vram alongside llama-cpp and tts-server
           STT_IDLE_SECONDS = "0";
         };

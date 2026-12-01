@@ -25,6 +25,10 @@
 
       services.searx = {
         enable = true;
+        # keep Firefox UA requests coherent with Firefox's TLS/HTTP2 fingerprint
+        package = pkgs.searxng.overrideAttrs (old: {
+          patches = (old.patches or [ ]) ++ [ ./searxng-firefox-ua-fingerprint.patch ];
+        });
         redisCreateLocally = false;
         environmentFile = config.clan.core.vars.generators.searxng.files."secret-key".path;
         settings = {

@@ -178,36 +178,141 @@ in
 
       catalogPlugins = map catalogPlugin cfg.catalogPlugins;
 
-      # web-local needs trafilatura; strip transitive deps already shipped in
-      # hermes' sealed venv so mkVirtualEnv does not see duplicate files
-      alreadyInHermesVenv = [
-        "certifi"
-        "charset-normalizer"
-        "python-dateutil"
-        "six"
-        "urllib3"
-      ];
-      withoutHermesDeps =
-        package:
-        if !(package ? overridePythonAttrs) then
-          package
-        else
-          package.overridePythonAttrs (old: {
-            dependencies = map withoutHermesDeps (
-              lib.filter (dep: !(lib.elem (lib.toLower (dep.pname or "")) alreadyInHermesVenv)) (
-                old.dependencies or [ ]
-              )
-            );
-            propagatedBuildInputs = map withoutHermesDeps (
-              lib.filter (dep: !(lib.elem (lib.toLower (dep.pname or "")) alreadyInHermesVenv)) (
-                old.propagatedBuildInputs or [ ]
-              )
-            );
-            dontCheckRuntimeDeps = true;
-            pythonImportsCheck = [ ];
-            doCheck = false;
-          });
-      trafilatura = withoutHermesDeps cfg.package.python.pkgs.trafilatura;
+      # local web_extract worker in its own nix python env (curl_cffi + trafilatura + pymupdf)
+      # so extraction runs out-of-process with coherent browser TLS and PDF support,
+      # without injecting extra packages into hermes' sealed venv
+      webExtractPython = pkgs.python3.withPackages (ps: [
+        ps.curl-cffi
+        ps.pymupdf
+        ps.trafilatura
+      ]);
+      webLocalExtractPlugin = pkgs.runCommand "web-local-extract" { } ''
+        mkdir -p "$out"
+        cp ${./web-local-extract.py} "$out/fetch.py"
+        cat > "$out/plugin.yaml" <<'EOF'
+        name: web-local-extract
+        version: 1.0.0
+        description: Local web_extract via curl_cffi, trafilatura, and pymupdf
+        kind: backend
+        provides_web_providers:
+          - local-extract
+        EOF
+        cat > "$out/__init__.py" <<'EOF'
+        from __future__ import annotations
+
+        import asyncio
+        import json
+        import logging
+        import os
+        import shutil
+        import signal
+        import tempfile
+        import threading
+        import time
+        from typing import Any, Dict, List
+
+        from agent.web_search_provider import WebSearchProvider
+
+        logger = logging.getLogger(__name__)
+
+        PYTHON = "${webExtractPython}/bin/python3"
+        SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fetch.py")
+        TIMEOUT = 45
+        _WORKERS = threading.BoundedSemaphore(4)
+
+
+        def _failed(url: str, error: str) -> Dict[str, Any]:
+            return {"url": url, "title": "", "content": "", "error": error}
+
+
+        async def _stop(proc: asyncio.subprocess.Process) -> None:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            await proc.wait()
+
+
+        async def _extract_one(url: str, fmt: str) -> Dict[str, Any]:
+            deadline = time.monotonic() + TIMEOUT
+            while not _WORKERS.acquire(blocking=False):
+                if time.monotonic() >= deadline:
+                    return _failed(url, f"Extraction timed out waiting for a worker ({TIMEOUT}s).")
+                await asyncio.sleep(0.2)
+            tmp = tempfile.mkdtemp(prefix="local-extract-")
+            try:
+                env = {"HOME": tmp, "LANG": "C.UTF-8", "PATH": "/nonexistent", "TMPDIR": tmp}
+                proc = await asyncio.create_subprocess_exec(
+                    PYTHON, SCRIPT, url, fmt,
+                    stdin=asyncio.subprocess.DEVNULL,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
+                    env=env,
+                    start_new_session=True,
+                )
+                try:
+                    out, err = await asyncio.wait_for(
+                        proc.communicate(),
+                        timeout=max(deadline - time.monotonic(), 1),
+                    )
+                except asyncio.TimeoutError:
+                    await _stop(proc)
+                    return _failed(url, f"Extraction timed out after {TIMEOUT}s.")
+                except asyncio.CancelledError:
+                    await _stop(proc)
+                    raise
+            finally:
+                shutil.rmtree(tmp, ignore_errors=True)
+                _WORKERS.release()
+
+            try:
+                result = json.loads(out)
+            except ValueError:
+                tail = err.decode("utf-8", "replace").strip().splitlines()[-1:] or [
+                    f"exit status {proc.returncode}"
+                ]
+                logger.warning("local-extract: worker failed for %s: %s", url, tail[0])
+                return _failed(url, f"Extractor failed: {tail[0]}")
+            if result.get("error"):
+                return _failed(url, result["error"])
+            title = result.get("title", "")
+            content = result.get("content", "")
+            return {
+                "url": result.get("url", url),
+                "title": title,
+                "content": content,
+                "raw_content": content,
+                "metadata": {"sourceURL": result.get("url", url), "title": title},
+            }
+
+
+        class LocalExtractProvider(WebSearchProvider):
+            @property
+            def name(self) -> str:
+                return "local-extract"
+
+            @property
+            def display_name(self) -> str:
+                return "Local extract (curl_cffi + trafilatura + pymupdf)"
+
+            def is_available(self) -> bool:
+                return os.access(PYTHON, os.X_OK)
+
+            def supports_search(self) -> bool:
+                return False
+
+            def supports_extract(self) -> bool:
+                return True
+
+            async def extract(self, urls: List[str], **kwargs: Any) -> List[Dict[str, Any]]:
+                fmt = "text" if kwargs.get("format") == "text" else "markdown"
+                return list(await asyncio.gather(*(_extract_one(u, fmt) for u in urls)))
+
+
+        def register(ctx) -> None:
+            ctx.register_web_search_provider(LocalExtractProvider())
+        EOF
+      '';
 
       # cli tools that ship their own skill: the binary for the agent's PATH,
       # the skill dir for its skills
@@ -326,20 +431,24 @@ in
         # hermes only runs a chromium from PATH on termux; elsewhere it would
         # download its own build, which does not run on nixos
         browser.executable_path = lib.getExe pkgs.chromium;
-        # own searxng + local trafilatura extractor instead of paid cloud web apis;
-        # disabling keyless_fallback keeps failed calls off external free tiers
+        # own searxng + local curl_cffi/trafilatura/pymupdf extractor instead of
+        # paid cloud web apis; disabling keyless fallback/rescue keeps URLs on-host
         web = {
           search_backend = "searxng";
-          extract_backend = "local";
+          extract_backend = "local-extract";
           keyless_fallback = false;
+          keyless_rescue = false;
         };
         # standalone plugins are opt-in; bundled platform/backend ones
         # (matrix, searxng) auto-load and are not affected by this list
         plugins.enabled = [
           "disk-cleanup"
           "rtk-rewrite"
+          "web-local-extract"
         ]
         ++ map (plugin: plugin.pluginName) catalogPlugins;
+        # keep full chat history instead of silently pruning sessions after 90 days
+        sessions.auto_prune = false;
         # built-in MEMORY.md/USER.md only; an instance can add a provider plugin
         memory.provider = "";
         # summarise old turns instead of hitting the context wall
@@ -421,6 +530,9 @@ in
           api_key = "no-key-required";
           default_model = localModel;
           context_length = null;
+          # custom providers are treated as text-only unless vision is declared;
+          # llama-cpp ships mmproj-F16.gguf for this model
+          models.${localModel}.supports_vision = true;
         };
         # null context_length: hermes reads llama.cpp's per-slot meta.n_ctx from
         # /v1/models, so the window follows the llamaCpp module. the explicit null
@@ -503,8 +615,7 @@ in
       config = {
         services.hermes-agent = {
           enable = true;
-          catalogPlugins = [ "web-local" ] ++ lib.optional (routes != [ ]) "advanced-delegation";
-          extraPythonPackages = [ trafilatura ];
+          catalogPlugins = lib.optional (routes != [ ]) "advanced-delegation";
           skillDirs = [ "${soulTemplatesSkill}/soul-templates" ] ++ map (tool: tool.skill) toolSkills;
           addToSystemPackages = true;
 
@@ -520,6 +631,7 @@ in
           extraPlugins = [
             rtkPlugin
             opencodeGoReasoningPlugin
+            webLocalExtractPlugin
           ]
           ++ map (plugin: plugin.package) catalogPlugins;
 
