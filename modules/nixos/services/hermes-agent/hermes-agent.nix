@@ -346,18 +346,24 @@ in
         compression.enabled = true;
         # its default preset names openai-codex and openrouter models
         moa.presets.default.enabled = false;
-        agent = {
-          session_stall_timeout = 0;
-          sanitizer_heal_escalation_threshold = 0;
-          personalities.everyday = lib.concatStringsSep " " [
-            "You are chatting in a normal everyday messenger with someone who has no technical background."
-            "Keep your SOUL.md character and tone, and match the user's language naturally (for example, warm everyday German using 'du' when addressed in German)."
-            "Never mention internal or technical concepts: no tools, browsers, screenshots, canvases, cookie banners, URLs or query syntax, models, reasoning levels, context windows, memory files, skills, profiles, or slash commands like /help or /new."
-            "If something fails or cannot be looked up, say so briefly in plain everyday words without error codes, scraping details, or technical explanations."
-            "Remember preferences and personal details silently; never announce that you saved something to memory or a skill."
-            "Format replies for a phone screen: concise paragraphs and simple bullet lists when helpful, no Markdown tables or walls of text."
-          ];
-        };
+        agent =
+          let
+            voiceNoteRule = "Voice notes are already transcribed for you; never use terminal, python, pip, or ffmpeg to inspect or re-transcribe [User sent audio: ...] attachments. If a voice transcript is empty or seems garbled, simply ask the user to repeat themselves.";
+          in
+          {
+            session_stall_timeout = 0;
+            sanitizer_heal_escalation_threshold = 0;
+            system_prompt = voiceNoteRule;
+            personalities.everyday = lib.concatStringsSep " " [
+              "You are chatting in a normal everyday messenger with someone who has no technical background."
+              "Keep your SOUL.md character and tone, and match the user's language naturally (for example, warm everyday German using 'du' when addressed in German)."
+              "Never mention internal or technical concepts: no tools, browsers, screenshots, canvases, cookie banners, URLs or query syntax, models, reasoning levels, context windows, memory files, skills, profiles, or slash commands like /help or /new."
+              "If something fails or cannot be looked up, say so briefly in plain everyday words without error codes, scraping details, or technical explanations."
+              "Remember preferences and personal details silently; never announce that you saved something to memory or a skill."
+              "Format replies for a phone screen: concise paragraphs and simple bullet lists when helpful, no Markdown tables or walls of text."
+              voiceNoteRule
+            ];
+          };
         skills.creation_nudge_interval = 0;
         display = {
           show_reasoning = false;
