@@ -58,8 +58,9 @@ class SpeechRequest(BaseModel):
 
 
 def load_model():
+    torch.backends.cuda.matmul.allow_tf32 = True
     repo = os.environ.get("TTS_MODEL", "k2-fsa/OmniVoice")
-    quant = os.environ.get("TTS_QUANTIZATION", "4bit").lower()
+    quant = os.environ.get("TTS_QUANTIZATION", "bf16").lower()
     kwargs = {"device_map": {"": "cuda:0"}}
     if quant == "4bit":
         kwargs["quantization_config"] = BitsAndBytesConfig(
@@ -71,7 +72,12 @@ def load_model():
         kwargs["quantization_config"] = BitsAndBytesConfig(load_in_8bit=True)
     else:
         kwargs["dtype"] = torch.bfloat16
-    return OmniVoice.from_pretrained(repo, **kwargs)
+    loaded = OmniVoice.from_pretrained(repo, **kwargs)
+    # bidirectional diffusion recomputes the full sequence every step, so the
+    # kv cache huggingface allocates per forward is pure overhead
+    if hasattr(loaded, "llm") and hasattr(loaded.llm, "config"):
+        loaded.llm.config.use_cache = False
+    return loaded
 
 
 def release_when_idle(idle_seconds):
@@ -167,7 +173,7 @@ def speech(req: SpeechRequest):
         raise HTTPException(
             status_code=400, detail=f"unsupported format: {fmt}"
         )
-    steps = int(os.environ.get("TTS_NUM_STEPS", "32"))
+    steps = int(os.environ.get("TTS_NUM_STEPS", "20"))
     speed = max(0.5, min(2.0, float(req.speed or 1.0)))
     with lock:
         if model is None:
@@ -204,6 +210,12 @@ if __name__ == "__main__":
         ).start()
     else:
         model = load_model()
+        # warm up cuda/cudnn kernels so the first real request is fast
+        model.generate(
+            text="Ready.",
+            num_step=4,
+            instruct=PRESET_INSTRUCTS["warm"],
+        )
     uvicorn.run(
         app,
         host=os.environ["TTS_HOST"],
