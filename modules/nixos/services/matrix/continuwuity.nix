@@ -174,7 +174,9 @@
       };
 
       # oidc discovery hits authelia through gateway/netbird-proxy over wt0, and
-      # authelia-main is Type=simple; order after both and wait until the issuer answers
+      # authelia-main is Type=simple; order after both and wait until the issuer answers.
+      # direct curl (no shell subshell) because nixpkgs sets SystemCallFilter=~@ipc,
+      # which blocks pipe/pipe2
       systemd.services.continuwuity = {
         after = [
           "authelia-main.service"
@@ -184,15 +186,8 @@
           "authelia-main.service"
           "netbird.service"
         ];
-        preStart = ''
-          for _ in $(${pkgs.coreutils}/bin/seq 1 30); do
-            if ${pkgs.curl}/bin/curl -fsS --max-time 2 "${oidcDiscoveryUrl}/.well-known/openid-configuration" >/dev/null 2>&1; then
-              exit 0
-            fi
-            ${pkgs.coreutils}/bin/sleep 2
-          done
-        '';
         serviceConfig = {
+          ExecStartPre = "-${pkgs.curl}/bin/curl -fsS --max-time 2 --retry 30 --retry-delay 2 --retry-all-errors --output /dev/null ${oidcDiscoveryUrl}/.well-known/openid-configuration";
           EnvironmentFile = config.clan.core.vars.generators.continuwuity-metrics.files."env".path;
           LoadCredential = [
             "oauth-client-secret:${
