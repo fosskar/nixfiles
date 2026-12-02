@@ -18,10 +18,7 @@
       listenUrl = "http://${listenAddress}:${toString listenPort}";
       oidcIssuerUrl = "https://auth.${flake-self.domains.public}";
 
-      oidcOrigins = [
-        "https://auth.${flake-self.domains.local}"
-        "https://auth.${flake-self.domains.public}"
-      ];
+      oidcOrigins = [ oidcIssuerUrl ];
 
       settingsFormat = pkgs.formats.yaml { };
 
@@ -34,7 +31,7 @@
         # their session; scoped to opencloud via the custom lifespan profile below.
         lifespan = "opencloud";
         authorization_policy = "users";
-        claims_policy = "opencloud_groups";
+        claims_policy = "groups_in_id_token";
         require_pkce = true;
         pkce_challenge_method = "S256";
         scopes = [
@@ -117,23 +114,8 @@
           '';
         };
 
-        services.authelia.instances.main.settings.identity_providers.oidc = {
-          lifespans.custom.opencloud.refresh_token = "1y";
-          claims_policies.opencloud_groups = {
-            id_token = [ "groups" ];
-            access_token = [ "groups" ];
-            custom_claims.groups.attribute = "groups";
-          };
-          cors = {
-            allowed_origins_from_client_redirect_uris = true;
-            endpoints = [
-              "authorization"
-              "token"
-              "userinfo"
-              "revocation"
-            ];
-          };
-        };
+        services.authelia.instances.main.settings.identity_providers.oidc.lifespans.custom.opencloud.refresh_token =
+          "1y";
 
         services.authelia.instances.main.settings.identity_providers.oidc.clients = [
           (

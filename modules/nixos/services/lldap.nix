@@ -21,18 +21,17 @@
         files = {
           "jwt-secret" = {
             secret = true;
-            owner = "lldap";
-            group = "lldap";
+            restartUnits = [ "lldap.service" ];
           };
           "password" = {
             secret = true;
-            owner = "lldap";
-            group = "lldap";
+            restartUnits = [ "lldap.service" ];
           };
+          # kept as envfile so existing LLDAP_KEY_SEED is never rotated (rotating
+          # it would invalidate every stored user password hash)
           "envfile" = {
             secret = true;
-            owner = "lldap";
-            group = "lldap";
+            restartUnits = [ "lldap.service" ];
           };
         };
 
@@ -46,19 +45,13 @@
         '';
       };
 
-      users.users.lldap = {
-        isSystemUser = true;
-        group = "lldap";
-        home = "/var/lib/lldap";
-      };
-      users.groups.lldap = { };
-
       services.lldap = {
         enable = true;
 
         settings = {
           ldap_base_dn = "dc=nixbox,dc=local";
           ldap_host = "127.0.0.1";
+          ldap_user_email = "admin@${flake-self.domains.public}";
 
           http_host = listenAddress;
           http_port = listenPort;
@@ -67,15 +60,22 @@
           force_ldap_user_pass_reset = "always";
         };
 
-        # via environment, not settings: keeps the upstream start script's
-        # $LLDAP_JWT_SECRET_FILE probe defined under strict-mode set -u
+        # via environment, not settings: upstream's start script checks only
+        # settings.jwt_secret and $LLDAP_JWT_SECRET_FILE, so moving this to
+        # settings.jwt_secret_file would make it generate and export a fresh
+        # ./jwt_secret_file that overrides settings
         environment = {
-          LLDAP_JWT_SECRET_FILE = config.clan.core.vars.generators.lldap.files."jwt-secret".path;
-          LLDAP_LDAP_USER_PASS_FILE = config.clan.core.vars.generators.lldap.files."password".path;
+          LLDAP_JWT_SECRET_FILE = "/run/credentials/lldap.service/jwt-secret";
+          LLDAP_LDAP_USER_PASS_FILE = "/run/credentials/lldap.service/password";
         };
 
         environmentFile = config.clan.core.vars.generators.lldap.files."envfile".path;
       };
+
+      systemd.services.lldap.serviceConfig.LoadCredential = [
+        "jwt-secret:${config.clan.core.vars.generators.lldap.files."jwt-secret".path}"
+        "password:${config.clan.core.vars.generators.lldap.files."password".path}"
+      ];
 
       services.homepage-dashboard.services = [
         {
@@ -94,7 +94,7 @@
       services.gatus.settings.endpoints = [
         {
           name = "LLDAP";
-          # backend check on purpose: the edge is forward-auth, authelia answers 302 without reaching the service
+          # backend check on purpose: the edge is forward-auth, tinyauth answers 302 without reaching the service
           url = listenUrl;
           enabled = true;
           alerts = [ { type = "matrix"; } ];
@@ -104,10 +104,11 @@
       ];
 
       # lldap does not throttle failed logins and checks the same passwords
-      # authelia uses as first factor, so authelia regulation must sit in front
+      # authelia uses as first factor, so forward-auth must sit in front
       services.caddy.virtualHosts.${localHost}.extraConfig = ''
-        ${lib.optionalString (config.services.authelia.instances.main.enable or false) "import authelia"}
+        ${lib.optionalString config.services.tinyauth.enable "import tinyauth"}
         header {
+          Strict-Transport-Security "max-age=31536000; includeSubDomains"
           X-Content-Type-Options "nosniff"
           X-Frame-Options "SAMEORIGIN"
           X-Robots-Tag "noindex, nofollow, nosnippet, noarchive"
@@ -116,6 +117,11 @@
         }
         reverse_proxy ${listenUrl}
       '';
+
+      services.tinyauth.settings = lib.mkIf config.services.tinyauth.enable {
+        APPS_LDAP_CONFIG_DOMAIN = localHost;
+        APPS_LDAP_OAUTH_GROUPS = "user,admin";
+      };
 
       clan.core.state.lldap = {
         folders = [ "/var/backup/lldap" ];

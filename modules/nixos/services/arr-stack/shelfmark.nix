@@ -25,6 +25,7 @@
           files."oauth-client-secret-hash" = {
             owner = "authelia-main";
             group = "authelia-main";
+            restartUnits = [ "authelia-main.service" ];
           };
           # read by root through LoadCredential
           files."oauth-client-secret".restartUnits = [ "shelfmark.service" ];
@@ -54,15 +55,11 @@
 
         # shelfmark reads groups from the id_token and fetches userinfo only
         # when the token lacks a username or email
-        services.authelia.instances.main.settings.identity_providers.oidc.claims_policies.shelfmark_groups.id_token =
-          [ "groups" ];
-
         services.authelia.instances.main.settings.identity_providers.oidc.clients = [
           {
             client_id = serviceName;
             client_name = "Shelfmark";
             client_secret = "{{ secret \"${generator.files."oauth-client-secret-hash".path}\" }}";
-            public = false;
             consent_mode = "implicit";
             authorization_policy = "users";
             require_pkce = true;
@@ -74,11 +71,7 @@
               "email"
               "groups"
             ];
-            response_types = [ "code" ];
-            grant_types = [ "authorization_code" ];
-            token_endpoint_auth_method = "client_secret_basic";
-            id_token_signed_response_alg = "RS256";
-            claims_policy = "shelfmark_groups";
+            claims_policy = "groups_in_id_token";
           }
         ];
 

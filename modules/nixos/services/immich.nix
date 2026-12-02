@@ -27,6 +27,7 @@ in
           "oauth-client-secret-hash" = {
             owner = "authelia-main";
             group = "authelia-main";
+            restartUnits = [ "authelia-main.service" ];
           };
           "oauth-client-secret" = {
             owner = "immich";
@@ -58,9 +59,10 @@ in
             client_secret = "{{ secret \"${
               config.clan.core.vars.generators.immich.files."oauth-client-secret-hash".path
             }\" }}";
-            public = false;
             consent_mode = "implicit";
             authorization_policy = "users";
+            require_pkce = true;
+            pkce_challenge_method = "S256";
             token_endpoint_auth_method = "client_secret_post";
             redirect_uris = [
               "https://${localHost}/auth/login"
@@ -75,8 +77,6 @@ in
               "email"
               "groups"
             ];
-            response_types = [ "code" ];
-            grant_types = [ "authorization_code" ];
             claims_policy = "immich_policy";
           }
         ];

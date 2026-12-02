@@ -28,6 +28,7 @@
           "oauth-client-secret-hash" = {
             owner = "authelia-main";
             group = "authelia-main";
+            restartUnits = [ "authelia-main.service" ];
           };
           "oauth-client-secret" = {
             owner = "netbox";
@@ -55,7 +56,6 @@
           client_secret = "{{ secret \"${
             config.clan.core.vars.generators.netbox.files."oauth-client-secret-hash".path
           }\" }}";
-          public = false;
           consent_mode = "implicit";
           authorization_policy = "users";
           redirect_uris = [ "https://${localHost}/oauth/complete/oidc/" ];
@@ -64,9 +64,6 @@
             "profile"
             "email"
           ];
-          response_types = [ "code" ];
-          grant_types = [ "authorization_code" ];
-          token_endpoint_auth_method = "client_secret_basic";
         }
       ];
 

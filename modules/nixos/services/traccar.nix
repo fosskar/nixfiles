@@ -19,6 +19,7 @@
         files."oauth-client-secret-hash" = {
           owner = "authelia-main";
           group = "authelia-main";
+          restartUnits = [ "authelia-main.service" ];
         };
         files."oidc-env" = { };
         runtimeInputs = [
@@ -35,9 +36,6 @@
         '';
       };
 
-      services.authelia.instances.main.settings.identity_providers.oidc.claims_policies.traccar_groups.id_token =
-        [ "groups" ];
-
       services.authelia.instances.main.settings.identity_providers.oidc.clients = [
         {
           client_id = "traccar";
@@ -45,10 +43,9 @@
           client_secret = "{{ secret \"${
             config.clan.core.vars.generators.traccar.files."oauth-client-secret-hash".path
           }\" }}";
-          public = false;
           consent_mode = "implicit";
           authorization_policy = "users";
-          claims_policy = "traccar_groups";
+          claims_policy = "groups_in_id_token";
           redirect_uris = [ "https://${localHost}/api/session/openid/callback" ];
           scopes = [
             "openid"
@@ -56,9 +53,6 @@
             "email"
             "groups"
           ];
-          response_types = [ "code" ];
-          grant_types = [ "authorization_code" ];
-          token_endpoint_auth_method = "client_secret_basic";
         }
       ];
 

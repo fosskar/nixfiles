@@ -295,17 +295,22 @@ in
 
       # the openai api stays open to lan clients (hermes calls /v1 from its vm);
       # the web ui and the model management routes (/models downloads, load,
-      # unload) need an authelia login
+      # unload) need an admin login
       services.caddy.virtualHosts.${localHost}.extraConfig = ''
         @api path /v1/* /health
         handle @api {
           reverse_proxy ${listenUrl}
         }
         handle {
-          ${lib.optionalString (config.services.authelia.instances.main.enable or false) "import authelia"}
+          ${lib.optionalString config.services.tinyauth.enable "import tinyauth"}
           reverse_proxy ${listenUrl}
         }
       '';
+
+      services.tinyauth.settings = lib.mkIf config.services.tinyauth.enable {
+        APPS_LLAMACPP_CONFIG_DOMAIN = localHost;
+        APPS_LLAMACPP_OAUTH_GROUPS = "admin";
+      };
     };
 
   # exposes the arc gpu to the nixbox llama-cpp router over ggml rpc

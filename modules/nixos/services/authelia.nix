@@ -9,7 +9,6 @@
     }:
     let
       serviceName = "auth";
-      localHost = "${serviceName}.${flake-self.domains.local}";
       publicHost = "${serviceName}.${flake-self.domains.public}";
       listenAddress = "0.0.0.0";
       listenPort = 9091;
@@ -19,6 +18,7 @@
         secret = true;
         owner = "authelia-main";
         group = "authelia-main";
+        restartUnits = [ "authelia-main.service" ];
       };
       smtpEnabled = config.clan.core.vars.generators ? smtp;
     in
@@ -30,7 +30,6 @@
             "session-secret" = secretsPermission;
             "hmac-secret" = secretsPermission;
             "jwks-private-key" = secretsPermission;
-            "jwks-certificate" = secretsPermission;
             "lldap-password" = secretsPermission;
             "storage-encryption-key" = secretsPermission;
           };
@@ -38,7 +37,6 @@
           runtimeInputs = [
             pkgs.authelia
             pkgs.pwgen
-            pkgs.openssl
           ];
           script = ''
             pwgen -s 64 1 | tr -d '\n' > "$out/jwt-secret"
@@ -48,13 +46,18 @@
             pwgen -s 32 1 | tr -d '\n' > "$out/lldap-password"
 
             authelia crypto certificate rsa generate \
-              --common-name "${localHost}" \
+              --common-name "${publicHost}" \
               --bits 4096 \
               --file.private-key jwks-private-key \
               --file.certificate jwks-certificate \
-              --directory "$out"
+              --directory "$TMPDIR"
+            mv "$TMPDIR/jwks-private-key" "$out/jwks-private-key"
           '';
         };
+
+        clan.core.vars.generators.smtp.files."smtp-env".restartUnits = lib.mkIf smtpEnabled [
+          "authelia-main.service"
+        ];
 
         services.authelia.instances.main = {
           enable = true;
@@ -70,17 +73,15 @@
           environmentVariables = {
             AUTHELIA_AUTHENTICATION_BACKEND_LDAP_PASSWORD_FILE =
               config.clan.core.vars.generators.authelia.files."lldap-password".path;
-            X_AUTHELIA_CONFIG_FILTERS = "template";
           };
 
           settings = {
             theme = "dark";
             default_2fa_method = "totp";
-            # the nixpkgs default is debug, which logs every forward-auth check
+            # the nixpkgs default is debug, which logs every check
             log.level = "info";
 
             webauthn = {
-              disable = false;
               enable_passkey_login = true;
               experimental_enable_passkey_uv_two_factors = true;
               experimental_enable_passkey_upgrade = true;
@@ -89,12 +90,14 @@
             };
 
             totp = {
-              disable = false;
               issuer = flake-self.domains.public;
-              algorithm = "sha512";
-              digits = 6;
-              period = 30;
-              skew = 1;
+              # default sha1 for new enrollments (broad authenticator compatibility);
+              # keep SHA512 allowed so previously enrolled TOTP secrets keep validating
+              algorithm = "sha1";
+              allowed_algorithms = [
+                "SHA1"
+                "SHA512"
+              ];
             };
 
             server.address = "tcp://${listenAddress}:${toString listenPort}";
@@ -107,26 +110,23 @@
             };
 
             session = {
-              name = "authelia_session";
               same_site = "lax";
-              expiration = "1w";
-              inactivity = "1w";
-              remember_me = "1M";
+              expiration = "1M";
+              # kept equal to expiration: omitting inactivity falls back to authelia's 5m default
+              inactivity = "1M";
+              remember_me = "3M";
               redis = {
                 host = config.services.redis.servers.authelia.unixSocket;
                 port = 0;
               };
               cookies = [
                 {
-                  domain = flake-self.domains.local;
-                  authelia_url = "https://${localHost}";
-                }
-                {
-                  # nothing on the public domain uses forward-auth, only oidc on
-                  # this host; a domain-wide cookie reached every public upstream
+                  # scoped to the portal host: forward-auth on *.nx3.eu goes through
+                  # tinyauth as an oidc client, so authelia never needs a second domain
+                  # or second passkey rp id
                   domain = publicHost;
-                  # a new name: browsers still hold the old domain-wide
-                  # authelia_session and send it first, which loops the login
+                  # non-default name: avoids colliding with any legacy domain-wide
+                  # authelia_session cookie still sitting in a browser
                   name = "authelia_session_portal";
                   authelia_url = "https://${publicHost}";
                 }
@@ -134,52 +134,68 @@
             };
 
             regulation = {
-              max_retries = 3;
-              find_time = "1h";
-              ban_time = "1h";
+              modes = [
+                "user"
+                "ip"
+              ];
+              max_retries = 5;
+              find_time = "10m";
+              ban_time = "15m";
             };
 
+            # forward-auth is handled by tinyauth; authelia requires at least one
+            # rule when default_policy is deny
             access_control = {
-              default_policy = "two_factor";
-              rules = lib.mkAfter [
+              default_policy = "deny";
+              rules = [
                 {
-                  domain = [ "*.${flake-self.domains.local}" ];
-                  subject = [ "group:user" ];
-                  policy = "one_factor";
+                  domain = [ publicHost ];
+                  subject = [ "group:admin" ];
+                  policy = "two_factor";
                 }
               ];
             };
 
-            identity_providers.oidc.authorization_policies = {
-              users = {
-                default_policy = "deny";
-                rules = [
-                  {
-                    policy = "two_factor";
-                    subject = [
-                      "group:user"
-                      "group:admin"
-                    ];
-                  }
+            identity_providers.oidc = {
+              cors = {
+                allowed_origins_from_client_redirect_uris = true;
+                endpoints = [
+                  "authorization"
+                  "token"
+                  "userinfo"
+                  "revocation"
                 ];
               };
 
-              admins = {
-                default_policy = "deny";
-                rules = [
-                  {
-                    policy = "two_factor";
-                    subject = [ "group:admin" ];
-                  }
-                ];
+              claims_policies.groups_in_id_token.id_token = [ "groups" ];
+
+              authorization_policies = {
+                users = {
+                  default_policy = "deny";
+                  rules = [
+                    {
+                      policy = "two_factor";
+                      subject = [
+                        "group:user"
+                        "group:admin"
+                      ];
+                    }
+                  ];
+                };
+
+                admins = {
+                  default_policy = "deny";
+                  rules = [
+                    {
+                      policy = "two_factor";
+                      subject = [ "group:admin" ];
+                    }
+                  ];
+                };
               };
             };
 
-            identity_validation.elevated_session = {
-              require_second_factor = true;
-              code_lifespan = "5m";
-              elevation_lifespan = "10m";
-            };
+            identity_validation.elevated_session.require_second_factor = true;
 
             storage.local.path = "/var/lib/authelia-main/db.sqlite3";
 
@@ -193,7 +209,6 @@
                   sender = ''Authelia <{{ env "SMTP_FROM" }}>'';
                   identifier = config.networking.hostName;
                   subject = "[Authelia] {title}";
-                  startup_check_address = ''{{ env "SMTP_FROM" }}'';
                 };
               })
               (lib.mkIf (!smtpEnabled) {
@@ -203,9 +218,19 @@
           };
         };
 
-        systemd.services.authelia-main.serviceConfig.EnvironmentFile =
-          lib.mkIf smtpEnabled
-            config.clan.core.vars.generators.smtp.files."smtp-env".path;
+        systemd.services.authelia-main = {
+          after = [
+            "redis-authelia.service"
+          ]
+          ++ lib.optional config.services.lldap.enable "lldap.service";
+          wants = [
+            "redis-authelia.service"
+          ]
+          ++ lib.optional config.services.lldap.enable "lldap.service";
+          serviceConfig.EnvironmentFile =
+            lib.mkIf smtpEnabled
+              config.clan.core.vars.generators.smtp.files."smtp-env".path;
+        };
 
         services.redis.servers.authelia = {
           enable = true;
@@ -217,7 +242,7 @@
             "security" = [
               {
                 "Authelia" = {
-                  href = "https://${localHost}";
+                  href = "https://${publicHost}";
                   icon = "sh-authelia";
                   siteMonitor = listenUrl;
                 };
@@ -229,25 +254,13 @@
         services.gatus.settings.endpoints = [
           {
             name = "Authelia";
-            url = "https://${localHost}";
+            url = "https://${publicHost}";
             enabled = true;
             alerts = [ { type = "matrix"; } ];
             interval = "5m";
             conditions = [ "[STATUS] == 200" ];
           }
         ];
-
-        services.caddy.virtualHosts.${localHost}.extraConfig = ''
-          header {
-            Strict-Transport-Security "max-age=31536000; includeSubDomains"
-            X-Content-Type-Options "nosniff"
-            X-Frame-Options "SAMEORIGIN"
-            X-Robots-Tag "noindex, nofollow, nosnippet, noarchive"
-            X-Download-Options "noopen"
-            X-Permitted-Cross-Domain-Policies "none"
-          }
-          reverse_proxy ${listenUrl}
-        '';
 
         clan.core.state.authelia = {
           folders = [ "/var/backup/authelia" ];

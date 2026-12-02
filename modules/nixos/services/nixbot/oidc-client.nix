@@ -22,6 +22,7 @@
           files."oauth-client-secret-hash" = {
             owner = "authelia-main";
             group = "authelia-main";
+            restartUnits = [ "authelia-main.service" ];
           };
           runtimeInputs = [
             pkgs.pwgen
@@ -41,9 +42,9 @@
             client_secret = "{{ secret \"${
               config.clan.core.vars.generators.nixbot-oidc.files."oauth-client-secret-hash".path
             }\" }}";
-            public = false;
             consent_mode = "implicit";
             authorization_policy = "users";
+            # nixbot sends no PKCE (auth.py has no code_challenge)
             redirect_uris = [ "https://${publicHost}/auth/oidc/callback" ];
             scopes = [
               "openid"
@@ -51,11 +52,6 @@
               "profile"
               "groups"
             ];
-            response_types = [ "code" ];
-            grant_types = [ "authorization_code" ];
-            # nixbot sends no PKCE (auth.py has no code_challenge) and
-            # authenticates via client_secret_basic
-            token_endpoint_auth_method = "client_secret_basic";
           }
         ];
       };

@@ -669,8 +669,6 @@ in
               "profile"
               "groups"
             ];
-            response_types = [ "code" ];
-            grant_types = [ "authorization_code" ];
           }
         ];
       };

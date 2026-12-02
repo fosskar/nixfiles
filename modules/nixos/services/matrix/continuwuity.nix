@@ -22,6 +22,7 @@
         files."oauth-client-secret-hash" = {
           owner = "authelia-main";
           group = "authelia-main";
+          restartUnits = [ "authelia-main.service" ];
         };
         runtimeInputs = [
           pkgs.pwgen
@@ -58,7 +59,6 @@
             client_secret = "{{ secret \"${
               config.clan.core.vars.generators.continuwuity-oidc.files."oauth-client-secret-hash".path
             }\" }}";
-            public = false;
             consent_mode = "implicit";
             authorization_policy = "users";
             claims_policy = "continuwuity";
@@ -71,10 +71,6 @@
               "openid"
               "profile"
             ];
-            response_types = [ "code" ];
-            grant_types = [ "authorization_code" ];
-            # openidconnect-rs default
-            token_endpoint_auth_method = "client_secret_basic";
           }
         ];
       };

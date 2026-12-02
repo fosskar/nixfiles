@@ -340,6 +340,7 @@ in
             "oauth-client-secret-hash" = {
               owner = "authelia-main";
               group = "authelia-main";
+              restartUnits = [ "authelia-main.service" ];
             };
             "oauth-client-secret".restartUnits = [ "silo.service" ];
           };
@@ -360,9 +361,10 @@ in
             client_id = "silo";
             client_name = "Silo";
             client_secret = "{{ secret \"${generators.silo-oidc.files."oauth-client-secret-hash".path}\" }}";
-            public = false;
             consent_mode = "implicit";
             authorization_policy = "users";
+            require_pkce = true;
+            pkce_challenge_method = "S256";
             redirect_uris = [ "https://${localHost}/api/v2/auth/oauth/callback" ];
             scopes = [
               "openid"
@@ -370,9 +372,6 @@ in
               "email"
               "groups"
             ];
-            response_types = [ "code" ];
-            grant_types = [ "authorization_code" ];
-            token_endpoint_auth_method = "client_secret_basic";
           }
         ];
 

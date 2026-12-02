@@ -19,6 +19,7 @@
         files."oauth-client-secret-hash" = {
           owner = "authelia-main";
           group = "authelia-main";
+          restartUnits = [ "authelia-main.service" ];
         };
         files."oidc-env" = { };
         runtimeInputs = [
@@ -42,7 +43,6 @@
           client_secret = "{{ secret \"${
             config.clan.core.vars.generators.dawarich.files."oauth-client-secret-hash".path
           }\" }}";
-          public = false;
           consent_mode = "implicit";
           authorization_policy = "users";
           require_pkce = true;
@@ -53,11 +53,6 @@
             "profile"
             "email"
           ];
-          response_types = [ "code" ];
-          grant_types = [ "authorization_code" ];
-          access_token_signed_response_alg = "none";
-          userinfo_signed_response_alg = "none";
-          token_endpoint_auth_method = "client_secret_basic";
         }
       ];
 

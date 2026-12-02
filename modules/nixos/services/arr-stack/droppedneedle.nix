@@ -31,11 +31,12 @@
             "oidc-client-secret-hash" = {
               owner = "authelia-main";
               group = "authelia-main";
+              restartUnits = [ "authelia-main.service" ];
             };
           };
           runtimeInputs = [
             pkgs.pwgen
-            config.services.authelia.instances.main.package
+            pkgs.authelia
           ];
           script = ''
             pwgen -s 64 1 | tr -d '\n' > "$out/oidc-client-secret"
@@ -52,17 +53,16 @@
             client_secret = "{{ secret \"${
               config.clan.core.vars.generators.droppedneedle.files."oidc-client-secret-hash".path
             }\" }}";
-            public = false;
             consent_mode = "implicit";
             authorization_policy = "users";
+            require_pkce = true;
+            pkce_challenge_method = "S256";
             redirect_uris = [ oidcRedirectUri ];
             scopes = [
               "openid"
               "profile"
               "email"
             ];
-            response_types = [ "code" ];
-            grant_types = [ "authorization_code" ];
             token_endpoint_auth_method = "client_secret_post";
           }
         ];

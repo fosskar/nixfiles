@@ -71,7 +71,7 @@
         # --- caddy ---
 
         services.caddy.virtualHosts.${localHost}.extraConfig = ''
-          ${lib.optionalString (config.services.authelia.instances.main.enable or false) "import authelia"}
+          ${lib.optionalString config.services.tinyauth.enable "import tinyauth"}
           reverse_proxy ${listenUrl}
         '';
 

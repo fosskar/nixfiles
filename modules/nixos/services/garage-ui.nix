@@ -145,6 +145,7 @@
           files."oauth-client-secret-hash" = {
             owner = "authelia-main";
             group = "authelia-main";
+            restartUnits = [ "authelia-main.service" ];
           };
           files."jwt-private-key" = { };
 
@@ -191,16 +192,12 @@
           reverse_proxy ${listenUrl}
         '';
 
-        # garage-ui maps the groups claim to its admin role.
-        services.authelia.instances.main.settings.identity_providers.oidc.claims_policies.garage_ui_groups.id_token =
-          [ "groups" ];
-
+        # garage-ui maps the groups claim to its admin role and does not send PKCE
         services.authelia.instances.main.settings.identity_providers.oidc.clients = [
           {
             client_id = "garage-ui";
             client_name = "Garage";
             client_secret = "{{ secret \"${uiVars.files."oauth-client-secret-hash".path}\" }}";
-            public = false;
             consent_mode = "implicit";
             authorization_policy = "admins";
             redirect_uris = [ "https://${localHost}/auth/oidc/callback" ];
@@ -210,11 +207,7 @@
               "profile"
               "groups"
             ];
-            response_types = [ "code" ];
-            grant_types = [ "authorization_code" ];
-            token_endpoint_auth_method = "client_secret_basic";
-            id_token_signed_response_alg = "RS256";
-            claims_policy = "garage_ui_groups";
+            claims_policy = "groups_in_id_token";
           }
         ];
       };

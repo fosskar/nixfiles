@@ -20,6 +20,7 @@
           "oauth-client-secret-hash" = {
             owner = "authelia-main";
             group = "authelia-main";
+            restartUnits = [ "authelia-main.service" ];
           };
           "oauth-client-secret" = { };
           "credentials" = { };
@@ -52,18 +53,16 @@
           client_secret = "{{ secret \"${
             config.clan.core.vars.generators.miniflux.files."oauth-client-secret-hash".path
           }\" }}";
-          public = false;
           consent_mode = "implicit";
           authorization_policy = "users";
+          require_pkce = true;
+          pkce_challenge_method = "S256";
           redirect_uris = [ "https://${localHost}/oauth2/oidc/callback" ];
           scopes = [
             "openid"
             "profile"
             "email"
           ];
-          response_types = [ "code" ];
-          grant_types = [ "authorization_code" ];
-          token_endpoint_auth_method = "client_secret_basic";
         }
       ];
 

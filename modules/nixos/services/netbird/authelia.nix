@@ -21,6 +21,7 @@
           "client-secret-hash" = {
             owner = "authelia-main";
             group = "authelia-main";
+            restartUnits = [ "authelia-main.service" ];
           };
         };
         runtimeInputs = [
@@ -51,9 +52,10 @@
           client_secret = "{{ secret \"${
             config.clan.core.vars.generators.netbird-oidc.files."client-secret-hash".path
           }\" }}";
-          public = false;
           consent_mode = "implicit";
           authorization_policy = "users";
+          require_pkce = true;
+          pkce_challenge_method = "S256";
           redirect_uris = [
             "https://${netbirdHost}/oauth2/callback"
             "https://${netbirdHost}/oauth2/logout/callback"
@@ -64,10 +66,6 @@
             "email"
             "groups"
           ];
-          response_types = [ "code" ];
-          grant_types = [ "authorization_code" ];
-          token_endpoint_auth_method = "client_secret_basic";
-          id_token_signed_response_alg = "RS256";
           claims_policy = "netbird";
         }
       ];

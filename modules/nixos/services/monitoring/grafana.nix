@@ -55,6 +55,7 @@
           files."oauth-client-secret-hash" = {
             owner = "authelia-main";
             group = "authelia-main";
+            restartUnits = [ "authelia-main.service" ];
           };
 
           runtimeInputs = [
@@ -75,10 +76,6 @@
 
         # --- oidc ---
 
-        # claims policy to include groups in id_token for role mapping
-        services.authelia.instances.main.settings.identity_providers.oidc.claims_policies.grafana_groups.id_token =
-          [ "groups" ];
-
         services.authelia.instances.main.settings.identity_providers.oidc.clients = [
           {
             client_id = "grafana";
@@ -86,7 +83,6 @@
             client_secret = "{{ secret \"${
               config.clan.core.vars.generators.grafana.files."oauth-client-secret-hash".path
             }\" }}";
-            public = false;
             consent_mode = "implicit";
             authorization_policy = "admins";
             require_pkce = true;
@@ -100,11 +96,7 @@
               "email"
               "groups"
             ];
-            response_types = [ "code" ];
-            grant_types = [ "authorization_code" ];
-            token_endpoint_auth_method = "client_secret_basic";
-            id_token_signed_response_alg = "RS256";
-            claims_policy = "grafana_groups";
+            claims_policy = "groups_in_id_token";
           }
         ];
 
@@ -184,10 +176,10 @@
                 config.clan.core.vars.generators.grafana.files."oauth-client-secret".path
               }}";
               scopes = "openid profile email groups";
-              auth_url = "https://auth.${flake-self.domains.local}/api/oidc/authorization";
-              token_url = "https://auth.${flake-self.domains.local}/api/oidc/token";
-              api_url = "https://auth.${flake-self.domains.local}/api/oidc/userinfo";
-              signout_redirect_url = "https://auth.${flake-self.domains.local}/logout";
+              auth_url = "https://auth.${flake-self.domains.public}/api/oidc/authorization";
+              token_url = "https://auth.${flake-self.domains.public}/api/oidc/token";
+              api_url = "https://auth.${flake-self.domains.public}/api/oidc/userinfo";
+              signout_redirect_url = "https://auth.${flake-self.domains.public}/logout";
               auth_style = "InHeader";
               use_pkce = true;
               login_attribute_path = "preferred_username";

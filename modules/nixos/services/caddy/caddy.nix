@@ -47,9 +47,9 @@
               metrics /metrics
             }
 
-            (authelia) {
-              forward_auth 127.0.0.1:9091 {
-                uri /api/authz/forward-auth
+            (tinyauth) {
+              forward_auth 127.0.0.1:9092 {
+                uri /api/auth/caddy
                 copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
               }
             }

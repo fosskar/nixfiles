@@ -23,6 +23,7 @@
           "oauth-client-secret-hash" = {
             owner = "authelia-main";
             group = "authelia-main";
+            restartUnits = [ "authelia-main.service" ];
           };
           "envfile" = {
             owner = config.services.papra.user;
@@ -53,7 +54,6 @@
           client_secret = "{{ secret \"${
             config.clan.core.vars.generators.papra.files."oauth-client-secret-hash".path
           }\" }}";
-          public = false;
           consent_mode = "implicit";
           authorization_policy = "users";
           redirect_uris = [ "https://${localHost}/api/auth/oauth2/callback/authelia" ];
@@ -62,8 +62,6 @@
             "profile"
             "email"
           ];
-          response_types = [ "code" ];
-          grant_types = [ "authorization_code" ];
           token_endpoint_auth_method = "client_secret_post";
         }
       ];

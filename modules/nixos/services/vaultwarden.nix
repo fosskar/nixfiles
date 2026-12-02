@@ -13,7 +13,6 @@
       listenAddress = "127.0.0.1";
       listenPort = 8222;
       listenUrl = "http://${listenAddress}:${toString listenPort}";
-      autheliaEnabled = config.services.authelia.instances.main.enable or false;
     in
     {
       security.audit.rules = [
@@ -51,7 +50,7 @@
         header Strict-Transport-Security "max-age=31536000; includeSubDomains"
         @admin path /admin /admin/*
         handle @admin {
-          ${lib.optionalString autheliaEnabled "import authelia"}
+          ${lib.optionalString config.services.tinyauth.enable "import tinyauth"}
           reverse_proxy ${listenUrl}
         }
         handle {
@@ -59,21 +58,10 @@
         }
       '';
 
-      services.authelia.instances.main.settings.access_control.rules = lib.mkIf autheliaEnabled (
-        lib.mkBefore [
-          {
-            domain = [ localHost ];
-            resources = [ "^/admin([/?].*)?$" ];
-            subject = [ "group:admin" ];
-            policy = "two_factor";
-          }
-          {
-            domain = [ localHost ];
-            resources = [ "^/admin([/?].*)?$" ];
-            policy = "deny";
-          }
-        ]
-      );
+      services.tinyauth.settings = lib.mkIf config.services.tinyauth.enable {
+        APPS_VAULT_CONFIG_DOMAIN = localHost;
+        APPS_VAULT_OAUTH_GROUPS = "admin";
+      };
 
       services.authelia.instances.main.settings.identity_providers.oidc.clients = [
         {
@@ -82,7 +70,6 @@
           client_secret = "{{ secret \"${
             config.clan.core.vars.generators.vaultwarden.files."oauth-client-secret-hash".path
           }\" }}";
-          public = false;
           consent_mode = "implicit";
           authorization_policy = "users";
           require_pkce = true;
@@ -93,9 +80,6 @@
             "profile"
             "email"
           ];
-          response_types = [ "code" ];
-          grant_types = [ "authorization_code" ];
-          token_endpoint_auth_method = "client_secret_basic";
         }
       ];
 

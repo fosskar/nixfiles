@@ -50,6 +50,7 @@
             secret = true;
             owner = "authelia-main";
             group = "authelia-main";
+            restartUnits = [ "authelia-main.service" ];
           };
         };
 
@@ -74,7 +75,6 @@
           client_secret = "{{ secret \"${
             config.clan.core.vars.generators.nextcloud.files."oauth-client-secret-hash".path
           }\" }}";
-          public = false;
           consent_mode = "implicit";
           authorization_policy = "users";
           redirect_uris = [
@@ -87,8 +87,6 @@
             "email"
             "groups"
           ];
-          response_types = [ "code" ];
-          grant_types = [ "authorization_code" ];
           token_endpoint_auth_method = "client_secret_post";
         }
       ];

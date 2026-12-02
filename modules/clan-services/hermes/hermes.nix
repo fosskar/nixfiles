@@ -453,7 +453,9 @@
                           client_id = oidcClientId;
                           client_name = "Hermes ${instanceName}";
                           public = true;
-                          consent_mode = "implicit";
+                          # offline_access requires explicit/pre-configured consent on new authorization
+                          consent_mode = "pre-configured";
+                          pre_configured_consent_duration = "1y";
                           authorization_policy = oidcClientId;
                           redirect_uris = [ "https://${webHost}/auth/callback" ];
                           scopes = [
