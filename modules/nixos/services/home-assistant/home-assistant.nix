@@ -92,6 +92,8 @@ in
           # radicale through the opencloud proxy; log in with an opencloud app token
           "caldav"
           "cast"
+          # usb discovery loads the sky_connect flow for the zbt-1 before checking ignore entries
+          "homeassistant_sky_connect"
           # zeroconf loads the ipp flow for the lan printer before checking ignore entries
           "ipp"
           # conversation agent on the llama-cpp server (https://llama-cpp.<local domain>/v1)
@@ -707,10 +709,15 @@ in
         };
       };
 
-      # start after the local mqtt broker so mqtt discovery and entities come up cleanly on boot
-      systemd.services.home-assistant = lib.mkIf config.services.mosquitto.enable {
-        after = [ "mosquitto.service" ];
-        wants = [ "mosquitto.service" ];
+      # start after the local mqtt broker so mqtt discovery and entities come up cleanly on boot;
+      # keep serial devices closed even with homeassistant_sky_connect in extraComponents (z2m owns the zbt-1)
+      systemd.services.home-assistant = {
+        after = lib.optional config.services.mosquitto.enable "mosquitto.service";
+        wants = lib.optional config.services.mosquitto.enable "mosquitto.service";
+        serviceConfig = {
+          DeviceAllow = lib.mkForce [ ];
+          SupplementaryGroups = lib.mkForce [ ];
+        };
       };
 
       systemd.tmpfiles.rules = [

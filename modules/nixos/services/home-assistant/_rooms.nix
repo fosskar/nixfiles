@@ -1,6 +1,4 @@
 # Shared room metadata used by home-assistant.nix and _dashboards/.
-# Note: the bedroom Aqara sensor is currently named "Bed Room" in zigbee2mqtt (hence bed_room);
-# once renamed there and in Home Assistant's entity registry, update only `sensor` below.
 [
   {
     id = "living_room";
@@ -18,7 +16,7 @@
     icon = "mdi:bed";
     accent = "#9575cd";
     weatherColor = "#42a5f5";
-    sensor = "sensor.temperature_and_humidity_sensor_aqara_bed_room";
+    sensor = "sensor.temperature_and_humidity_sensor_aqara_bedroom";
     thermostat = "thermostat_bedroom_sonoff";
   }
   {

@@ -65,8 +65,5 @@
 
       # tasmota devices on the iot network reach the broker (router rule iot_mqtt)
       networking.firewall.allowedTCPPorts = [ 1883 ];
-
-      # the restored mqtt integration and old clients address the broker as on haos
-      networking.hosts."127.0.0.1" = [ "core-mosquitto" ];
     };
 }
