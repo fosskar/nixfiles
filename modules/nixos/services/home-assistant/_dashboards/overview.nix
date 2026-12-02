@@ -1,30 +1,6 @@
+{ rooms, ... }:
 let
   temperatureThresholds = import ./temperature-thresholds.nix;
-
-  rooms = [
-    {
-      id = "living_room";
-      name = "Living Room";
-      icon = "mdi:sofa";
-      sensor = "sensor.temperature_and_humidity_sensor_aqara_living_room";
-      light = "light.living_room_bulbs";
-      thermostat = "thermostat_living_room_sonoff";
-    }
-    {
-      id = "bedroom";
-      name = "Bedroom";
-      icon = "mdi:bed";
-      sensor = "sensor.temperature_and_humidity_sensor_aqara_bed_room";
-      thermostat = "thermostat_bedroom_sonoff";
-    }
-    {
-      id = "office";
-      name = "Office";
-      icon = "mdi:desk";
-      sensor = "sensor.temperature_and_humidity_sensor_aqara_office";
-      thermostat = "thermostat_office_sonoff";
-    }
-  ];
 
   outside = {
     id = "outside";
@@ -33,13 +9,33 @@ let
     sensor = "sensor.openweathermap";
   };
 
-  # entity -> chip name
-  batteries = {
-    "sensor.temperature_and_humidity_sensor_aqara_living_room_battery" = "Living Room sensor";
-    "sensor.temperature_and_humidity_sensor_aqara_bed_room_battery" = "Bedroom sensor";
-    "sensor.temperature_and_humidity_sensor_aqara_office_battery" = "Office sensor";
-    "sensor.hue_dimmer_switch_philips_battery" = "Hue dimmer";
-  };
+  # entity -> chip name (room sensors, trvs, and standalone zigbee devices)
+  batteries =
+    builtins.listToAttrs (
+      builtins.concatMap (
+        room:
+        [
+          {
+            name = "${room.sensor}_battery";
+            value = "${room.name} sensor";
+          }
+        ]
+        ++ (
+          if room ? thermostat then
+            [
+              {
+                name = "sensor.${room.thermostat}_battery";
+                value = "${room.name} TRV";
+              }
+            ]
+          else
+            [ ]
+        )
+      ) rooms
+    )
+    // {
+      "sensor.hue_dimmer_switch_philips_battery" = "Hue dimmer";
+    };
 
   ninaSlots = builtins.genList (n: toString (n + 1)) 5;
 
@@ -47,7 +43,6 @@ let
 
   mediaPlayers = [
     "media_player.shield"
-    "media_player.shield_3"
     "media_player.lg_tv"
     "media_player.android_airplay_android_airplay"
   ];

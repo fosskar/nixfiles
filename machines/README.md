@@ -27,6 +27,7 @@ flowchart TB
     subgraph lan["lan 192.168.10.0/24"]
       desktop
       laptop
+      ha-green["ha-green<br/>home assistant<br/>mosquitto, zigbee2mqtt"]
     end
     subgraph srv["srv 192.168.20.0/24"]
       nixbox["nixbox<br/>caddy, authelia + lldap<br/>self-hosted services<br/>monitoring, llama.cpp"]
@@ -37,9 +38,10 @@ flowchart TB
   internet -->|"*.fosskar.eu"| gateway
   gateway -->|netbird proxy| nixbox
   gateway -->|netbird proxy| nixworker
-  desktop & laptop & gateway -.->|builds| nixworker
+  gateway -->|netbird proxy| ha-green
+  desktop & laptop & gateway & ha-green -.->|builds| nixworker
   nixbox <-->|garage, ggml rpc| nixworker
-  nixbox & nixworker & gateway -->|borgbackup| storagebox
+  nixbox & nixworker & gateway & ha-green -->|borgbackup| storagebox
 ```
 
 all machines join netbird and yggdrasil; nixbox and nixworker route the home lan for netbird peers. local services are served by caddy on nixbox under `*.nx3.eu`; public exposure is configured in the netbird ui, see [netbird-exposure](../docs/netbird-exposure.md).
@@ -149,3 +151,14 @@ hetzner vps cx23, public edge
 - traefik with geoblock; crowdsec with traefik and firewall bouncers
 - borgbackup of `/persist` to the hetzner storage box
 - srvos hetzner-cloud preset, sshd reachable only over the overlay networks
+
+---
+
+## ha-green
+
+home assistant green (rk3566 aarch64, 4gb, 32gb emmc), btrfs root with preservation and read-only `/etc`
+
+- home assistant with declarative dashboards, automations, and authelia oidc (proxied locally by caddy on nixbox, publicly by netbird proxy on gateway)
+- mosquitto mqtt broker (with scoped acls for local services and iot vlan tasmota plugs)
+- zigbee2mqtt on the nabu casa zbt-1 ember coordinator
+- borgbackup of `/persist` to the hetzner storage box

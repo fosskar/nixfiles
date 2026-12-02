@@ -131,7 +131,11 @@ _: {
               };
               "ha-green".settings = {
                 startAt = "*-*-* 06:00:00";
-                inherit exclude;
+                exclude = exclude ++ [
+                  # ha's own local tarballs and z2m file logs duplicate state already in /persist and journald
+                  "sh:**/var/lib/hass/backups"
+                  "sh:**/var/lib/zigbee2mqtt/log"
+                ];
                 destinations = {
                   "storagebox" = {
                     repo = "ssh://u499127-sub5@u499127.your-storagebox.de:23/./";

@@ -1,31 +1,5 @@
+{ rooms, ... }:
 let
-  rooms = [
-    {
-      id = "living_room";
-      accent = "#ffb547";
-      name = "Living Room";
-      icon = "mdi:sofa";
-      sensor = "sensor.temperature_and_humidity_sensor_aqara_living_room";
-      thermostat = "thermostat_living_room_sonoff";
-    }
-    {
-      id = "bedroom";
-      accent = "#9575cd";
-      name = "Bedroom";
-      icon = "mdi:bed";
-      sensor = "sensor.temperature_and_humidity_sensor_aqara_bed_room";
-      thermostat = "thermostat_bedroom_sonoff";
-    }
-    {
-      id = "office";
-      accent = "#4db6ac";
-      name = "Office";
-      icon = "mdi:desk";
-      sensor = "sensor.temperature_and_humidity_sensor_aqara_office";
-      thermostat = "thermostat_office_sonoff";
-    }
-  ];
-
   graph = {
     type = "custom:mini-graph-card";
     hours_to_show = 24;

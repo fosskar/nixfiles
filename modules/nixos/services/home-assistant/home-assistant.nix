@@ -14,20 +14,28 @@ in
       localHost = "ha.${flake-self.domains.local}";
       configDir = config.services.home-assistant.configDir;
       yaml = pkgs.formats.yaml { };
-      # id -> temperature and humidity sensor prefix; feeds the ventilation hint on the climate dashboard
-      humidityPlaces = {
-        outdoor = "sensor.openweathermap";
-        living_room = "sensor.temperature_and_humidity_sensor_aqara_living_room";
-        bedroom = "sensor.temperature_and_humidity_sensor_aqara_bed_room";
-        office = "sensor.temperature_and_humidity_sensor_aqara_office";
-      };
+      rooms = import ./_rooms.nix;
       # rooms whose trv schedule is edited through helpers on the climate dashboard
-      heatingRooms = [
-        "living_room"
-        "office"
-        "bedroom"
-      ];
-      title = id: lib.concatMapStringsSep " " lib.toSentenceCase (lib.splitString "_" id);
+      heatingRooms = builtins.filter (room: room ? thermostat) rooms;
+      # id -> { name, sensor }; feeds the ventilation hint on the climate dashboard
+      humidityPlaces = {
+        outdoor = {
+          name = "Outdoor";
+          sensor = "sensor.openweathermap";
+        };
+      }
+      // lib.listToAttrs (
+        map (room: {
+          name = room.id;
+          value = {
+            inherit (room) name sensor;
+          };
+        }) rooms
+      );
+      dashboardArgs = {
+        inherit rooms;
+        localDomain = flake-self.domains.local;
+      };
       # url path -> dashboard; contents in ./_dashboards
       dashboards = {
         dashboard-overview = {
@@ -42,7 +50,7 @@ in
         };
         dashboard-roboclean = {
           title = "RoboClean";
-          icon = "mdi:robot-mower";
+          icon = "mdi:robot-vacuum";
           file = ./_dashboards/roboclean.nix;
         };
         dashboard-climate = {
@@ -62,6 +70,12 @@ in
           file = ./_dashboards/internet-security.nix;
         };
       };
+      renderDashboard =
+        file:
+        let
+          content = import file;
+        in
+        if builtins.isFunction content then content dashboardArgs else content;
     in
     {
       services.home-assistant = {
@@ -78,25 +92,22 @@ in
           # radicale through the opencloud proxy; log in with an opencloud app token
           "caldav"
           "cast"
-          # default_config covers its python dependencies; listing it adds the go2rtc binary
-          "go2rtc"
-          "homeassistant_sky_connect"
+          # zeroconf loads the ipp flow for the lan printer before checking ignore entries
+          "ipp"
           # conversation agent on the llama-cpp server (https://llama-cpp.<local domain>/v1)
           "llama_cpp"
-          # enabled in the ui (config entry only); serves /api/mcp
-          "mcp_server"
           "mqtt"
           "nina"
           "openweathermap"
           "roborock"
           "tasmota"
           "trmnl"
-          "webdav"
-          "wyoming"
         ];
 
+        # avoids aiohttp_fast_zlib falling back to slow stdlib zlib
+        extraPackages = ps: [ ps.zlib-ng ];
+
         customComponents = [
-          pkgs.home-assistant-custom-components.roborock_custom_map
           pkgs.home-assistant-custom-components.auth_oidc
         ];
 
@@ -108,12 +119,35 @@ in
           pkgs.home-assistant-custom-lovelace-modules.xiaomi-vacuum-map-card
         ];
 
+        themes = [
+          pkgs.local.home-assistant-theme-frosted-glass
+        ];
+
         config = {
           default_config = { };
           # the module copies time.timeZone (UTC on servers) here, which also locks the
           # general settings in the ui; keep the time zone managed in the ui
           homeassistant.time_zone = null;
-          frontend.themes = "!include_dir_merge_named themes";
+          # reduce emmc write amplification and skip high-churn entities with no history value
+          recorder = {
+            commit_interval = 30;
+            purge_keep_days = 10;
+            exclude = {
+              domains = [
+                "automation"
+                "script"
+                "update"
+              ];
+              entity_globs = [
+                "image.*"
+                "number.*_external_temperature_input"
+                "text.*_weekly_schedule_*"
+              ];
+              entities = [
+                "sun.sun"
+              ];
+            };
+          };
           # client registered with authelia in homeAssistantProxy
           auth_oidc = {
             client_id = "home-assistant";
@@ -136,29 +170,29 @@ in
           template = [
             {
               # magnus formula: water vapour in g/m³ from temperature and relative humidity
-              sensor = lib.mapAttrsToList (id: prefix: {
-                name = "${title id} Absolute Humidity";
+              sensor = lib.mapAttrsToList (id: place: {
+                name = "${place.name} Absolute Humidity";
                 unique_id = "${id}_absolute_humidity";
                 default_entity_id = "sensor.${id}_absolute_humidity";
                 device_class = "absolute_humidity";
                 state_class = "measurement";
                 unit_of_measurement = "g/m³";
-                availability = "{{ has_value('${prefix}_temperature') and has_value('${prefix}_humidity') }}";
+                availability = "{{ has_value('${place.sensor}_temperature') and has_value('${place.sensor}_humidity') }}";
                 state = ''
-                  {% set t = states('${prefix}_temperature') | float %}
-                  {% set rh = states('${prefix}_humidity') | float %}
+                  {% set t = states('${place.sensor}_temperature') | float %}
+                  {% set rh = states('${place.sensor}_humidity') | float %}
                   {{ (6.112 * e ** (17.67 * t / (t + 243.5)) * rh * 2.1674 / (273.15 + t)) | round(1) }}
                 '';
               }) humidityPlaces;
               # opening the windows dries a room when the outdoor air holds at least 1 g/m³ less water
-              binary_sensor = lib.mapAttrsToList (id: _: {
-                name = "${title id} Ventilate";
-                unique_id = "${id}_ventilate";
-                default_entity_id = "binary_sensor.${id}_ventilate";
+              binary_sensor = map (room: {
+                name = "${room.name} Ventilate";
+                unique_id = "${room.id}_ventilate";
+                default_entity_id = "binary_sensor.${room.id}_ventilate";
                 icon = "mdi:window-open-variant";
-                availability = "{{ has_value('sensor.outdoor_absolute_humidity') and has_value('sensor.${id}_absolute_humidity') }}";
-                state = "{{ states('sensor.outdoor_absolute_humidity') | float < states('sensor.${id}_absolute_humidity') | float - 1 }}";
-              }) (removeAttrs humidityPlaces [ "outdoor" ]);
+                availability = "{{ has_value('sensor.outdoor_absolute_humidity') and has_value('sensor.${room.id}_absolute_humidity') }}";
+                state = "{{ states('sensor.outdoor_absolute_humidity') | float < states('sensor.${room.id}_absolute_humidity') | float - 1 }}";
+              }) rooms;
             }
             {
               # forecasts are no longer state attributes; fetch them for the weather dashboard
@@ -178,12 +212,14 @@ in
                   target.entity_id = "weather.forecast_home";
                   data.type = "hourly";
                   response_variable = "hourly";
+                  continue_on_error = true;
                 }
                 {
                   action = "weather.get_forecasts";
                   target.entity_id = "weather.forecast_home";
                   data.type = "daily";
                   response_variable = "daily";
+                  continue_on_error = true;
                 }
               ];
               sensor = [
@@ -192,6 +228,7 @@ in
                   unique_id = "rain_outlook";
                   default_entity_id = "sensor.rain_outlook";
                   icon = "mdi:weather-rainy";
+                  availability = "{{ hourly is defined and 'weather.forecast_home' in hourly and daily is defined and 'weather.forecast_home' in daily }}";
                   state = ''
                     {% set ns = namespace(start=none, stop=none, total=0, kind='Rain') %}
                     {% for f in hourly['weather.forecast_home'].forecast[:12] %}
@@ -230,13 +267,13 @@ in
           # no initial: an initial value would reset the dashboard edits on every restart
           input_datetime = lib.mergeAttrsList (
             map (room: {
-              "heating_${room}_day_start" = {
-                name = "${title room} day from";
+              "heating_${room.id}_day_start" = {
+                name = "${room.name} day from";
                 has_date = false;
                 has_time = true;
               };
-              "heating_${room}_day_end" = {
-                name = "${title room} day until";
+              "heating_${room.id}_day_end" = {
+                name = "${room.name} day until";
                 has_date = false;
                 has_time = true;
               };
@@ -246,9 +283,9 @@ in
             map (
               room:
               lib.genAttrs' [ "day" "night" ] (period: {
-                name = "heating_${room}_${period}_temperature";
+                name = "heating_${room.id}_${period}_temperature";
                 value = {
-                  name = "${title room} ${period} temperature";
+                  name = "${room.name} ${period} temperature";
                   min = 4;
                   max = 35;
                   step = 0.5;
@@ -261,8 +298,26 @@ in
           # room switcher of the climate dashboard on narrow screens; every climate room has a trv
           input_select.climate_room = {
             name = "Climate room";
-            options = heatingRooms ++ [ "house" ];
+            options = map (room: room.id) heatingRooms ++ [ "house" ];
           };
+          # restart-safe timers so pausing adguard or heating never leaves them stuck off across a restart
+          timer = {
+            pause_adguard = {
+              name = "Pause AdGuard";
+              duration = "00:10:00";
+              restore = true;
+            };
+          }
+          // lib.listToAttrs (
+            map (room: {
+              name = "pause_heating_${room.id}";
+              value = {
+                name = "Pause ${room.name} heating";
+                duration = "00:05:00";
+                restore = true;
+              };
+            }) heatingRooms
+          );
           # quick actions on the overview dashboard
           script = {
             leaving = {
@@ -282,17 +337,16 @@ in
             pause_adguard = {
               alias = "Pause AdGuard for 10 minutes";
               icon = "mdi:timer-pause-outline";
-              # a second tap restarts the 10 minutes
+              # a second tap restarts the 10-minute timer
               mode = "restart";
               sequence = [
                 {
                   action = "switch.turn_off";
                   target.entity_id = "switch.adguard_home_protection";
                 }
-                { delay.minutes = 10; }
                 {
-                  action = "switch.turn_on";
-                  target.entity_id = "switch.adguard_home_protection";
+                  action = "timer.start";
+                  target.entity_id = "timer.pause_adguard";
                 }
               ];
             };
@@ -306,27 +360,84 @@ in
                 required = true;
                 selector.entity.domain = "climate";
               };
-              variables.previous = "{{ states(thermostat) }}";
+              variables = {
+                timer_map = lib.listToAttrs (
+                  map (room: {
+                    name = "climate.${room.thermostat}";
+                    value = "timer.pause_heating_${room.id}";
+                  }) heatingRooms
+                );
+                pause_timer = "{{ timer_map.get(thermostat) }}";
+              };
               sequence = [
                 {
                   condition = "template";
-                  value_template = "{{ previous in ['heat', 'auto'] }}";
+                  value_template = "{{ pause_timer is not none and states(thermostat) in ['heat', 'auto'] }}";
                 }
                 {
                   action = "climate.set_hvac_mode";
                   target.entity_id = "{{ thermostat }}";
                   data.hvac_mode = "off";
                 }
-                { delay.minutes = 5; }
                 {
-                  action = "climate.set_hvac_mode";
-                  target.entity_id = "{{ thermostat }}";
-                  data.hvac_mode = "{{ previous }}";
+                  action = "timer.start";
+                  target.entity_id = "{{ pause_timer }}";
                 }
               ];
             };
           };
           automation = [
+            {
+              id = "pause_adguard_resume";
+              alias = "adguard - resume protection after pause timer";
+              description = "re-enables adguard protection when timer.pause_adguard finishes (survives restarts)";
+              triggers = [
+                {
+                  trigger = "event";
+                  event_type = "timer.finished";
+                  event_data.entity_id = "timer.pause_adguard";
+                }
+              ];
+              actions = [
+                {
+                  action = "switch.turn_on";
+                  target.entity_id = "switch.adguard_home_protection";
+                }
+              ];
+            }
+            {
+              id = "pause_heating_resume";
+              alias = "heating - resume schedule after pause timer";
+              description = "returns a paused thermostat to auto when its pause timer finishes, unless turned back on manually";
+              mode = "parallel";
+              triggers = map (room: {
+                trigger = "event";
+                event_type = "timer.finished";
+                event_data.entity_id = "timer.pause_heating_${room.id}";
+              }) heatingRooms;
+              variables = {
+                climate_map = lib.listToAttrs (
+                  map (room: {
+                    name = "timer.pause_heating_${room.id}";
+                    value = "climate.${room.thermostat}";
+                  }) heatingRooms
+                );
+                thermostat = "{{ climate_map[trigger.event.data.entity_id] }}";
+              };
+              conditions = [
+                {
+                  condition = "template";
+                  value_template = "{{ is_state(thermostat, 'off') }}";
+                }
+              ];
+              actions = [
+                {
+                  action = "climate.set_hvac_mode";
+                  target.entity_id = "{{ thermostat }}";
+                  data.hvac_mode = "auto";
+                }
+              ];
+            }
             {
               id = "hue_dimmer_hue_button_plug";
               alias = "hue dimmer v2 - hue button toggles plug";
@@ -353,10 +464,7 @@ in
             }
             (
               let
-                sensors = map (id: "binary_sensor.${id}_ventilate") (
-                  lib.attrNames (removeAttrs humidityPlaces [ "outdoor" ])
-                );
-                rooms = "${builtins.toJSON sensors} | select('is_state', 'on') | map('state_attr', 'friendly_name') | map('replace', ' Ventilate', '') | list";
+                sensors = map (room: "binary_sensor.${room.id}_ventilate") rooms;
               in
               {
                 id = "ventilation_notify";
@@ -376,6 +484,7 @@ in
                       at = "08:00:00";
                     }
                   ];
+                variables.rooms = "{{ ${builtins.toJSON sensors} | select('is_state', 'on') | map('state_attr', 'friendly_name') | map('replace', ' Ventilate', '') | list }}";
                 conditions = [
                   {
                     condition = "time";
@@ -384,7 +493,7 @@ in
                   }
                   {
                     condition = "template";
-                    value_template = "{{ (${rooms}) | count > 0 }}";
+                    value_template = "{{ rooms | count > 0 }}";
                   }
                   # at most one push per 3 hours when a sensor flaps around the 1 g/m³ threshold
                   {
@@ -398,7 +507,7 @@ in
                       inherit action;
                       data = {
                         title = "Let some fresh air in";
-                        message = "Humid air in {{ (${rooms}) | join(', ') }}";
+                        message = "Humid air in {{ rooms | join(', ') }}";
                       };
                     })
                     [
@@ -408,86 +517,90 @@ in
               }
             )
           ]
-          ++
-            lib.mapAttrsToList
-              (
-                room: aqara:
-                let
-                  sensor = "sensor.temperature_and_humidity_sensor_aqara_${aqara}_temperature";
-                  trv = "thermostat_${room}_sonoff";
-                  source = "select.${trv}_temperature_sensor_select";
-                in
+          ++ map (
+            room:
+            let
+              sensor = "${room.sensor}_temperature";
+              trv = room.thermostat;
+              extInput = "number.${trv}_external_temperature_input";
+              source = "select.${trv}_temperature_sensor_select";
+              name = lib.toLower room.name;
+            in
+            {
+              id = "trv_${room.id}_external_temperature";
+              alias = "trv ${name} - feed aqara temperature";
+              description = "sonoff trvzb regulates on the aqara room sensor instead of its radiator-side sensor; forces remote_temperature";
+              triggers = [
                 {
-                  id = "trv_${room}_external_temperature";
-                  alias = "trv ${lib.replaceStrings [ "_" ] [ " " ] room} - feed aqara temperature";
-                  description = "sonoff trvzb regulates on the aqara room sensor instead of its radiator-side sensor; forces remote_temperature";
-                  triggers = [
-                    {
-                      trigger = "state";
-                      entity_id = sensor;
-                    }
-                    # the aqara only reports on change; resend so the valve does not fall back to remote_source_offline
-                    {
-                      trigger = "time_pattern";
-                      minutes = "/30";
-                    }
-                    # the valve resets to local_temperature after an ota update
-                    {
-                      trigger = "state";
-                      entity_id = source;
-                      not_to = [
-                        "remote_temperature"
-                        "unavailable"
-                        "unknown"
-                      ];
-                    }
+                  trigger = "state";
+                  entity_id = sensor;
+                  not_to = [
+                    "unavailable"
+                    "unknown"
                   ];
-                  conditions = [
+                }
+                # the aqara only reports on change; resend when stale so the valve does not fall back to remote_source_offline
+                {
+                  id = "keepalive";
+                  trigger = "time_pattern";
+                  minutes = "/30";
+                }
+                # the valve resets to local_temperature after an ota update
+                {
+                  trigger = "state";
+                  entity_id = source;
+                  not_to = [
+                    "remote_temperature"
+                    "unavailable"
+                    "unknown"
+                  ];
+                }
+              ];
+              conditions = [
+                {
+                  condition = "template";
+                  value_template = "{{ states('${sensor}') | is_number }}";
+                }
+                {
+                  condition = "template";
+                  value_template = "{{ trigger.id != 'keepalive' or states('${source}') != 'remote_temperature' or states['${extInput}'] is none or (now() - states['${extInput}'].last_updated) > timedelta(minutes=25) }}";
+                }
+              ];
+              actions = [
+                {
+                  action = "number.set_value";
+                  target.entity_id = extInput;
+                  # trvzb rounds external_temperature_input to 0.1 °C; match precision to avoid redundant zigbee/mqtt echoes
+                  data.value = "{{ states('${sensor}') | float | round(1) }}";
+                }
+                {
+                  "if" = [
                     {
                       condition = "template";
-                      value_template = "{{ states('${sensor}') | is_number }}";
+                      value_template = "{{ states('${source}') not in ['remote_temperature', 'unavailable', 'unknown'] }}";
                     }
                   ];
-                  actions = [
+                  "then" = [
                     {
-                      action = "number.set_value";
-                      target.entity_id = "number.${trv}_external_temperature_input";
-                      data.value = "{{ states('${sensor}') | float }}";
-                    }
-                    {
-                      "if" = [
-                        {
-                          condition = "template";
-                          value_template = "{{ states('${source}') not in ['remote_temperature', 'unavailable', 'unknown'] }}";
-                        }
-                      ];
-                      "then" = [
-                        {
-                          action = "select.select_option";
-                          target.entity_id = source;
-                          data.option = "remote_temperature";
-                        }
-                      ];
+                      action = "select.select_option";
+                      target.entity_id = source;
+                      data.option = "remote_temperature";
                     }
                   ];
                 }
-              )
-              # trv room -> aqara sensor name
-              {
-                living_room = "living_room";
-                office = "office";
-                bedroom = "bed_room";
-              }
+              ];
+            }
+          ) heatingRooms
           ++ lib.concatLists (
             map (
               room:
               let
-                name = lib.replaceStrings [ "_" ] [ " " ] room;
-                climate = "climate.thermostat_${room}_sonoff";
-                dayStart = "input_datetime.heating_${room}_day_start";
-                dayEnd = "input_datetime.heating_${room}_day_end";
-                dayTemperature = "input_number.heating_${room}_day_temperature";
-                nightTemperature = "input_number.heating_${room}_night_temperature";
+                name = lib.toLower room.name;
+                climate = "climate.${room.thermostat}";
+                dayStart = "input_datetime.heating_${room.id}_day_start";
+                dayEnd = "input_datetime.heating_${room.id}_day_end";
+                dayTemperature = "input_number.heating_${room.id}_day_temperature";
+                nightTemperature = "input_number.heating_${room.id}_night_temperature";
                 days = [
                   "monday"
                   "tuesday"
@@ -506,15 +619,11 @@ in
               in
               [
                 {
-                  id = "trv_${room}_weekly_schedule";
+                  id = "trv_${room.id}_weekly_schedule";
                   alias = "trv ${name} - weekly schedule";
-                  description = "writes the schedule helpers to every day of the sonoff trvzb weekly schedule";
+                  description = "writes the schedule helpers to every day of the sonoff trvzb weekly schedule on edit";
                   mode = "restart";
                   triggers = [
-                    {
-                      trigger = "homeassistant";
-                      event = "start";
-                    }
                     {
                       trigger = "state";
                       entity_id = [
@@ -528,13 +637,13 @@ in
                   conditions = [
                     {
                       condition = "template";
-                      value_template = "{{ states('${dayStart}') < states('${dayEnd}') }}";
+                      value_template = "{{ has_value('${dayStart}') and has_value('${dayEnd}') and has_value('${dayTemperature}') and has_value('${nightTemperature}') and states('${dayStart}') < states('${dayEnd}') }}";
                     }
                   ];
                   actions = [
                     {
                       action = "text.set_value";
-                      target.entity_id = map (day: "text.thermostat_${room}_sonoff_weekly_schedule_${day}") days;
+                      target.entity_id = map (day: "text.${room.thermostat}_weekly_schedule_${day}") days;
                       data.value = schedule;
                     }
                     # the valve applies a changed schedule only at its next transition or when it enters auto
@@ -563,7 +672,7 @@ in
                   ];
                 }
                 {
-                  id = "trv_${room}_resume_schedule";
+                  id = "trv_${room.id}_resume_schedule";
                   alias = "trv ${name} - resume schedule";
                   description = "a manual change switches the valve to heat; return it to auto at the next schedule transition";
                   triggers = [
@@ -598,16 +707,29 @@ in
         };
       };
 
+      # start after the local mqtt broker so mqtt discovery and entities come up cleanly on boot
+      systemd.services.home-assistant = lib.mkIf config.services.mosquitto.enable {
+        after = [ "mosquitto.service" ];
+        wants = [ "mosquitto.service" ];
+      };
+
       systemd.tmpfiles.rules = [
         "d ${configDir}/dashboards 0750 hass hass"
       ]
       ++ lib.mapAttrsToList (
         name: dashboard:
-        "L+ ${configDir}/dashboards/${name}.yaml - - - - ${yaml.generate "${name}.yaml" (import dashboard.file)}"
+        "L+ ${configDir}/dashboards/${name}.yaml - - - - ${yaml.generate "${name}.yaml" (renderDashboard dashboard.file)}"
       ) dashboards;
 
-      # lan clients and the srv network (router rule srv_homeassistant) reach the frontend directly
-      networking.firewall.allowedTCPPorts = [ port ];
+      # lan clients and the srv network (router rule srv_homeassistant) reach the frontend directly;
+      # ssdp (1900) and mdns/zeroconf (5353) allow lan discovery for cast, apple tv, and android tv
+      networking.firewall = {
+        allowedTCPPorts = [ port ];
+        allowedUDPPorts = [
+          1900
+          5353
+        ];
+      };
 
       services.homepage-dashboard.services = [
         {
@@ -640,6 +762,7 @@ in
     { flake-self, ... }:
     let
       localHost = "ha.${flake-self.domains.local}";
+      publicHost = "ha.${flake-self.domains.public}";
     in
     {
       services.caddy.virtualHosts.${localHost}.extraConfig = ''
@@ -663,7 +786,10 @@ in
             consent_mode = "implicit";
             authorization_policy = "users";
             claims_policy = "home_assistant";
-            redirect_uris = [ "https://${localHost}/auth/oidc/callback" ];
+            redirect_uris = [
+              "https://${localHost}/auth/oidc/callback"
+              "https://${publicHost}/auth/oidc/callback"
+            ];
             scopes = [
               "openid"
               "profile"

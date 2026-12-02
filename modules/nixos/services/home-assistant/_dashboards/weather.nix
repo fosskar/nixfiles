@@ -1,3 +1,4 @@
+{ rooms, ... }:
 let
   tile = entity: name: icon: color: {
     type = "tile";
@@ -74,7 +75,7 @@ in
                 # the markdown sanitizer keeps <font size>, the only way to get a large number in a core card
                 type = "markdown";
                 content = ''
-                  <font size="7">{{ state_attr('weather.forecast_home', 'temperature') }} °C</font>
+                  <font size="7">{{ states('sensor.openweathermap_temperature') | round(1) }} °C</font>
 
                   ## {{ state_translated('weather.forecast_home') }}
                   Feels like {{ states('sensor.openweathermap_feels_like_temperature') | round(1) }} °C · High {{ state_attr('sensor.rain_outlook', 'high') }} °C · Low {{ state_attr('sensor.rain_outlook', 'low') }} °C
@@ -192,28 +193,19 @@ in
                 cards = [
                   {
                     type = "custom:mini-graph-card";
-                    entities = [
-                      {
-                        entity = "sensor.temperature_and_humidity_sensor_aqara_living_room_temperature";
-                        name = "Living Room";
-                        color = "#ef5350";
-                      }
-                      {
-                        entity = "sensor.temperature_and_humidity_sensor_aqara_bed_room_temperature";
-                        name = "Bedroom";
-                        color = "#42a5f5";
-                      }
-                      {
-                        entity = "sensor.temperature_and_humidity_sensor_aqara_office_temperature";
-                        name = "Office";
-                        color = "#66bb6a";
-                      }
-                      {
-                        entity = "sensor.openweathermap_temperature";
-                        name = "Outdoor";
-                        color = outdoorColor;
-                      }
-                    ];
+                    entities =
+                      map (room: {
+                        entity = "${room.sensor}_temperature";
+                        inherit (room) name;
+                        color = room.weatherColor;
+                      }) rooms
+                      ++ [
+                        {
+                          entity = "sensor.openweathermap_temperature";
+                          name = "Outdoor";
+                          color = outdoorColor;
+                        }
+                      ];
                     name = "Indoor vs Outdoor Temperature";
                     hours_to_show = 24;
                     points_per_hour = 2;
@@ -224,28 +216,19 @@ in
                   }
                   {
                     type = "custom:mini-graph-card";
-                    entities = [
-                      {
-                        entity = "sensor.temperature_and_humidity_sensor_aqara_living_room_humidity";
-                        name = "Living Room";
-                        color = "#ef5350";
-                      }
-                      {
-                        entity = "sensor.temperature_and_humidity_sensor_aqara_bed_room_humidity";
-                        name = "Bedroom";
-                        color = "#42a5f5";
-                      }
-                      {
-                        entity = "sensor.temperature_and_humidity_sensor_aqara_office_humidity";
-                        name = "Office";
-                        color = "#66bb6a";
-                      }
-                      {
-                        entity = "sensor.openweathermap_humidity";
-                        name = "Outdoor";
-                        color = outdoorColor;
-                      }
-                    ];
+                    entities =
+                      map (room: {
+                        entity = "${room.sensor}_humidity";
+                        inherit (room) name;
+                        color = room.weatherColor;
+                      }) rooms
+                      ++ [
+                        {
+                          entity = "sensor.openweathermap_humidity";
+                          name = "Outdoor";
+                          color = outdoorColor;
+                        }
+                      ];
                     name = "Indoor vs Outdoor Humidity";
                     hours_to_show = 24;
                     points_per_hour = 2;

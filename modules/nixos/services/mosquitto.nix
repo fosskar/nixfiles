@@ -3,9 +3,9 @@
     { config, ... }:
     let
       vars = config.clan.core.vars.generators.mosquitto.files;
-      user = name: {
+      user = name: acl: {
         passwordFile = vars."${name}-password".path;
-        acl = [ "readwrite #" ];
+        inherit acl;
       };
     in
     {
@@ -46,9 +46,18 @@
         listeners = [
           {
             users = {
-              homeassistant = user "homeassistant";
-              addons = user "addons";
-              tasmota = user "tasmota";
+              homeassistant = user "homeassistant" [ "readwrite #" ];
+              addons = user "addons" [
+                "readwrite zigbee2mqtt/#"
+                "readwrite homeassistant/#"
+              ];
+              # iot vlan clients only touch tasmota discovery and device topics, never zigbee2mqtt or ha discovery
+              tasmota = user "tasmota" [
+                "readwrite tasmota/#"
+                "readwrite cmnd/#"
+                "readwrite stat/#"
+                "readwrite tele/#"
+              ];
             };
           }
         ];

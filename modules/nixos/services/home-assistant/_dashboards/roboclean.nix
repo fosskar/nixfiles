@@ -1,19 +1,133 @@
+let
+  vacuum = "vacuum.roborock_qv_35a";
+  prefix = "roborock_qv_35a";
+
+  # xiaomi-vacuum-map-card only handles legacy call-service actions internally
+  callService = service: service_data: {
+    action = "call-service";
+    inherit service service_data;
+  };
+
+  vacuumAction =
+    {
+      icon,
+      tooltip,
+      service,
+      notStates ? [ ],
+    }:
+    {
+      inherit icon tooltip;
+      tap_action = callService service { entity_id = vacuum; };
+    }
+    // (
+      if notStates != [ ] then
+        {
+          conditions = map (value_not: {
+            entity = vacuum;
+            inherit value_not;
+          }) notStates;
+        }
+      else
+        { }
+    );
+
+  fanSpeeds = [
+    {
+      value = "off";
+      label = "Off";
+    }
+    {
+      value = "quiet";
+      label = "Quiet";
+    }
+    {
+      value = "balanced";
+      label = "Balanced";
+    }
+    {
+      value = "turbo";
+      label = "Turbo";
+    }
+    {
+      value = "max";
+      label = "Max";
+    }
+    {
+      value = "custom";
+      label = "Custom";
+    }
+    {
+      value = "max_plus";
+      label = "Max+";
+    }
+  ];
+
+  fanSpeedIcon = speed: {
+    menu_id = "fan_speed";
+    icon = "mdi:fan-alert";
+    inherit (speed) label;
+    conditions = [
+      {
+        entity = vacuum;
+        attribute = "fan_speed";
+        inherit (speed) value;
+      }
+    ];
+    tooltip = "Change fan speed";
+    tap_action = callService "vacuum.set_fan_speed" {
+      entity_id = vacuum;
+      fan_speed = speed.value;
+    };
+  };
+
+  consumableTile = tile_id: icon: label: sensor: {
+    inherit tile_id icon label;
+    unit = "h";
+    multiplier = 0.0002777777777777778;
+    entity = "sensor.${prefix}_${sensor}";
+    precision = 0;
+    translations = { };
+  };
+
+  statusTile = entity: name: icon: color: columns: {
+    type = "tile";
+    inherit
+      entity
+      name
+      icon
+      color
+      ;
+    tap_action.action = "none";
+    grid_options = {
+      inherit columns;
+      rows = 1;
+    };
+  };
+in
 {
   views = [
     {
       type = "sections";
       title = "RoboClean";
-      path = "";
+      path = "roboclean";
       icon = "mdi:robot-vacuum";
       theme = "Frosted Glass Dark Lite";
+      max_columns = 2;
+      badges = [ ];
+      header = {
+        layout = "responsive";
+        badges_position = "bottom";
+        badges_wrap = "wrap";
+      };
       sections = [
         {
           type = "grid";
+          column_span = 2;
           cards = [
             {
               type = "custom:bubble-card";
               card_type = "button";
-              entity = "vacuum.roborock_qv_35a";
+              entity = vacuum;
               name = "Roborock";
               icon = "mdi:robot-vacuum";
               button_type = "state";
@@ -22,38 +136,12 @@
                 rows = 1;
               };
             }
-            {
-              type = "tile";
-              entity = "sensor.roborock_qv_35a_battery";
-              name = "Battery";
-              icon = "mdi:battery";
-              color = "green";
-              tap_action = {
-                action = "none";
-              };
-              grid_options = {
-                columns = 2;
-                rows = 1;
-              };
-            }
-            {
-              type = "tile";
-              entity = "sensor.roborock_qv_35a_current_room";
-              name = "Room";
-              icon = "mdi:map-marker";
-              color = "cyan";
-              tap_action = {
-                action = "none";
-              };
-              grid_options = {
-                columns = 2;
-                rows = 1;
-              };
-            }
+            (statusTile "sensor.${prefix}_battery" "Battery" "mdi:battery" "green" 2)
+            (statusTile "sensor.${prefix}_current_room" "Room" "mdi:map-marker" "cyan" 2)
             {
               type = "custom:bubble-card";
               card_type = "button";
-              entity = "switch.roborock_qv_35a_do_not_disturb";
+              entity = "switch.${prefix}_do_not_disturb";
               name = "DND";
               icon = "mdi:moon-waning-crescent";
               button_type = "switch";
@@ -63,427 +151,87 @@
                 rows = 1;
               };
             }
-            {
-              type = "tile";
-              entity = "sensor.roborock_qv_35a_vacuum_error";
-              name = "Error";
-              icon = "mdi:alert-circle-outline";
-              color = "green";
-              tap_action = {
-                action = "none";
-              };
-              grid_options = {
-                columns = 3;
-                rows = 1;
-              };
-            }
-            {
-              type = "tile";
-              entity = "sensor.roborock_qv_35a_main_brush_time_left";
-              name = "Main Brush";
-              icon = "mdi:brush";
-              color = "teal";
-              tap_action = {
-                action = "more-info";
-              };
-              grid_options = {
-                columns = 3;
-                rows = 1;
-              };
-            }
-            {
-              type = "tile";
-              entity = "sensor.roborock_qv_35a_side_brush_time_left";
-              name = "Side Brush";
-              icon = "mdi:brush";
-              color = "teal";
-              tap_action = {
-                action = "more-info";
-              };
-              grid_options = {
-                columns = 3;
-                rows = 1;
-              };
-            }
-            {
-              type = "tile";
-              entity = "sensor.roborock_qv_35a_filter_time_left";
-              name = "Filter";
-              icon = "mdi:air-filter";
-              color = "teal";
-              tap_action = {
-                action = "more-info";
-              };
-              grid_options = {
-                columns = 3;
-                rows = 1;
-              };
-            }
-            {
-              type = "tile";
-              entity = "sensor.roborock_qv_35a_sensor_time_left";
-              name = "Sensors";
-              icon = "mdi:eye-outline";
-              color = "teal";
-              tap_action = {
-                action = "more-info";
-              };
-              grid_options = {
-                columns = 3;
-                rows = 1;
-              };
-            }
+            (statusTile "sensor.${prefix}_vacuum_error" "Error" "mdi:alert-circle-outline" "green" 3)
             {
               type = "custom:xiaomi-vacuum-map-card";
-              entity = "vacuum.roborock_qv_35a";
+              entity = vacuum;
               vacuum_platform = "Roborock";
-              map_source = {
-                camera = "image.roborock_qv_35a_home";
-              };
-              calibration_source = {
-                identity = true;
-              };
+              map_source.camera = "image.${prefix}_home";
+              calibration_source.identity = true;
               map_locked = true;
               two_finger_pan = false;
               icons = [
-                {
+                (vacuumAction {
                   icon = "mdi:play";
-                  conditions = [
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      value_not = "cleaning";
-                    }
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      value_not = "error";
-                    }
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      value_not = "returning";
-                    }
-                  ];
                   tooltip = "Start";
-                  tap_action = {
-                    action = "call-service";
-                    service = "vacuum.start";
-                    service_data = {
-                      entity_id = "vacuum.roborock_qv_35a";
-                    };
-                  };
-                }
-                {
+                  service = "vacuum.start";
+                  notStates = [
+                    "cleaning"
+                    "error"
+                    "returning"
+                  ];
+                })
+                (vacuumAction {
                   icon = "mdi:pause";
-                  conditions = [
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      value_not = "docked";
-                    }
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      value_not = "idle";
-                    }
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      value_not = "error";
-                    }
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      value_not = "paused";
-                    }
-                  ];
                   tooltip = "Pause";
-                  tap_action = {
-                    action = "call-service";
-                    service = "vacuum.pause";
-                    service_data = {
-                      entity_id = "vacuum.roborock_qv_35a";
-                    };
-                  };
-                }
-                {
+                  service = "vacuum.pause";
+                  notStates = [
+                    "docked"
+                    "idle"
+                    "error"
+                    "paused"
+                  ];
+                })
+                (vacuumAction {
                   icon = "mdi:stop";
-                  conditions = [
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      value_not = "docked";
-                    }
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      value_not = "idle";
-                    }
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      value_not = "error";
-                    }
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      value_not = "paused";
-                    }
-                  ];
                   tooltip = "Stop";
-                  tap_action = {
-                    action = "call-service";
-                    service = "vacuum.stop";
-                    service_data = {
-                      entity_id = "vacuum.roborock_qv_35a";
-                    };
-                  };
-                }
-                {
+                  service = "vacuum.stop";
+                  notStates = [
+                    "docked"
+                    "idle"
+                    "error"
+                    "paused"
+                  ];
+                })
+                (vacuumAction {
                   icon = "mdi:home-map-marker";
-                  conditions = [
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      value_not = "docked";
-                    }
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      value_not = "returning";
-                    }
-                  ];
                   tooltip = "Return to base";
-                  tap_action = {
-                    action = "call-service";
-                    service = "vacuum.return_to_base";
-                    service_data = {
-                      entity_id = "vacuum.roborock_qv_35a";
-                    };
-                  };
-                }
-                {
-                  icon = "mdi:target-variant";
-                  conditions = [
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      value_not = "docked";
-                    }
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      value_not = "error";
-                    }
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      value_not = "cleaning";
-                    }
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      value_not = "returning";
-                    }
+                  service = "vacuum.return_to_base";
+                  notStates = [
+                    "docked"
+                    "returning"
                   ];
+                })
+                (vacuumAction {
+                  icon = "mdi:target-variant";
                   tooltip = "Clean spot";
-                  tap_action = {
-                    action = "call-service";
-                    service = "vacuum.clean_spot";
-                    service_data = {
-                      entity_id = "vacuum.roborock_qv_35a";
-                    };
-                  };
-                }
-                {
+                  service = "vacuum.clean_spot";
+                  notStates = [
+                    "docked"
+                    "error"
+                    "cleaning"
+                    "returning"
+                  ];
+                })
+                (vacuumAction {
                   icon = "mdi:map-marker";
                   tooltip = "Locate";
-                  tap_action = {
-                    action = "call-service";
-                    service = "vacuum.locate";
-                    service_data = {
-                      entity_id = "vacuum.roborock_qv_35a";
-                    };
-                  };
-                }
-                {
-                  menu_id = "fan_speed";
-                  icon = "mdi:fan-alert";
-                  label = "off";
-                  conditions = [
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      attribute = "fan_speed";
-                      value = "off";
-                    }
-                  ];
-                  tooltip = "Change fan speed";
-                  tap_action = {
-                    action = "call-service";
-                    service = "vacuum.set_fan_speed";
-                    service_data = {
-                      entity_id = "vacuum.roborock_qv_35a";
-                      fan_speed = "off";
-                    };
-                  };
-                }
-                {
-                  menu_id = "fan_speed";
-                  icon = "mdi:fan-alert";
-                  label = "quiet";
-                  conditions = [
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      attribute = "fan_speed";
-                      value = "quiet";
-                    }
-                  ];
-                  tooltip = "Change fan speed";
-                  tap_action = {
-                    action = "call-service";
-                    service = "vacuum.set_fan_speed";
-                    service_data = {
-                      entity_id = "vacuum.roborock_qv_35a";
-                      fan_speed = "quiet";
-                    };
-                  };
-                }
-                {
-                  menu_id = "fan_speed";
-                  icon = "mdi:fan-alert";
-                  label = "balanced";
-                  conditions = [
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      attribute = "fan_speed";
-                      value = "balanced";
-                    }
-                  ];
-                  tooltip = "Change fan speed";
-                  tap_action = {
-                    action = "call-service";
-                    service = "vacuum.set_fan_speed";
-                    service_data = {
-                      entity_id = "vacuum.roborock_qv_35a";
-                      fan_speed = "balanced";
-                    };
-                  };
-                }
-                {
-                  menu_id = "fan_speed";
-                  icon = "mdi:fan-alert";
-                  label = "Turbo";
-                  conditions = [
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      attribute = "fan_speed";
-                      value = "turbo";
-                    }
-                  ];
-                  tooltip = "Change fan speed";
-                  tap_action = {
-                    action = "call-service";
-                    service = "vacuum.set_fan_speed";
-                    service_data = {
-                      entity_id = "vacuum.roborock_qv_35a";
-                      fan_speed = "turbo";
-                    };
-                  };
-                }
-                {
-                  menu_id = "fan_speed";
-                  icon = "mdi:fan-alert";
-                  label = "max";
-                  conditions = [
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      attribute = "fan_speed";
-                      value = "max";
-                    }
-                  ];
-                  tooltip = "Change fan speed";
-                  tap_action = {
-                    action = "call-service";
-                    service = "vacuum.set_fan_speed";
-                    service_data = {
-                      entity_id = "vacuum.roborock_qv_35a";
-                      fan_speed = "max";
-                    };
-                  };
-                }
-                {
-                  menu_id = "fan_speed";
-                  icon = "mdi:fan-alert";
-                  label = "custom";
-                  conditions = [
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      attribute = "fan_speed";
-                      value = "custom";
-                    }
-                  ];
-                  tooltip = "Change fan speed";
-                  tap_action = {
-                    action = "call-service";
-                    service = "vacuum.set_fan_speed";
-                    service_data = {
-                      entity_id = "vacuum.roborock_qv_35a";
-                      fan_speed = "custom";
-                    };
-                  };
-                }
-                {
-                  menu_id = "fan_speed";
-                  icon = "mdi:fan-alert";
-                  label = "max_plus";
-                  conditions = [
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      attribute = "fan_speed";
-                      value = "max_plus";
-                    }
-                  ];
-                  tooltip = "Change fan speed";
-                  tap_action = {
-                    action = "call-service";
-                    service = "vacuum.set_fan_speed";
-                    service_data = {
-                      entity_id = "vacuum.roborock_qv_35a";
-                      fan_speed = "max_plus";
-                    };
-                  };
-                }
+                  service = "vacuum.locate";
+                })
+              ]
+              ++ map fanSpeedIcon fanSpeeds
+              ++ [
                 {
                   icon = "mdi:fan-alert";
-                  conditions = [
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      attribute = "fan_speed";
-                      value_not = "off";
-                    }
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      attribute = "fan_speed";
-                      value_not = "quiet";
-                    }
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      attribute = "fan_speed";
-                      value_not = "balanced";
-                    }
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      attribute = "fan_speed";
-                      value_not = "turbo";
-                    }
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      attribute = "fan_speed";
-                      value_not = "max";
-                    }
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      attribute = "fan_speed";
-                      value_not = "custom";
-                    }
-                    {
-                      entity = "vacuum.roborock_qv_35a";
-                      attribute = "fan_speed";
-                      value_not = "max_plus";
-                    }
-                  ];
+                  conditions = map (speed: {
+                    entity = vacuum;
+                    attribute = "fan_speed";
+                    value_not = speed.value;
+                  }) fanSpeeds;
                   tooltip = "Change fan speed";
-                  tap_action = {
-                    action = "call-service";
-                    service = "vacuum.set_fan_speed";
-                    service_data = {
-                      entity_id = "vacuum.roborock_qv_35a";
-                      fan_speed = "off";
-                    };
+                  tap_action = callService "vacuum.set_fan_speed" {
+                    entity_id = vacuum;
+                    fan_speed = "off";
                   };
                 }
                 {
@@ -499,15 +247,11 @@
                     intense = "mdi:water-plus";
                     custom = "mdi:water-sync";
                   };
-                  tap_action = {
-                    action = "call-service";
-                    service = "select.select_option";
-                    service_data = {
-                      option = "[[value]]";
-                      entity_id = "[[entity_id]]";
-                    };
+                  tap_action = callService "select.select_option" {
+                    option = "[[value]]";
+                    entity_id = "[[entity_id]]";
                   };
-                  entity = "select.roborock_qv_35a_mop_intensity";
+                  entity = "select.${prefix}_mop_intensity";
                 }
                 {
                   type = "menu";
@@ -521,78 +265,36 @@
                     deep_plus = "mdi:ultra-high-definition";
                     custom = "mdi:fit-to-screen-outline";
                   };
-                  tap_action = {
-                    action = "call-service";
-                    service = "select.select_option";
-                    service_data = {
-                      option = "[[value]]";
-                      entity_id = "[[entity_id]]";
-                    };
+                  tap_action = callService "select.select_option" {
+                    option = "[[value]]";
+                    entity_id = "[[entity_id]]";
                   };
-                  entity = "select.roborock_qv_35a_mop_mode";
+                  entity = "select.${prefix}_mop_mode";
                 }
               ];
               tiles = [
                 {
                   tile_id = "fan_speed";
-                  entity = "vacuum.roborock_qv_35a";
+                  entity = vacuum;
                   label = "Fan speed";
                   attribute = "fan_speed";
                   icon = "mdi:fan";
-                  translations = {
-                    silent = "Silent";
-                    standard = "Standard";
-                    medium = "Medium";
-                    turbo = "Turbo";
-                    auto = "Auto";
-                    gentle = "Gentle";
-                  };
+                  translations = builtins.listToAttrs (
+                    map (speed: {
+                      name = speed.value;
+                      value = speed.label;
+                    }) fanSpeeds
+                  );
                 }
-                {
-                  tile_id = "main_brush_left";
-                  icon = "mdi:brush";
-                  label = "Main brush left";
-                  unit = "h";
-                  multiplier = 0.0002777777777777778;
-                  entity = "sensor.roborock_qv_35a_main_brush_time_left";
-                  precision = 0;
-                  translations = { };
-                }
-                {
-                  tile_id = "sensor_dirty_left";
-                  icon = "mdi:eye-outline";
-                  label = "Sensors left";
-                  unit = "h";
-                  multiplier = 0.0002777777777777778;
-                  entity = "sensor.roborock_qv_35a_sensor_time_left";
-                  precision = 0;
-                  translations = { };
-                }
-                {
-                  tile_id = "filter_left";
-                  icon = "mdi:air-filter";
-                  label = "Filter left";
-                  unit = "h";
-                  multiplier = 0.0002777777777777778;
-                  entity = "sensor.roborock_qv_35a_filter_time_left";
-                  precision = 0;
-                  translations = { };
-                }
-                {
-                  tile_id = "side_brush_left";
-                  icon = "mdi:brush";
-                  label = "Side brush left";
-                  unit = "h";
-                  multiplier = 0.0002777777777777778;
-                  entity = "sensor.roborock_qv_35a_side_brush_time_left";
-                  precision = 0;
-                  translations = { };
-                }
+                (consumableTile "main_brush_left" "mdi:brush" "Main brush left" "main_brush_time_left")
+                (consumableTile "sensor_dirty_left" "mdi:eye-outline" "Sensors left" "sensor_time_left")
+                (consumableTile "filter_left" "mdi:air-filter" "Filter left" "filter_time_left")
+                (consumableTile "side_brush_left" "mdi:brush" "Side brush left" "side_brush_time_left")
                 {
                   tile_id = "cleaning_count";
                   icon = "mdi:counter";
                   label = "Cleaning count";
-                  entity = "sensor.roborock_qv_35a_total_cleaning_count";
+                  entity = "sensor.${prefix}_total_cleaning_count";
                   precision = 0;
                   translations = { };
                 }
@@ -602,7 +304,7 @@
                   label = "Cleaned area";
                   unit = "m²";
                   precision = 2;
-                  entity = "sensor.roborock_qv_35a_cleaning_area";
+                  entity = "sensor.${prefix}_cleaning_area";
                   translations = { };
                 }
                 {
@@ -611,7 +313,7 @@
                   label = "Cleaning time";
                   unit = "min";
                   multiplier = 0.016667;
-                  entity = "sensor.roborock_qv_35a_cleaning_time";
+                  entity = "sensor.${prefix}_cleaning_time";
                   precision = 0;
                   translations = { };
                 }
@@ -667,17 +369,8 @@
               };
             }
           ];
-          column_span = 2;
         }
       ];
-      badges = [ ];
-      header = {
-        layout = "responsive";
-        badges_position = "bottom";
-        badges_wrap = "wrap";
-      };
-      max_columns = 2;
-      cards = [ ];
     }
   ];
 }
