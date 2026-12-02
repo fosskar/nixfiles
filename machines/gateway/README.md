@@ -16,8 +16,8 @@ three defense layers protect inbound traffic before requests reach services.
   │  stateless packet filter at the hypervisor level,   │
   │  before the VM even sees the packet.                │
   │                                                     │
-  │  allow: TCP 80, 443, 2222, 6443, 6446               │
-  │         UDP 443, 3478, 51821                        │
+  │  allow: TCP 80, 443, 2222, 6446                     │
+  │         UDP 443, 3478, 51821, ICMP                  │
   │  (set in the hetzner console, not in this repo)     │
   │  drop:  everything else                             │
   └──────────────────────┬──────────────────────────────┘
