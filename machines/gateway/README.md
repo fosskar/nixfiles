@@ -179,10 +179,10 @@ peers): beszel-agent `:18876` and telegraf `:9273`.
 
 ## non-HTTP services
 
-yggdrasil (TCP 6443, TLS 6446), netbird TCP proxy services (TCP 2222 for
-Tangled knot SSH), netbird's wireguard (UDP 51821), and STUN (UDP 3478) don't
-go through traefik HTTP. they pass through hetzner firewall → crowdsec nftables
-blacklist → nixos firewall → directly to the service.
+yggdrasil (TLS 6446 only; plaintext 6443 disabled), netbird TCP proxy services
+(TCP 2222 for Tangled knot SSH), netbird's wireguard (UDP 51821), and STUN
+(UDP 3478) don't go through traefik HTTP. they pass through hetzner firewall →
+crowdsec nftables blacklist → nixos firewall → directly to the service.
 
 SSH (22) is not opened in the nixos firewall (`services.openssh.openFirewall =
 false`); sshd is reachable only over yggdrasil, netbird (`wt0`), and
