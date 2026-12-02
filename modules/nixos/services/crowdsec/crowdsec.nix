@@ -4,6 +4,7 @@
       config,
       lib,
       options,
+      pkgs,
       ...
     }:
     {
@@ -15,8 +16,12 @@
           settings = {
             config = {
               common.log_level = "warning";
-              # data_dir defaulted to state/ before the nixpkgs module rewrite; keeps the db and hub
-              config_paths.data_dir = "/var/lib/crowdsec/state";
+              config_paths = {
+                # keep mutable hub symlinks and generated configs out of /etc/crowdsec
+                config_dir = "/var/lib/crowdsec/config";
+                # data_dir defaulted to state/ before the nixpkgs module rewrite; keeps the db and hub
+                data_dir = "/var/lib/crowdsec/state";
+              };
               db_config.use_wal = true;
               api.server = {
                 enable = true;
@@ -101,6 +106,17 @@
         # StateDirectory creates a symlink for this DynamicUser unit, which
         # conflicts with nixpkgs' tmpfiles directory rule
         systemd.tmpfiles.settings."10-crowdsec-firewall-bouncer" = lib.mkForce { };
+
+        # crowdsec and cscli default to /etc/crowdsec/config.yaml (and merge
+        # config.yaml.local beside it) when invoked without -c; provide static
+        # read-only entries in /etc that redirect all mutable paths to /var/lib
+        environment.etc = {
+          "crowdsec/config.yaml".source =
+            "${config.services.crowdsec.package}/share/crowdsec/config/config.yaml";
+          "crowdsec/config.yaml.local".source =
+            (pkgs.formats.yaml { }).generate "crowdsec-config.yaml.local"
+              config.services.crowdsec.settings.config;
+        };
 
         services.telegraf.extraConfig.inputs.prometheus = lib.mkIf config.services.telegraf.enable [
           {

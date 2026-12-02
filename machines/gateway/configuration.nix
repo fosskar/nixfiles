@@ -58,8 +58,6 @@
   services.fwupd.enable = false;
   services.cloud-init.enable = false;
 
-  # don't retain .drvs on this server (keep-outputs already defaults off) and
-  # don't pull or trust unrelated third-party caches (gaming/cuda/etc.) on the edge
+  # don't retain .drvs on this server (keep-outputs already defaults off)
   nix.settings.keep-derivations = false;
-  nixfiles.nix.thirdPartySubstituters = false;
 }
