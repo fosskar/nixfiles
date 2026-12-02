@@ -5,5 +5,5 @@ buildNpmPackage {
 
   src = ./.;
 
-  npmDepsHash = lib.fakeSha256;
+  npmDepsHash = lib.fakeHash;
 }

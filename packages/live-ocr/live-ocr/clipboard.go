@@ -10,7 +10,8 @@ import (
 
 // copyToClipboard copies text to wayland clipboard using wl-copy
 func copyToClipboard(text string) error {
-	cmd := exec.Command("wl-copy", text)
+	cmd := exec.Command("wl-copy")
+	cmd.Stdin = strings.NewReader(text)
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("wl-copy failed: %w", err)
 	}
@@ -25,7 +26,7 @@ func notify(title, body string) {
 	if iconPath != "" {
 		args = append(args, "-i", iconPath)
 	}
-	args = append(args, title, body)
+	args = append(args, "--", title, body)
 	cmd := exec.Command("notify-send", args...)
 	_ = cmd.Run()
 }

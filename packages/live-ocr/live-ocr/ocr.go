@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"os"
 
 	"github.com/otiai10/gosseract/v2"
 )
@@ -16,23 +15,12 @@ type Word struct {
 
 // runOCR performs OCR on image data and returns detected words with bounding boxes
 func runOCR(imgData []byte) ([]Word, error) {
-	// write image to temp file (gosseract needs a file path)
-	tmpFile, err := os.CreateTemp("", "live-ocr-*.png")
-	if err != nil {
-		return nil, fmt.Errorf("creating temp file: %w", err)
-	}
-	defer os.Remove(tmpFile.Name())
-
-	if _, err := tmpFile.Write(imgData); err != nil {
-		tmpFile.Close()
-		return nil, fmt.Errorf("writing temp file: %w", err)
-	}
-	tmpFile.Close()
-
 	client := gosseract.NewClient()
 	defer client.Close()
 
-	client.SetImage(tmpFile.Name())
+	if err := client.SetImageFromBytes(imgData); err != nil {
+		return nil, fmt.Errorf("setting OCR image: %w", err)
+	}
 	// get word-level bounding boxes
 	boxes, err := client.GetBoundingBoxes(gosseract.RIL_WORD)
 	if err != nil {

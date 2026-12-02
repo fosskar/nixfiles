@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"time"
 
 	gateway "github.com/cs3org/go-cs3apis/cs3/gateway/v1beta1"
 	rpc "github.com/cs3org/go-cs3apis/cs3/rpc/v1beta1"
@@ -17,6 +18,8 @@ import (
 	types "github.com/cs3org/go-cs3apis/cs3/types/v1beta1"
 	"google.golang.org/grpc/metadata"
 )
+
+var transferHTTPClient = &http.Client{Timeout: 5 * time.Minute}
 
 // permanentError marks a failure that a redelivery of the event cannot fix.
 type permanentError struct{ error }
@@ -32,12 +35,12 @@ type processor struct {
 // upload is conditional on the etag read before the download, so a change by
 // a user in the meantime wins and the job is dropped.
 func (p *processor) process(ctx context.Context, ev *uploadReady, log *slog.Logger) error {
-	ctx, token, err := p.authenticate(ctx)
+	authCtx, token, err := p.authenticate(ctx)
 	if err != nil {
 		return err
 	}
 
-	st, err := p.gwc.Stat(ctx, &provider.StatRequest{Ref: ev.FileRef})
+	st, err := p.gwc.Stat(authCtx, &provider.StatRequest{Ref: ev.FileRef})
 	if err != nil {
 		return fmt.Errorf("stat: %w", err)
 	}
@@ -66,7 +69,7 @@ func (p *processor) process(ctx context.Context, ev *uploadReady, log *slog.Logg
 	src := filepath.Join(dir, "in.pdf")
 	dst := filepath.Join(dir, "out.pdf")
 
-	if err := p.download(ctx, token, ref, src); err != nil {
+	if err := p.download(authCtx, token, ref, src); err != nil {
 		return err
 	}
 	done, err := processedByOCRmyPDF(src)
@@ -86,7 +89,12 @@ func (p *processor) process(ctx context.Context, ev *uploadReady, log *slog.Logg
 		return nil
 	}
 
-	skip, err = p.upload(ctx, token, ref, etag, dst)
+	// re-authenticate after OCR so long runs do not upload with an expired token
+	uploadCtx, uploadToken, err := p.authenticate(ctx)
+	if err != nil {
+		return err
+	}
+	skip, err = p.upload(uploadCtx, uploadToken, ref, etag, dst)
 	if err != nil {
 		return err
 	}
@@ -142,7 +150,7 @@ func (p *processor) download(ctx context.Context, token string, ref *provider.Re
 	}
 	req.Header.Set("X-Reva-Transfer", transfer)
 	req.Header.Set("X-Access-Token", token)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := transferHTTPClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("download: %w", err)
 	}
@@ -215,7 +223,7 @@ func (p *processor) upload(ctx context.Context, token string, ref *provider.Refe
 	req.ContentLength = fi.Size()
 	req.Header.Set("X-Reva-Transfer", transfer)
 	req.Header.Set("X-Access-Token", token)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := transferHTTPClient.Do(req)
 	if err != nil {
 		return "", fmt.Errorf("upload: %w", err)
 	}

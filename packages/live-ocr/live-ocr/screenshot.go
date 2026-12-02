@@ -82,6 +82,9 @@ func niriWindowGeometry() (string, error) {
 	if err := json.Unmarshal(out, &win); err != nil {
 		return "", err
 	}
+	if win.Width <= 0 || win.Height <= 0 {
+		return "", fmt.Errorf("niri focused-window did not report geometry")
+	}
 
 	return fmt.Sprintf("%d,%d %dx%d", win.X, win.Y, win.Width, win.Height), nil
 }

@@ -60,27 +60,25 @@ let
       loudness
       sentencex
       pipecat-resampler
-    ]
-    ++ (with python3.pkgs; [
-      aiofiles
-      aiohttp
-      docstring-parser
-      loguru
-      markdown
-      numpy
-      pillow
-      protobuf
-      pydantic
-      python-dotenv
-      soundfile
-      openai
-      websockets
-      pyyaml
-      num2words
-      onnxruntime
+      python3.pkgs.aiofiles
+      python3.pkgs.aiohttp
+      python3.pkgs.docstring-parser
+      python3.pkgs.loguru
+      python3.pkgs.markdown
+      python3.pkgs.numpy
+      python3.pkgs.pillow
+      python3.pkgs.protobuf
+      python3.pkgs.pydantic
+      python3.pkgs.python-dotenv
+      python3.pkgs.soundfile
+      python3.pkgs.openai
+      python3.pkgs.websockets
+      python3.pkgs.pyyaml
+      python3.pkgs.num2words
+      python3.pkgs.onnxruntime
       # extra: local audio transport
-      pyaudio
-    ]);
+      python3.pkgs.pyaudio
+    ];
   };
 
   pythonEnv = python3.withPackages (_: [ pipecat-ai ]);

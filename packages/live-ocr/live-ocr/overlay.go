@@ -390,28 +390,46 @@ func copySelected(state *overlayState) {
 		sel = append(sel, indexedWord{i, state.words[i]})
 	}
 
+	// sort strictly by (Y, X) first so comparator is a valid strict weak ordering,
+	// then group into lines by vertical overlap and sort each line by X
 	sort.Slice(sel, func(a, b int) bool {
 		wa, wb := sel[a].word, sel[b].word
-		lineThreshold := (wa.H + wb.H) / 2
-		if intAbs(wa.Y-wb.Y) < lineThreshold {
-			return wa.X < wb.X
+		if wa.Y != wb.Y {
+			return wa.Y < wb.Y
 		}
-		return wa.Y < wb.Y
+		return wa.X < wb.X
 	})
 
+	var lines [][]indexedWord
+	for _, sw := range sel {
+		if len(lines) == 0 {
+			lines = append(lines, []indexedWord{sw})
+			continue
+		}
+		lastLine := lines[len(lines)-1]
+		anchor := lastLine[0].word
+		lineThreshold := (sw.word.H + anchor.H) / 2
+		if intAbs(sw.word.Y-anchor.Y) < lineThreshold {
+			lines[len(lines)-1] = append(lastLine, sw)
+		} else {
+			lines = append(lines, []indexedWord{sw})
+		}
+	}
+
 	var result string
-	var lastY int
-	for i, sw := range sel {
-		if i > 0 {
-			lineThreshold := (sw.word.H + sel[i-1].word.H) / 2
-			if intAbs(sw.word.Y-lastY) >= lineThreshold {
-				result += "\n"
-			} else {
+	for li, line := range lines {
+		sort.Slice(line, func(a, b int) bool {
+			return line[a].word.X < line[b].word.X
+		})
+		if li > 0 {
+			result += "\n"
+		}
+		for wi, sw := range line {
+			if wi > 0 {
 				result += " "
 			}
+			result += sw.word.Text
 		}
-		result += sw.word.Text
-		lastY = sw.word.Y
 	}
 
 	if err := copyToClipboard(result); err != nil {

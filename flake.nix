@@ -212,6 +212,7 @@
 
     tangled.url = "git+https://tangled.org/@tangled.org/core?shallow=1";
     tangled.inputs.nixpkgs.follows = "nixpkgs";
+    tangled.inputs.nixpkgs-pds.follows = "nixpkgs";
     tangled.inputs.gomod2nix.inputs.flake-utils.inputs.systems.follows = "systems";
     tangled.inputs.microvm.follows = "microvm";
 
