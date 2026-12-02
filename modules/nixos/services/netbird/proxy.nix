@@ -288,8 +288,10 @@
               # hardening
               LockPersonality = true;
               NoNewPrivileges = true;
+              PrivateDevices = true;
               PrivateMounts = true;
               PrivateTmp = true;
+              ProcSubset = "pid";
               ProtectClock = true;
               ProtectControlGroups = true;
               ProtectHome = true;
@@ -297,11 +299,24 @@
               ProtectKernelLogs = true;
               ProtectKernelModules = true;
               ProtectKernelTunables = true;
+              ProtectProc = "invisible";
               ProtectSystem = "strict";
               RemoveIPC = true;
+              RestrictAddressFamilies = [
+                "AF_UNIX"
+                "AF_INET"
+                "AF_INET6"
+                "AF_NETLINK"
+              ];
               RestrictNamespaces = true;
               RestrictRealtime = true;
               RestrictSUIDSGID = true;
+              SystemCallArchitectures = "native";
+              SystemCallFilter = [
+                "@system-service"
+                "~@privileged"
+                "~@resources"
+              ];
               # the embedded client runs in netstack mode and needs no capability
               AmbientCapabilities = [ "" ];
               CapabilityBoundingSet = [ "" ];
@@ -432,25 +447,26 @@
           ];
 
           # signal and management.ProxyService are bidirectional grpc streams: a
-          # nonzero readTimeout cuts their request body. traefik has no
-          # header-only timeout, so connections that never send a byte are held
-          # forever; traefik-connlimit bounds that per source address
+          # nonzero readTimeout/writeTimeout cuts active streams. idleTimeout
+          # only reaps idle keep-alive sockets between requests; traefik-connlimit
+          # bounds concurrent connections per source address
           services.traefik.staticConfigOptions = {
             entryPoints.websecure = {
               allowACMEByPass = true;
               transport.respondingTimeouts = {
                 readTimeout = "0s";
                 writeTimeout = "0s";
-                idleTimeout = "0s";
+                idleTimeout = "180s";
               };
             };
             serversTransport.forwardingTimeouts = {
               responseHeaderTimeout = "0s";
-              idleConnTimeout = "0s";
+              idleConnTimeout = "90s";
             };
           };
 
-          # busiest legitimate source held 14 connections in 2026-09
+          # busiest legitimate source held 14 connections in 2026-09; group ipv6
+          # by /48 so a single allocation cannot multiply the cap across /64s
           networking.nftables.tables.traefik-connlimit = {
             family = "inet";
             content = ''
@@ -460,10 +476,10 @@
               set quic6 { type ipv6_addr; flags dynamic; size 65535; }
               chain input {
                 type filter hook input priority filter - 1; policy accept;
-                tcp dport { ${tcpPorts} } ct state new add @conn4 { ip saddr ct count over 128 } counter reject with tcp reset
-                tcp dport { ${tcpPorts} } ct state new add @conn6 { ip6 saddr and ffff:ffff:ffff:ffff:: ct count over 128 } counter reject with tcp reset
-                udp dport 443 ct state new add @quic4 { ip saddr ct count over 128 } counter drop
-                udp dport 443 ct state new add @quic6 { ip6 saddr and ffff:ffff:ffff:ffff:: ct count over 128 } counter drop
+                tcp dport { 80, ${tcpPorts} } ct state new add @conn4 { ip saddr ct count over 64 } counter reject with tcp reset
+                tcp dport { 80, ${tcpPorts} } ct state new add @conn6 { ip6 saddr and ffff:ffff:ffff:: ct count over 64 } counter reject with tcp reset
+                udp dport 443 ct state new add @quic4 { ip saddr ct count over 64 } counter drop
+                udp dport 443 ct state new add @quic6 { ip6 saddr and ffff:ffff:ffff:: ct count over 64 } counter drop
               }
             '';
           };

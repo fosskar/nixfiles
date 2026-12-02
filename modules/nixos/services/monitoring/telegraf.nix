@@ -247,7 +247,42 @@
           };
         };
 
-        systemd.services.telegraf.path = lib.optional (!isVM) pkgs.lm_sensors;
+        systemd.services.telegraf = {
+          path = lib.optional (!isVM) pkgs.lm_sensors;
+          serviceConfig = {
+            ProtectSystem = "strict";
+            ProtectHome = true;
+            PrivateTmp = true;
+            ProtectClock = true;
+            ProtectControlGroups = true;
+            ProtectHostname = true;
+            ProtectKernelLogs = true;
+            ProtectKernelModules = true;
+            ProtectKernelTunables = true;
+            LockPersonality = true;
+            RestrictAddressFamilies = [
+              "AF_UNIX"
+              "AF_INET"
+              "AF_INET6"
+              "AF_NETLINK"
+            ];
+            RestrictNamespaces = true;
+            RestrictRealtime = true;
+            RestrictSUIDSGID = true;
+            SystemCallArchitectures = "native";
+          }
+          # bare-metal hosts invoke capability-wrapped smartctl/nvme and read /dev/{zfs,nvidia*}
+          // lib.optionalAttrs (isVM && !zfsEnabled && !nvidiaEnabled) {
+            NoNewPrivileges = true;
+            PrivateDevices = true;
+            CapabilityBoundingSet = [ "CAP_NET_RAW" ];
+            SystemCallFilter = [
+              "@system-service"
+              "~@privileged"
+              "~@resources"
+            ];
+          };
+        };
 
         # --- grafana ---
 

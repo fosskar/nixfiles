@@ -14,7 +14,11 @@
         lib.unique
       ];
       publicIP = lib.attrByPath [ config.networking.hostName "wan" ] null flake-self.hosts;
-      trustedIPs = clanMeshIPs ++ lib.optional (publicIP != null) publicIP;
+      publicIP6 = lib.attrByPath [ config.networking.hostName "wan6" ] null flake-self.hosts;
+      trustedIPs =
+        clanMeshIPs
+        ++ lib.optional (publicIP != null) publicIP
+        ++ lib.optional (publicIP6 != null) publicIP6;
       # one overflow can mix vhosts, so a per-vhost all() never matches;
       # the predicate is the union and any unlisted event still bans
       benignProbing = [

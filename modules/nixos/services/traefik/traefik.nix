@@ -1,4 +1,4 @@
-# shared traefik base (entrypoints, acme, logs, geoblock); other modules merge in routes
+# shared traefik base (entrypoints, acme, logs); other modules merge in routes
 {
   flake.modules.nixos.traefik =
     {
@@ -53,9 +53,7 @@
               websecure = {
                 address = ":443";
                 http = {
-                  middlewares = lib.optionals config.services.crowdsec.enable [ "crowdsec@file" ] ++ [
-                    "geoblock@file"
-                  ];
+                  middlewares = lib.optionals config.services.crowdsec.enable [ "crowdsec@file" ];
                 };
                 http3 = { };
                 # readTimeout is 0 for netbird's grpc streams; this bounds how
@@ -105,7 +103,35 @@
           }
         ];
 
-        systemd.services.traefik.serviceConfig.StateDirectory = "traefik";
+        systemd.services.traefik.serviceConfig = {
+          StateDirectory = "traefik";
+          ProtectSystem = lib.mkForce "strict";
+          ReadWritePaths = [ "/var/log/traefik" ];
+          LockPersonality = true;
+          ProcSubset = "pid";
+          ProtectClock = true;
+          ProtectControlGroups = true;
+          ProtectHostname = true;
+          ProtectKernelLogs = true;
+          ProtectKernelModules = true;
+          ProtectKernelTunables = true;
+          ProtectProc = "invisible";
+          RemoveIPC = true;
+          RestrictAddressFamilies = [
+            "AF_UNIX"
+            "AF_INET"
+            "AF_INET6"
+          ];
+          RestrictNamespaces = true;
+          RestrictRealtime = true;
+          RestrictSUIDSGID = true;
+          SystemCallArchitectures = "native";
+          SystemCallFilter = [
+            "@system-service"
+            "~@privileged"
+            "~@resources"
+          ];
+        };
 
         # traefik reopens access.log on USR1; crowdsec file acquisition follows rotation
         services.logrotate.settings."/var/log/traefik/access.log" = {

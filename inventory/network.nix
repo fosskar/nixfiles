@@ -81,8 +81,10 @@
       };
     };
 
+    # keep tor onion ssh off the public edge (gateway has yggdrasil, netbird,
+    # iroh-ssh, and hetzner's console)
     tor = {
-      roles.server.tags = [ "nixos" ];
+      roles.server.tags = [ "home" ];
     };
 
     iroh-ssh = {
@@ -95,6 +97,37 @@
           { lib, ... }:
           {
             clan.core.vars.generators."p2p-ssh-iroh-iroh-ssh".files.ticket.secret = lib.mkForce true;
+            systemd.services.p2p-ssh-iroh-iroh-ssh.serviceConfig = {
+              AmbientCapabilities = [ "" ];
+              CapabilityBoundingSet = [ "" ];
+              LockPersonality = true;
+              PrivateDevices = true;
+              ProcSubset = "pid";
+              ProtectClock = true;
+              ProtectControlGroups = true;
+              ProtectHostname = true;
+              ProtectKernelLogs = true;
+              ProtectKernelModules = true;
+              ProtectKernelTunables = true;
+              ProtectProc = "invisible";
+              RemoveIPC = true;
+              RestrictAddressFamilies = [
+                "AF_UNIX"
+                "AF_INET"
+                "AF_INET6"
+                "AF_NETLINK"
+              ];
+              RestrictNamespaces = true;
+              RestrictRealtime = true;
+              RestrictSUIDSGID = true;
+              SystemCallArchitectures = "native";
+              SystemCallFilter = [
+                "@system-service"
+                "~@privileged"
+                "~@resources"
+              ];
+              UMask = "0077";
+            };
           }
         )
       ];

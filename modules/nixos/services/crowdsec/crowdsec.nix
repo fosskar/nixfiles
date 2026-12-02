@@ -47,17 +47,11 @@
                 ];
                 labels.type = "syslog";
               }
-              {
-                source = "journalctl";
-                journalctl_filter = [ "_TRANSPORT=kernel" ];
-                labels.type = "syslog";
-              }
             ];
           };
 
           hub.collections = [
             "crowdsecurity/linux-lpe"
-            "crowdsecurity/iptables"
             "crowdsecurity/sshd-impossible-travel"
             "crowdsecurity/appsec-virtual-patching"
             "crowdsecurity/appsec-generic-rules"
@@ -66,9 +60,47 @@
 
         services.crowdsec-firewall-bouncer = {
           enable = true;
+          createRulesets = false;
           settings.mode = "nftables";
           registerBouncer.enable = true;
         };
+
+        # custom nftables rulesets: run before traefik-connlimit (filter - 1)
+        # and nixos-fw (filter), and attach counters so dropped traffic is visible
+        networking.nftables.tables = {
+          crowdsec = {
+            family = "ip";
+            content = ''
+              set crowdsec-blacklists {
+                type ipv4_addr
+                flags timeout
+              }
+
+              chain crowdsec-chain {
+                type filter hook input priority filter - 5; policy accept;
+                ip saddr @crowdsec-blacklists counter drop
+              }
+            '';
+          };
+          crowdsec6 = {
+            family = "ip6";
+            content = ''
+              set crowdsec6-blacklists {
+                type ipv6_addr
+                flags timeout
+              }
+
+              chain crowdsec6-chain {
+                type filter hook input priority filter - 5; policy accept;
+                ip6 saddr @crowdsec6-blacklists counter drop
+              }
+            '';
+          };
+        };
+
+        # StateDirectory creates a symlink for this DynamicUser unit, which
+        # conflicts with nixpkgs' tmpfiles directory rule
+        systemd.tmpfiles.settings."10-crowdsec-firewall-bouncer" = lib.mkForce { };
 
         services.telegraf.extraConfig.inputs.prometheus = lib.mkIf config.services.telegraf.enable [
           {

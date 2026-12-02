@@ -148,7 +148,7 @@ minisforum ms-a2 (ryzen 9 9955hx, intel arc pro b50, 96gb ddr5), btrfs root with
 hetzner vps cx23, public edge
 
 - netbird server: management, signal, relay, dashboard, and the proxy for public `*.fosskar.eu` ingress
-- traefik with geoblock; crowdsec with traefik and firewall bouncers
+- traefik frontend; crowdsec with firewall, traefik (stream + appsec), and netbird-proxy bouncers
 - borgbackup of `/persist` to the hetzner storage box
 - srvos hetzner-cloud preset, sshd reachable only over the overlay networks
 

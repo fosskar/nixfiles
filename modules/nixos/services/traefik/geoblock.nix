@@ -1,13 +1,16 @@
 {
-  flake.modules.nixos.traefik =
+  flake.modules.nixos.traefikGeoblock =
     { pkgs, ... }:
     let
       moduleName = "github.com/PascalMinder/geoblock";
       src = pkgs.local.traefik-plugin-geoblock.src;
     in
     {
-      services.traefik.staticConfigOptions.experimental.localPlugins.geoblock = {
-        inherit moduleName;
+      services.traefik.staticConfigOptions = {
+        entryPoints.websecure.http.middlewares = [ "geoblock@file" ];
+        experimental.localPlugins.geoblock = {
+          inherit moduleName;
+        };
       };
       nixfiles.traefik.localPlugins.${moduleName} = src;
 

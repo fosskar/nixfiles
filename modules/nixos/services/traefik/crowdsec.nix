@@ -41,7 +41,8 @@
             enabled = true;
             crowdsecLapiKeyFile = apiKeyFile;
             crowdsecLapiHost = config.services.crowdsec.settings.config.api.server.listen_uri;
-            crowdsecMode = "live";
+            crowdsecMode = "stream";
+            updateIntervalSeconds = 10;
             crowdsecAppsecEnabled = true;
             crowdsecAppsecHost = "127.0.0.1:7422";
             # since v1.7 the default rejects requests whose body appsec cannot
@@ -52,6 +53,11 @@
         };
 
         nixfiles.traefik.localPlugins.${pluginModule} = pluginSrc;
+
+        systemd.services.traefik = {
+          after = [ "crowdsec.service" ];
+          wants = [ "crowdsec.service" ];
+        };
 
         systemd.services.crowdsec-traefik-bouncer-register = {
           description = "register crowdsec traefik bouncer";

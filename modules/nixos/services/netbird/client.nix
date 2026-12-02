@@ -17,6 +17,8 @@
             name = lib.mkDefault "netbird";
             interface = lib.mkDefault "wt0";
             hardened = lib.mkDefault false;
+            # nixos-fw never sees wt0 traffic (netbird prepends iifname wt0 accept)
+            openInternalFirewall = lib.mkDefault false;
             port = lib.mkDefault 51820;
             # ICE must not gather yggdrasil addresses: netbird picked a
             # 200::/7 candidate pair for gateway<->nixbox, which carried no
@@ -58,27 +60,44 @@
         systemd.services.netbird.enableStrictShellChecks = false;
 
         systemd.services.netbird.serviceConfig =
-          lib.mkIf (!config.services.netbird.clients.default.hardened)
-            {
-              # the daemon chmods its socket 0666 and serves rpcs such as `down` to
-              # any caller; the runtime dir limits it to root and the client group
-              RuntimeDirectoryMode = "0750";
-              Group = config.services.netbird.clients.default.user.group;
-              PrivateTmp = true;
-              ProtectSystem = "strict";
-              ProtectHome = false;
-              NoNewPrivileges = false;
-              LockPersonality = true;
-              RestrictRealtime = true;
-              SystemCallArchitectures = "native";
-              ReadWritePaths = [
-                "/etc/ssh"
-                "/home"
-                "/var/lib/lastlog"
-                config.services.netbird.clients.default.dir.state
-                config.services.netbird.clients.default.dir.runtime
-              ];
-            };
+          let
+            sshEnabled = lib.attrByPath [
+              "services"
+              "netbird"
+              "clients"
+              "default"
+              "config"
+              "ServerSSHAllowed"
+            ] true config;
+          in
+          lib.mkIf (!config.services.netbird.clients.default.hardened) {
+            # the daemon chmods its socket 0666 and serves rpcs such as `down` to
+            # any caller; the runtime dir limits it to root and the client group
+            RuntimeDirectoryMode = "0750";
+            Group = config.services.netbird.clients.default.user.group;
+            PrivateTmp = true;
+            ProtectSystem = "strict";
+            ProtectHome = !sshEnabled;
+            NoNewPrivileges = !sshEnabled;
+            LockPersonality = true;
+            ProtectClock = true;
+            ProtectControlGroups = true;
+            ProtectHostname = true;
+            ProtectKernelLogs = true;
+            ProtectKernelModules = true;
+            RestrictRealtime = true;
+            RestrictSUIDSGID = true;
+            SystemCallArchitectures = "native";
+            ReadWritePaths = [
+              config.services.netbird.clients.default.dir.state
+              config.services.netbird.clients.default.dir.runtime
+            ]
+            ++ lib.optionals sshEnabled [
+              "/etc/ssh"
+              "/home"
+              "/var/lib/lastlog"
+            ];
+          };
 
         users.groups = lib.mapAttrs' (
           _name: client:

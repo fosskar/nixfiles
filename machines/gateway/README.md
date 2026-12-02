@@ -16,8 +16,8 @@ three defense layers protect inbound traffic before requests reach services.
   │  stateless packet filter at the hypervisor level,   │
   │  before the VM even sees the packet.                │
   │                                                     │
-  │  allow: TCP 22, 80, 443, 6443, 6445-6446            │
-  │         UDP 3478, 51820-51821                       │
+  │  allow: TCP 80, 443, 2222, 6443, 6446               │
+  │         UDP 443, 3478, 51821                        │
   │  (set in the hetzner console, not in this repo)     │
   │  drop:  everything else                             │
   └──────────────────────┬──────────────────────────────┘
@@ -26,40 +26,38 @@ three defense layers protect inbound traffic before requests reach services.
   ┌─────────────────────────────────────────────────────┐
   │  layer 2: nftables in kernel                        │
   │                                                     │
-  │  two independent chains on the input hook:          │
-  │                                                     │
-  │  crowdsec firewall bouncer                          │
+  │  crowdsec firewall bouncer (priority filter - 5)    │
   │  ├ nftables set of banned IPs (IPv4 + IPv6)         │
   │  ├ populated by crowdsec LAPI decisions             │
   │  ├ includes CAPI community blocklist                │
-  │  └ match → drop (before any userspace)              │
+  │  └ match → counter drop (before connlimit/userspace)│
   │                                                     │
-  │  nixos firewall                                     │
+  │  traefik-connlimit & gateway-edge (filter - 1)      │
+  │  ├ per-IPv4 / IPv6 /48 connlimit (64) on 80,443,2222│
+  │  └ drops eth0 UDP 5353 (clan-core mDNS rule)        │
+  │                                                     │
+  │  nixos firewall (priority filter)                   │
   │  ├ default policy: drop                             │
-  │  ├ open: TCP 80, 443, 6443, 6446                    │
+  │  ├ open: TCP 80, 443, 2222, 6443, 6446              │
   │  │       UDP 443, 3478, 51821                       │
-  │  ├ ygg only: TCP 22, 7480, 9273, 18876              │
+  │  ├ ygg only: TCP 22, 9273, 18876                    │
   │  └ wt0 (netbird tunnel): bypassed, netbird ACL only │
   └──────────────────────┬──────────────────────────────┘
                          │ TCP 80 redirects to 443
                          │ TCP 443
                          ▼
   ┌─────────────────────────────────────────────────────┐
-  │  layer 3: traefik reverse proxy (:443)              │
+  │  layer 3: traefik (:443) + netbird-proxy (:8443)    │
   │                                                     │
-  │  entrypoint middlewares, applied to every request:   │
+  │  nb.fosskar.eu (HTTP terminated by traefik):        │
+  │  └ crowdsec bouncer plugin (stream mode + AppSec)   │
+  │    ├ synced every 10s from LAPI, ban → 403          │
+  │    └ AppSec WAF (:7422) on nb.fosskar.eu requests   │
   │                                                     │
-  │  1. crowdsec bouncer plugin (live mode)              │
-  │     └ queries crowdsec LAPI for each new IP         │
-  │     └ caches result locally (default 60s)           │
-  │     └ active ban decision → 403                     │
-  │                                                     │
-  │  2. geoblock plugin                                 │
-  │     └ resolves client IP → country via geojs.io     │
-  │     └ whitelist mode: only DE allowed               │
-  │     └ non-DE → 403                                  │
-  │                                                     │
-  │  then routing by Host + Path to localhost services  │
+  │  *.fosskar.eu (TCP HostSNI(*) passthrough):         │
+  │  └ netbird-proxy (PROXY protocol v2)                │
+  │    ├ built-in crowdsec stream bouncer               │
+  │    └ per-service local GeoLite2 country allowlist   │
   └─────────────────────────────────────────────────────┘
 ```
 
@@ -73,7 +71,7 @@ decisions.
   ┌─────────────────── security engine ───────────────────┐
   │                                                       │
   │  log processor                                        │
-  │  ├ acquires logs from journald (sshd, kernel, syslog) │
+  │  ├ acquires logs from journald (root syslog, proxy)   │
   │  ├ acquires traefik access.log (HTTP requests)        │
   │  ├ parses and enriches log lines                      │
   │  ├ matches against scenario definitions               │
@@ -93,23 +91,23 @@ decisions.
             │                           │
             ▼                           ▼
   ┌───────────────────┐   ┌─────────────────────────────┐
-  │ firewall bouncer  │   │ traefik bouncer plugin      │
+  │ firewall bouncer  │   │ traefik & netbird-proxy     │
+  │                   │   │ bouncers (stream mode)      │
+  │ polls LAPI every  │   │                             │
+  │ 10s, maintains    │   │ sync LAPI stream every 10s; │
+  │ nftables sets     │   │ traefik also forwards       │
+  │ (filter - 5)      │   │ nb.fosskar.eu to AppSec WAF │
   │                   │   │                             │
-  │ polls LAPI for    │   │ runs inside traefik process │
-  │ ban decisions,    │   │ live mode: queries LAPI per │
-  │ maintains nftables│   │ new IP, caches result       │
-  │ set of banned IPs │   │                             │
-  │                   │   │ ban decision → HTTP 403     │
-  │ kernel-level drop │   │ no decision → pass through  │
-  │ before userspace  │   │                             │
+  │ kernel-level drop │   │ ban decision → HTTP 403     │
+  │ before userspace  │   │ no decision → pass through  │
   └───────────────────┘   └─────────────────────────────┘
 ```
 
-**why two bouncers?** the firewall bouncer blocks at the kernel level: banned
-IPs can't reach any service at all (SSH, traefik, wireguard, everything). the
-traefik bouncer adds a second check at the application layer, specifically for
-HTTP traffic. this catches bans that were just created (before the firewall
-bouncer's next poll) and enables finer-grained HTTP-specific decisions.
+**why three bouncers?** the firewall bouncer drops banned IPs at the kernel
+level before packets reach userspace (all TCP/UDP services). the traefik
+bouncer adds stream-mode HTTP enforcement plus AppSec WAF inspection for
+`nb.fosskar.eu`, and `netbird-proxy`'s built-in stream bouncer enforces
+per-service CrowdSec policies on proxied `*.fosskar.eu` services.
 
 **CAPI (central API):** every crowdsec instance shares its local attack signals
 with the central API. in return, it receives a curated community blocklist of
@@ -121,22 +119,18 @@ crowdsec: attack intelligence is shared across all users.
 | collection                              | detects                                             |
 | --------------------------------------- | --------------------------------------------------- |
 | `crowdsecurity/linux-lpe`               | local privilege escalation attempts                 |
-| `crowdsecurity/iptables`                | patterns in firewall logs                           |
 | `crowdsecurity/sshd-impossible-travel`  | SSH logins from geographically impossible locations |
 | `crowdsecurity/appsec-virtual-patching` | known application vulnerabilities (virtual patch)   |
 | `crowdsecurity/appsec-generic-rules`    | generic application security patterns               |
 | `crowdsecurity/traefik`                 | HTTP scanning, probing, path traversal, crawlers    |
 
-## geoblock
+## geoblocking
 
-traefik plugin ([PascalMinder/geoblock](https://github.com/PascalMinder/geoblock)).
-resolves client IP to country code via [geojs.io](https://get.geojs.io) API.
-operates in whitelist mode: only DE (germany) passes. local/private IPs are
-always allowed. results are cached to reduce API calls.
-
-this is a separate layer from crowdsec: it doesn't care about behavior, just
-geography. most automated scanning comes from outside DE, so this eliminates a
-large volume of noise before crowdsec even sees it.
+geo-restrictions are enforced per-service inside `netbird-proxy` using its local
+GeoLite2 database (configured in the NetBird UI). `nb.fosskar.eu` is intentionally
+not geo-restricted so roaming NetBird clients can still reach the control plane
+outside DE. (`modules/nixos/services/traefik/geoblock.nix` remains available as
+the opt-in `flake.modules.nixos.traefikGeoblock` feature.)
 
 ## service binding
 
@@ -185,14 +179,14 @@ peers): beszel-agent `:18876` and telegraf `:9273`.
 
 ## non-HTTP services
 
-yggdrasil (TCP 6443, TLS 6446), netbird's wireguard (51821) and STUN (3478) don't
-go through traefik. they pass through hetzner firewall → crowdsec nftables
+yggdrasil (TCP 6443, TLS 6446), netbird TCP proxy services (TCP 2222 for
+Tangled knot SSH), netbird's wireguard (UDP 51821), and STUN (UDP 3478) don't
+go through traefik HTTP. they pass through hetzner firewall → crowdsec nftables
 blacklist → nixos firewall → directly to the service.
 
 SSH (22) is not opened in the nixos firewall (`services.openssh.openFirewall =
-false`); sshd is reachable only over yggdrasil, netbird (`wt0`) and
-p2p-ssh-iroh. the hetzner firewall entries for TCP 22 and 6445 are therefore
-unused (nothing listens on 6445).
+false`); sshd is reachable only over yggdrasil, netbird (`wt0`), and
+p2p-ssh-iroh (tor onion SSH is disabled on gateway).
 
 ## persistence
 

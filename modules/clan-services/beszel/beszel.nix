@@ -643,6 +643,9 @@
                 lib,
                 ...
               }:
+              let
+                isVM = lib.any (m: m == "xen-blkfront" || m == "virtio_console") config.boot.initrd.kernelModules;
+              in
               {
                 clan.core.vars.generators.beszel = {
                   share = true;
@@ -662,7 +665,7 @@
 
                 services.beszel.agent = {
                   enable = true;
-                  smartmon.enable = true;
+                  smartmon.enable = lib.mkDefault (!isVM);
                   environment = {
                     LISTEN = toString settings.port;
                     FILESYSTEM = settings.filesystem;
@@ -683,11 +686,12 @@
                 };
 
                 systemd.services.beszel-agent.serviceConfig = {
-                  SupplementaryGroups = [
-                    "video"
-                    "render"
-                  ]
-                  ++ lib.optionals config.virtualisation.podman.enable [ "podman" ];
+                  SupplementaryGroups =
+                    lib.optionals (!isVM) [
+                      "video"
+                      "render"
+                    ]
+                    ++ lib.optionals config.virtualisation.podman.enable [ "podman" ];
                   BindReadOnlyPaths = [ "/run/dbus/system_bus_socket" ];
                 };
               };
