@@ -262,6 +262,9 @@ in
             SILO_PUBLIC_URL = "https://${localHost}";
             # clients connect via https://media.nx3.eu; :8190 is firewalled on srv
             SILO_LAN_DISCOVERY = "false";
+            # silo sits behind caddy on loopback; keep kernel tcp send-buffer
+            # autotuning instead of warning about missing CAP_NET_ADMIN
+            SILO_NET_TCP_SEND_BUFFER = "off";
             # the silo apps use the native api; nothing here uses the
             # jellyfin or audiobookshelf compatible listeners
             SILO_JELLYFIN_ENABLED = "false";
@@ -311,6 +314,7 @@ in
               "nixworker-node-key:${generators.silo-transcode-nixworker.files.node-key.path}"
             ]
             ++ lib.optional meilisearch.enable "meilisearch-api-key:${generators.silo-meilisearch.files.api-key.path}";
+            ExecStartPre = "${lib.getExe' pkgs.coreutils "mkdir"} -p /tmp/silo-transcode";
             ExecStart = lib.getExe pkgs.local.silo-server;
             # the restart button in the admin ui exits cleanly
             Restart = "always";
@@ -808,6 +812,7 @@ in
       # when given a by-path symlink, and nodemetrics keys sessions by renderD*
       startScript = pkgs.writeShellScript "silo-transcode-start" ''
         set -eu
+        ${lib.getExe' pkgs.coreutils "mkdir"} -p /tmp/silo-transcode
         export SILO_NODE_HW_DEVICE="$(${lib.getExe' pkgs.coreutils "readlink"} -f ${lib.escapeShellArg hwDeviceByPath})"
         exec ${lib.getExe pkgs.local.silo-server}
       '';
@@ -836,6 +841,8 @@ in
           SILO_NODE_MAX_TRANSCODES = "4";
           # align drain timeout with TimeoutStopSec (+1m margin)
           SILO_NODE_DRAIN_TIMEOUT = "2m";
+          # keep kernel tcp send-buffer autotuning without CAP_NET_ADMIN
+          SILO_NET_TCP_SEND_BUFFER = "off";
           LIBVA_DRIVER_NAME = "iHD";
           FONTCONFIG_FILE = subtitleFonts pkgs;
           HOME = "/tmp";
