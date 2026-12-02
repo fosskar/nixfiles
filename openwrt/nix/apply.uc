@@ -93,6 +93,15 @@ function installed(names) {
 	return set;
 }
 
+if (!plan) {
+	for (let d in fs.lsdir(state) ?? []) {
+		if (fs.stat(state + '/' + d + '/pending'))
+			die(sprintf('unconfirmed apply in %s/%s, wait for its rollback\n', state, d));
+		if (fs.stat(state + '/' + d + '/confirmed') || fs.stat(state + '/' + d + '/rolled-back'))
+			run('rm -rf ' + q(state + '/' + d));
+	}
+}
+
 let changed = false;
 let have_pkgs = installed([ ...cfg.remove_packages, ...cfg.packages ]);
 let remove = filter(cfg.remove_packages, p => have_pkgs[p]);
@@ -137,15 +146,6 @@ for (let s in cfg.disable_services) {
 	act(q(init) + ' stop');
 	if (s == 'firewall')
 		act('nft flush ruleset');
-}
-
-if (!plan) {
-	for (let d in fs.lsdir(state) ?? []) {
-		if (fs.stat(state + '/' + d + '/pending'))
-			die(sprintf('unconfirmed apply in %s/%s, wait for its rollback\n', state, d));
-		if (fs.stat(state + '/' + d + '/confirmed') || fs.stat(state + '/' + d + '/rolled-back'))
-			run('rm -rf ' + q(state + '/' + d));
-	}
 }
 
 // --- uci: staged in a copy of /etc/config, which also keeps pending luci

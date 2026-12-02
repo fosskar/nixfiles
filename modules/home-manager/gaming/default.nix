@@ -68,7 +68,7 @@
             background_alpha = 0.4;
             font_size = 14;
 
-            background_color = 20202;
+            background_color = "020202";
             position = "top-left";
             text_color = "ffffff";
             round_corners = 5;

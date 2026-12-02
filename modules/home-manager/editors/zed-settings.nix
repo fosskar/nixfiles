@@ -307,7 +307,7 @@ _: {
                     {
                       fileMatch = [
                         "renovate.json"
-                        ".renocaterc"
+                        ".renovaterc"
                         ".renovaterc.json"
                       ];
                       url = "https://docs.renovatebot.com/renovate-schema.json";

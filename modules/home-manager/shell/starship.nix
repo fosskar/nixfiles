@@ -51,7 +51,7 @@ _: {
             shell = [ "sh" ];
             command = ''
               jj log -r@ --no-graph --ignore-working-copy --color=never -T '"󰘬 " ++ change_id.shortest()' 2>/dev/null \
-                || { b=$(git branch --show-current 2>/dev/null || git rev-parse --short HEAD 2>/dev/null) && printf ' %s' "$b"; }
+                || { b=$(git branch --show-current 2>/dev/null); [ -n "$b" ] || b=$(git rev-parse --short HEAD 2>/dev/null); [ -n "$b" ] && printf ' %s' "$b"; }
             '';
             format = "([$output](${theme.ansi.normal.magenta}) )";
           };

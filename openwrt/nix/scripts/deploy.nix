@@ -70,7 +70,8 @@ pkgs.writeShellApplication {
 
     secrets='{}'
     for f in "''${SOPS_FILES[@]}"; do
-      secrets=$(jq -s 'add' <(printf '%s' "$secrets") <(sops -d --output-type json "$f"))
+      decrypted=$(sops -d --output-type json "$f")
+      secrets=$(jq -s 'add' <(printf '%s' "$secrets") <(printf '%s' "$decrypted"))
     done
 
     # reuse the salt of the current hash so an unchanged password renders the same hash

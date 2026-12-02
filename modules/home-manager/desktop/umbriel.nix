@@ -85,14 +85,6 @@
             # all windows
             { blur = true; }
             {
-              match.app_id = "^dev\\.noctalia\\.Noctalia(\\.Settings)?$";
-              default_floating = true;
-              default_floating_size_px = {
-                width = 1080;
-                height = 920;
-              };
-            }
-            {
               match.title = "^notificationtoasts_\\d+_desktop$";
               match.app_id = "^steam$";
               default_position = {
@@ -127,17 +119,6 @@
 
           layer_rule = [
             {
-              match.namespace = "^noctalia-(bar-[^\"]+|notification|dock|panel|attached-panel|osd|desktop-widget-[^\"]*)$";
-              blur = true;
-              blur_ignore_alpha = 0.5;
-              blur_popups = true;
-            }
-            # panels open over windows, so they blur live content instead of the cached wallpaper
-            {
-              match.namespace = "^noctalia-(notification|dock|panel|attached-panel|osd)$";
-              blur_optimized = false;
-            }
-            {
               match.namespace = "^(pi-chat|quickshell)(-.+)?$";
               blur = true;
               blur_popups = true;
@@ -152,21 +133,6 @@
             "Mod+T" = noRepeat "spawn ghostty";
             "Mod+D" = noRepeat "spawn focus-or-spawn WebCord webcord";
             "Mod+Y" = noRepeat "spawn focus-or-spawn Element element-desktop";
-
-            # noctalia shell, same binds as on niri
-            "Mod+Space" = noRepeat "spawn noctalia msg panel-toggle launcher";
-            "Mod+B" = noRepeat "spawn noctalia msg panel-toggle clipboard";
-            "Mod+X" = noRepeat "spawn noctalia msg panel-toggle session";
-            "Mod+Shift+L" = noRepeat "spawn noctalia msg session lock";
-            "Mod+M" = noRepeat "spawn noctalia msg panel-toggle control-center";
-            "Alt+Tab" = noRepeat "spawn noctalia msg window-switcher hold";
-            "Alt+Shift+Tab" = noRepeat "spawn noctalia msg window-switcher hold reverse";
-            "XF86AudioRaiseVolume" = whenLocked "spawn noctalia msg volume-up";
-            "XF86AudioLowerVolume" = whenLocked "spawn noctalia msg volume-down";
-            "XF86AudioMute" = whenLocked "spawn noctalia msg volume-mute";
-            "XF86AudioMicMute" = whenLocked "spawn noctalia msg mic-mute";
-            "XF86MonBrightnessUp" = whenLocked "spawn noctalia msg brightness-up";
-            "XF86MonBrightnessDown" = whenLocked "spawn noctalia msg brightness-down";
 
             # media controls
             "XF86AudioPlay" = whenLocked "spawn playerctl play-pause";

@@ -92,6 +92,7 @@ let
         "nixbox"
         "nixworker"
         "desktop"
+        "laptop"
         "ha-green"
       ]
   );
@@ -399,7 +400,7 @@ in
         lgtv = {
           _type = "host";
           name = "lgtv";
-          ip = "192.168.10.201";
+          ip = "192.168.10.154";
           mac = "04:09:86:54:2C:B0";
         };
         jetkvm_nixworker = {

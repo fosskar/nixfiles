@@ -17,6 +17,7 @@
               pkgs.nil
               pkgs.nixd
               pkgs.nixfmt
+              pkgs.shfmt
             ];
             extensions = [
               "basher"
