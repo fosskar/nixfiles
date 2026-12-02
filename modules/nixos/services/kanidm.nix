@@ -65,7 +65,8 @@
 
           online_backup = {
             path = backupDir;
-            schedule = "00 3 * * *";
+            # run before nixbox's 03:00 borgbackup job
+            schedule = "30 2 * * *";
             versions = 7;
           };
         };

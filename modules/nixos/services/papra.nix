@@ -3,6 +3,7 @@
     {
       flake-self,
       config,
+      lib,
       pkgs,
       ...
     }:
@@ -138,5 +139,24 @@
           conditions = [ "[STATUS] == 200" ];
         }
       ];
+
+      clan.core.state.papra = {
+        folders = [
+          "/var/backup/papra"
+          documentsDir
+        ];
+        preBackupScript = ''
+          export PATH=${
+            lib.makeBinPath [
+              pkgs.sqlite
+              pkgs.coreutils
+            ]
+          }
+          mkdir -p /var/backup/papra
+          if [ -f /var/lib/papra/db.sqlite ]; then
+            sqlite3 -nofollow /var/lib/papra/db.sqlite ".timeout 120000" ".backup '/var/backup/papra/db.sqlite'"
+          fi
+        '';
+      };
     };
 }

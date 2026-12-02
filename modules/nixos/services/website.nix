@@ -156,5 +156,7 @@
         REDIRECT_DOMAINS = publicHost;
         OG_PASSTHROUGH = true;
       };
+
+      clan.core.state.liwan.folders = [ "/var/lib/private/liwan" ];
     };
 }

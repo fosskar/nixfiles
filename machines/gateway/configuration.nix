@@ -40,6 +40,9 @@
     '';
   };
 
+  # virtual machine has no firmware updates
+  services.fwupd.enable = false;
+
   # don't retain .drvs on this server (keep-outputs already defaults off)
   nix.settings.keep-derivations = false;
 

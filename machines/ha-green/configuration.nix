@@ -10,6 +10,9 @@
 
   system.etc.overlay.mutable = false;
 
+  # SBC has no LVFS firmware updates
+  services.fwupd.enable = false;
+
   # the haGreen module sets the board's consoles; srvos would append ttyS0/ttyAMA0 last
   srvos.boot.consoles = [ ];
 

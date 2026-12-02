@@ -228,6 +228,22 @@
             conditions = [ "[STATUS] == 200" ];
           }
         ];
+
+        clan.core.state.larapaper = {
+          folders = [ "/var/backup/larapaper" ];
+          preBackupScript = ''
+            export PATH=${
+              lib.makeBinPath [
+                pkgs.sqlite
+                pkgs.coreutils
+              ]
+            }
+            mkdir -p /var/backup/larapaper
+            if [ -f ${environment.DB_DATABASE} ]; then
+              sqlite3 -nofollow ${environment.DB_DATABASE} ".timeout 120000" ".backup '/var/backup/larapaper/database.sqlite'"
+            fi
+          '';
+        };
       }
       // lib.optionalAttrs (options ? preservation) {
         preservation.preserveAt."/persist".directories = [

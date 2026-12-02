@@ -236,6 +236,238 @@
           "description": "No successful gateway Borg post-backup command was logged during the last 30 hours."
         },
         "isPaused": false
+      },
+      {
+        "uid": "8c3e7d194f2a61",
+        "title": "HA-Green backup stale",
+        "condition": "C",
+        "data": [
+          {
+            "refId": "A",
+            "queryType": "statsRange",
+            "relativeTimeRange": {
+              "from": 108000,
+              "to": 0
+            },
+            "datasourceUid": "PD775F2863313E6C7",
+            "model": {
+              "datasource": {
+                "type": "victoriametrics-logs-datasource",
+                "uid": "PD775F2863313E6C7"
+              },
+              "editorMode": "code",
+              "expr": "_HOSTNAME:ha-green UNIT:borgbackup-job-storagebox.service _msg:\"Deactivated successfully\" | stats count() as successes",
+              "intervalMs": 1000,
+              "legendFormat": "ha-green",
+              "maxDataPoints": 43200,
+              "queryType": "statsRange",
+              "refId": "A"
+            }
+          },
+          {
+            "refId": "B",
+            "relativeTimeRange": {
+              "from": 0,
+              "to": 0
+            },
+            "datasourceUid": "__expr__",
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [],
+                    "type": "gt"
+                  },
+                  "operator": {
+                    "type": "and"
+                  },
+                  "query": {
+                    "params": ["B"]
+                  },
+                  "reducer": {
+                    "params": [],
+                    "type": "last"
+                  },
+                  "type": "query"
+                }
+              ],
+              "datasource": {
+                "type": "__expr__",
+                "uid": "__expr__"
+              },
+              "expression": "A",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "reducer": "last",
+              "refId": "B",
+              "settings": {
+                "mode": "dropNN"
+              },
+              "type": "reduce"
+            }
+          },
+          {
+            "refId": "C",
+            "relativeTimeRange": {
+              "from": 0,
+              "to": 0
+            },
+            "datasourceUid": "__expr__",
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [1],
+                    "type": "lt"
+                  },
+                  "operator": {
+                    "type": "and"
+                  },
+                  "query": {
+                    "params": []
+                  },
+                  "reducer": {
+                    "params": [],
+                    "type": "last"
+                  },
+                  "type": "query"
+                }
+              ],
+              "datasource": {
+                "type": "__expr__",
+                "uid": "__expr__"
+              },
+              "expression": "B",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "C",
+              "type": "threshold"
+            }
+          }
+        ],
+        "noDataState": "Alerting",
+        "execErrState": "Alerting",
+        "for": "5m",
+        "annotations": {
+          "description": "No successful ha-green Borg post-backup command was logged during the last 30 hours."
+        },
+        "isPaused": false
+      },
+      {
+        "uid": "9a1f4c82b7e503",
+        "title": "Nixworker backup stale",
+        "condition": "C",
+        "data": [
+          {
+            "refId": "A",
+            "queryType": "statsRange",
+            "relativeTimeRange": {
+              "from": 108000,
+              "to": 0
+            },
+            "datasourceUid": "PD775F2863313E6C7",
+            "model": {
+              "datasource": {
+                "type": "victoriametrics-logs-datasource",
+                "uid": "PD775F2863313E6C7"
+              },
+              "editorMode": "code",
+              "expr": "_HOSTNAME:nixworker UNIT:borgbackup-job-storagebox.service _msg:\"Deactivated successfully\" | stats count() as successes",
+              "intervalMs": 1000,
+              "legendFormat": "nixworker",
+              "maxDataPoints": 43200,
+              "queryType": "statsRange",
+              "refId": "A"
+            }
+          },
+          {
+            "refId": "B",
+            "relativeTimeRange": {
+              "from": 0,
+              "to": 0
+            },
+            "datasourceUid": "__expr__",
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [],
+                    "type": "gt"
+                  },
+                  "operator": {
+                    "type": "and"
+                  },
+                  "query": {
+                    "params": ["B"]
+                  },
+                  "reducer": {
+                    "params": [],
+                    "type": "last"
+                  },
+                  "type": "query"
+                }
+              ],
+              "datasource": {
+                "type": "__expr__",
+                "uid": "__expr__"
+              },
+              "expression": "A",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "reducer": "last",
+              "refId": "B",
+              "settings": {
+                "mode": "dropNN"
+              },
+              "type": "reduce"
+            }
+          },
+          {
+            "refId": "C",
+            "relativeTimeRange": {
+              "from": 0,
+              "to": 0
+            },
+            "datasourceUid": "__expr__",
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [1],
+                    "type": "lt"
+                  },
+                  "operator": {
+                    "type": "and"
+                  },
+                  "query": {
+                    "params": []
+                  },
+                  "reducer": {
+                    "params": [],
+                    "type": "last"
+                  },
+                  "type": "query"
+                }
+              ],
+              "datasource": {
+                "type": "__expr__",
+                "uid": "__expr__"
+              },
+              "expression": "B",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "C",
+              "type": "threshold"
+            }
+          }
+        ],
+        "noDataState": "Alerting",
+        "execErrState": "Alerting",
+        "for": "5m",
+        "annotations": {
+          "description": "No successful nixworker Borg post-backup command was logged during the last 30 hours."
+        },
+        "isPaused": false
       }
     ]
   }

@@ -136,5 +136,15 @@
           conditions = [ "[STATUS] == 200" ];
         }
       ];
+
+      clan.core.postgresql.enable = true;
+      clan.core.postgresql.databases.netbox = {
+        create.enable = false;
+        restore.stopOnRestore = [
+          "netbox.service"
+          "netbox-rq.service"
+        ];
+      };
+      clan.core.state.netbox.folders = [ "${config.services.netbox.dataDir}/media" ];
     };
 }

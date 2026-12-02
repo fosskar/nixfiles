@@ -105,17 +105,18 @@ Restore manually:
 
    ```sh
    mkdir /tank/restore-staging && cd /tank/restore-staging
-   borg-job-storagebox extract <archive> tank/apps/.zfs/snapshot/borg-backup
+   borg-job-storagebox extract <archive> tank/apps/immich
    ```
 
-   borg stores paths without the leading slash. For btrfs the archived
-   path is for example `persist/.borg-backup`.
+   borg stores paths without the leading slash (using the `/./` marker, so
+   ZFS datasets appear directly under their mount path, e.g. `tank/apps/immich`).
+   For btrfs the archived path is for example `persist/.borg-backup`.
 
 3. Stop the services that write into the target folders, then copy the
    extracted content into the live folders:
 
    ```sh
-   rsync -a /tank/restore-staging/tank/apps/.zfs/snapshot/borg-backup/ /tank/apps/
+   rsync -a /tank/restore-staging/tank/apps/immich/ /tank/apps/immich/
    ```
 
 4. Start the services again and delete the staging directory.

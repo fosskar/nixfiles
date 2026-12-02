@@ -41,7 +41,17 @@
       };
       # no lan peers on a hetzner vps; peering uses the static peers
       roles.default.machines."gateway".settings.multicastInterfaces = [ ];
-      # the default ".*" also beacons onto the fencr vm bridges, which fails with EPERM
+      # the default ".*" also beacons onto the fencr/talos vm bridges on nixbox
+      # (failing with EPERM every 15s) and unused NICs on nixworker; pin to the
+      # physical LAN interface on both
+      roles.default.machines."nixbox".settings.multicastInterfaces = [
+        {
+          Regex = "enp36s0f0np0";
+          Beacon = true;
+          Listen = true;
+          Port = 5400;
+        }
+      ];
       roles.default.machines."nixworker".settings.multicastInterfaces = [
         {
           Regex = "enp5s0f0np0";

@@ -12,15 +12,24 @@
           extraTelegrafTargets = [ "openwrt.lan:9273" ];
           # public certs come from traefik and netbird-proxy on gateway, one per
           # host; the local wildcard is checked by gatus in caddy.nix
-          certificateSources = map (host: "https://${host}.${config.flake.domains.public}:443") [
-            "auth"
-            "buzz"
-            "maps"
-            "matrix"
-            "nb"
-            "nixbot"
-            "radicle"
-          ];
+          certificateSources =
+            (map (host: "https://${host}.${config.flake.domains.public}:443") [
+              "auth"
+              "bin"
+              "buzz"
+              "ha"
+              "idm"
+              "immich"
+              "knot"
+              "maps"
+              "matrix"
+              "nb"
+              "niks3"
+              "nixbot"
+              "radicle"
+              "simon"
+            ])
+            ++ [ "https://fosskar.de:443" ];
         };
         client.tags = [ "server" ];
       };
@@ -79,7 +88,7 @@
           # zfs pools and datasets are reported automatically (beszel storage pools);
           # only the vfat esps need listing
           extraFilesystems = "/boot__Boot,/boot-fallback__BootFallback";
-          smartDevices = "/dev/nvme0,/dev/nvme1,/dev/sda,/dev/sdb,/dev/sdc,/dev/sdd,/dev/sde,/dev/sdf,/dev/sdg";
+          smartDevices = "/dev/nvme0,/dev/nvme1,/dev/sda,/dev/sdb,/dev/sdc,/dev/sdd,/dev/sde,/dev/sdf,/dev/sdg,/dev/sdh";
         };
       };
     };

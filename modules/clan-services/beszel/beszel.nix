@@ -1,4 +1,5 @@
-_: {
+{ self, ... }:
+{
   flake.modules."clan.service".beszel =
     { clanLib, ... }:
     {
@@ -154,14 +155,14 @@ _: {
 
                 isPrivateIPv4 = host: builtins.match "(10|192\\.168|172\\.(1[6-9]|2[0-9]|3[01]))\\..*" host != null;
 
-                # a private lan address is only reachable from a machine that is
-                # itself on a private lan; gateway has only a public address
+                # private lan ipv4 targets are only reachable when the router
+                # forwards between agent and machine (lan -> srv, never srv -> lan)
                 reachableHosts =
                   agent: machine:
-                  if lib.any isPrivateIPv4 (exportedHosts agent) then
-                    exportedHosts machine
-                  else
-                    lib.filter (host: !isPrivateIPv4 host) (exportedHosts machine);
+                  let
+                    allowedLan = self.lanAddress agent machine;
+                  in
+                  lib.filter (host: !isPrivateIPv4 host || host == allowedLan) (exportedHosts machine);
 
                 # every agent pings every other agent machine on each network that
                 # should connect them

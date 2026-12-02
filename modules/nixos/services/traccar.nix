@@ -112,5 +112,7 @@
       services.caddy.virtualHosts.${localHost}.extraConfig = ''
         reverse_proxy ${listenUrl}
       '';
+
+      clan.core.state.traccar.folders = [ "/var/lib/traccar" ];
     };
 }

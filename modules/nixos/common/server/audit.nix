@@ -19,8 +19,12 @@
         ];
       };
       # auditd claims the kernel audit socket so events stop going to printk;
-      # journald still gets its multicast copy and ships it to victorialogs
-      security.auditd.enable = true;
+      # journald still gets its multicast copy and ships it to victorialogs,
+      # so skip the unrotated local /var/log/audit/audit.log file
+      security.auditd = {
+        enable = true;
+        settings.write_logs = "no";
+      };
 
       # rules that watch service data or filter by user name need the mounts
       # and /etc/passwd; the upstream unit runs before both

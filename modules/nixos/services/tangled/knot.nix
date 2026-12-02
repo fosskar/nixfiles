@@ -60,6 +60,8 @@
             conditions = [ "[STATUS] == 200" ];
           }
         ];
+
+        clan.core.state.tangled-knot.folders = [ "/var/lib/knot" ];
       };
     };
 }

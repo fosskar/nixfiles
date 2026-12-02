@@ -103,5 +103,21 @@
           UMask = "0077";
         };
       };
+
+      clan.core.state.opensoho = {
+        folders = [ "/var/backup/opensoho" ];
+        preBackupScript = ''
+          export PATH=${
+            lib.makeBinPath [
+              pkgs.sqlite
+              pkgs.coreutils
+            ]
+          }
+          mkdir -p /var/backup/opensoho
+          if [ -f /var/lib/private/opensoho/pb_data/data.db ]; then
+            sqlite3 -nofollow /var/lib/private/opensoho/pb_data/data.db ".timeout 120000" ".backup '/var/backup/opensoho/data.db'"
+          fi
+        '';
+      };
     };
 }

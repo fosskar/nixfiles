@@ -95,10 +95,11 @@ _: {
               "gateway".settings = {
                 startAt = "*-*-* 04:00:00";
                 # the sql dump in /var/backup/netbird-server is the consistent
-                # copy; the live file is a 1 GB rolling access log, torn at
-                # snapshot time and never restored from
+                # copy; store.db and access_logs.db are large rolling databases
+                # that are torn at snapshot time and never restored from
                 exclude = exclude ++ [
                   "sh:**/var/lib/netbird-server/store.db*"
+                  "sh:**/var/lib/netbird-server/access_logs.db*"
                 ];
                 # one storage box sub-account per machine, homed in its own repo
                 # directory, so a machine's key cannot reach the other repos
