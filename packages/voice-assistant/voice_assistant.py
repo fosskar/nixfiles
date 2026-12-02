@@ -110,12 +110,13 @@ class CloudTTS(TTSService):
                 pcm = carry + chunk
                 cut = len(pcm) - len(pcm) % 2
                 carry = pcm[cut:]
-                yield TTSAudioRawFrame(
-                    audio=pcm[:cut],
-                    sample_rate=OUTPUT_SAMPLE_RATE,
-                    num_channels=1,
-                    context_id=context_id,
-                )
+                if cut:
+                    yield TTSAudioRawFrame(
+                        audio=pcm[:cut],
+                        sample_rate=OUTPUT_SAMPLE_RATE,
+                        num_channels=1,
+                        context_id=context_id,
+                    )
 
 
 def beep(rising: bool) -> TTSAudioRawFrame:
@@ -151,6 +152,7 @@ async def run_shell(params: FunctionCallParams, command: str):
     Args:
         command: The bash command line to run.
     """
+    child_env = {k: v for k, v in os.environ.items() if k != "OPENROUTER_API_KEY"}
     process = await asyncio.create_subprocess_exec(
         "bash",
         "-c",
@@ -158,11 +160,17 @@ async def run_shell(params: FunctionCallParams, command: str):
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.STDOUT,
         cwd=os.path.expanduser("~"),
+        env=child_env,
+        start_new_session=True,
     )
     try:
         output, _ = await asyncio.wait_for(process.communicate(), timeout=30)
     except TimeoutError:
-        process.kill()
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        await process.wait()
         await params.result_callback({"error": "timed out after 30 seconds"})
         return
     await params.result_callback(

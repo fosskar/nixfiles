@@ -181,7 +181,9 @@
               ReadWritePaths = [ "/var/lib/crowdsec" ];
               LoadCredential = [ "api-key:${apiKeyFile}" ];
               LockPersonality = true;
+              NoNewPrivileges = true;
               PrivateDevices = true;
+              PrivateTmp = true;
               ProcSubset = "pid";
               ProtectClock = true;
               ProtectControlGroups = true;
@@ -191,6 +193,7 @@
               ProtectKernelModules = true;
               ProtectKernelTunables = true;
               ProtectProc = "invisible";
+              ProtectSystem = "strict";
               RestrictNamespaces = true;
               RestrictRealtime = true;
               SystemCallArchitectures = "native";
@@ -510,7 +513,7 @@
               services.proxy-tls.loadBalancer = {
                 serversTransport = "proxy-protocol-v2";
                 servers = [
-                  { address = "127.0.0.1:${toString (lib.toInt (lib.removePrefix ":" cfg.addr))}"; }
+                  { address = "127.0.0.1:${toString (lib.toInt (lib.last (lib.splitString ":" cfg.addr)))}"; }
                 ];
               };
             };

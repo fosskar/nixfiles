@@ -69,7 +69,12 @@ _: {
           { settings, ... }:
           {
             nixosModule =
-              { config, lib, ... }:
+              {
+                config,
+                lib,
+                pkgs,
+                ...
+              }:
               let
                 inherit (settings) upsName;
               in
@@ -78,6 +83,13 @@ _: {
                   passwordGenerator
                   schedulerRules
                 ];
+
+                # primary-only password so secondaries cannot issue FSD against the primary
+                clan.core.vars.generators.ups-primary = {
+                  files.password.secret = true;
+                  runtimeInputs = [ pkgs.openssl ];
+                  script = "openssl rand -hex 32 > $out/password";
+                };
 
                 # nut config files don't need to be world-readable; silences upsd
                 # "world readable" warning. upsmon.conf and upsd.users already 0400.
@@ -101,7 +113,7 @@ _: {
                   };
 
                   users.upsmon = {
-                    passwordFile = config.clan.core.vars.generators.ups.files.password.path;
+                    passwordFile = config.clan.core.vars.generators.ups-primary.files.password.path;
                     upsmon = "primary";
                   };
 
@@ -117,7 +129,7 @@ _: {
                       user = "upsmon";
                       type = "primary";
                       powerValue = 1;
-                      passwordFile = config.clan.core.vars.generators.ups.files.password.path;
+                      passwordFile = config.clan.core.vars.generators.ups-primary.files.password.path;
                       system = "${upsName}@localhost";
                     };
                   };
@@ -230,6 +242,8 @@ _: {
                   # prestart writes; a netclient runs no upsd
                   "nut/upsd.users".enable = false;
                 };
+
+                systemd.services.upsmon.after = [ "yggdrasil.service" ];
 
                 power.ups = {
                   enable = true;

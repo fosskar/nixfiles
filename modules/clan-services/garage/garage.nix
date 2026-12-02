@@ -131,7 +131,7 @@
                   done
                   install -d -m 0700 -o garage -g garage ${metadataDir} ${settings.dataPath}
                   install -m 0600 -o garage -g garage \
-                    ${nodeKeyGen.files."node_key_${hostName}".path} ${metadataDir}/node_key
+                    ${config.clan.core.vars.generators.garage-node-key.files.node_key.path} ${metadataDir}/node_key
                   install -m 0644 -o garage -g garage \
                     ${nodeKeyGen.files."node_key_${hostName}_pub".path} ${metadataDir}/node_key.pub
                 '';
@@ -303,7 +303,7 @@
                     acc: name:
                     acc
                     // {
-                      "node_key_${name}" = { };
+                      "node_key_${name}".deploy = false;
                       "node_key_${name}_pub".secret = false;
                       "node_id_${name}".secret = false;
                     }
@@ -328,10 +328,25 @@
                   '';
                 };
 
+                # per-machine copy of only this node's private key (matching niks3-private)
+                clan.core.vars.generators.garage-node-key = {
+                  dependencies = [ "garage-node" ];
+                  files.node_key = { };
+                  script = ''
+                    cp "$in/garage-node/node_key_${hostName}" "$out/node_key"
+                  '';
+                };
+
                 # back up a consistent lmdb snapshot, not the live meta db.
                 clan.core.state.garage = {
                   folders = [ "/var/backup/garage" ];
                   preBackupScript = ''
+                    export PATH=${
+                      lib.makeBinPath [
+                        pkgs.coreutils
+                        pkgs.findutils
+                      ]
+                    }
                     export GARAGE_RPC_SECRET_FILE=${config.clan.core.vars.generators.garage-shared.files.rpc_secret.path}
                     ${pkgs.garage_2}/bin/garage meta snapshot
                     # the garage uid can create entries here: take real directories
@@ -340,6 +355,10 @@
                     mapfile -d "" -t entries < <(
                       find "$snapshots" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %P\0' | sort -z -rn
                     )
+                    if [ "''${#entries[@]}" -eq 0 ]; then
+                      echo "garage preBackupScript: no snapshot found in $snapshots" >&2
+                      exit 1
+                    fi
                     rm -rf /var/backup/garage
                     mkdir -p /var/backup/garage
                     cp -a -- "$snapshots/''${entries[0]#* }" /var/backup/garage/meta

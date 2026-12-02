@@ -109,7 +109,7 @@
                   files."encryption-key" = { };
                   # plain password for dashboard login; the host only needs the hash
                   files."owner-password".deploy = false;
-                  files."owner-password-hash".secret = false;
+                  files."owner-password-hash" = { };
 
                   runtimeInputs = [
                     pkgs.openssl
