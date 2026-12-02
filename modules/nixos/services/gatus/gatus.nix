@@ -30,9 +30,9 @@
             # same @alerts account and room as matrix-alert-hook (grafana);
             # the homeserver runs on this host, so talk to it directly
             alerting.matrix = {
-              server-url = "http://127.0.0.1:6167";
+              server-url = config.systemd.services.matrix-alert-hook.environment.MX_HOMESERVER;
               access-token = "$MX_TOKEN";
-              internal-room-id = "!V9AbNBfBhczqH2WRQr_0wAT6q6ycq7tfSFuw9nM7t3s";
+              internal-room-id = config.systemd.services.matrix-alert-hook.environment.MX_ROOMID;
               default-alert = {
                 enabled = true;
                 failure-threshold = 5;

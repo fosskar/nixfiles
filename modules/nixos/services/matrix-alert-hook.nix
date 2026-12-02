@@ -1,9 +1,20 @@
 _: {
   flake.modules.nixos.matrixAlertHook =
-    { config, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       listenAddress = "127.0.0.1";
       listenPort = 9088;
+      matrixPort = lib.head config.services.matrix-continuwuity.settings.global.port;
+      matrixServerName =
+        if config.services.matrix-continuwuity.enable then
+          config.services.matrix-continuwuity.settings.global.server_name
+        else
+          "fosskar.de";
       messageTemplate = pkgs.writeText "matrix-alert-message.html.tmpl" ''
         <p>
         {{ if eq .Status "firing" }}🔥 <strong>FIRING</strong>{{ else if eq .Status "resolved" }}✅ <strong>RESOLVED</strong>{{ else }}<strong>{{ .Status }}</strong>{{ end }}
@@ -28,7 +39,7 @@ _: {
     {
       clan.core.vars.generators.matrix-alert-hook = {
         prompts.access-token = {
-          description = "Matrix access token for @alerts:fosskar.de";
+          description = "Matrix access token for @alerts:${matrixServerName}";
           type = "hidden";
         };
         files.env.secret = true;
@@ -54,8 +65,8 @@ _: {
           HTTP_PORT = toString listenPort;
           # the homeserver runs on this host; the public url would route alerts
           # through gateway and netbird, which may be what is failing
-          MX_HOMESERVER = "http://127.0.0.1:6167";
-          MX_ID = "@alerts:fosskar.de";
+          MX_HOMESERVER = "http://127.0.0.1:${toString matrixPort}";
+          MX_ID = "@alerts:${matrixServerName}";
           MX_ROOMID = "!V9AbNBfBhczqH2WRQr_0wAT6q6ycq7tfSFuw9nM7t3s";
           MX_MSG_TEMPLATE = messageTemplate;
         };
