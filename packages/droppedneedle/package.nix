@@ -14,13 +14,13 @@
 }:
 let
   pname = "droppedneedle";
-  version = "3.2.0";
+  version = "3.3.0";
 
   src = fetchFromGitHub {
     owner = "DroppedNeedle";
     repo = "DroppedNeedle";
     tag = "v${version}";
-    hash = "sha256-O56+yc3hoBx0udeCGj1h4+7vHvt9qGmYPkCZrOiuTMM=";
+    hash = "sha256-8GUlNzES8jHVV6aq9UjvPVsRtxgbNugRBylQsBUfDkw=";
   };
 
   frontend = stdenvNoCC.mkDerivation (finalAttrs: {
@@ -64,7 +64,7 @@ rustPlatform.buildRustPackage {
   # the build also reads ../sdk and ../frontend/src/lib/stores/customCssRules.json
   sourceRoot = "${src.name}/server";
 
-  cargoHash = "sha256-2gamDilscsFIwvO15hzCCmJkCupqVo0WfuJ1F6jxvdE=";
+  cargoHash = "sha256-tiiRJVdyJmofCd7Dw6+aXjM6im0dkBPvLdzc0WXWF8g=";
 
   cargoBuildFlags = [
     "-p"
