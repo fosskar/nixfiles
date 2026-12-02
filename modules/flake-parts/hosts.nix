@@ -33,6 +33,11 @@ in
     srv = "192.168.20.1";
   };
 
+  # the openwrt access point on lan; outside flake.hosts for the same reason
+  flake.ap = {
+    lan = "192.168.10.2";
+  };
+
   # lan ip that `from` dials to reach `to` without an overlay, or null when
   # `from` must use the clan name <to>.s. both must be stationary and `to`
   # must sit in srv: the router forwards lan -> srv but rejects srv -> lan

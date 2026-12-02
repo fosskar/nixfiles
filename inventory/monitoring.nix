@@ -78,7 +78,7 @@
           {
             name = "openwrt-ap";
             icon = "sh-openwrt";
-            host = "192.168.10.2";
+            host = config.flake.ap.lan;
           }
         ];
         client.tags = [ "server" ];

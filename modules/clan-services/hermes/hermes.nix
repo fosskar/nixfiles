@@ -483,6 +483,7 @@
                           "Hermes ${instanceName}" = {
                             href = "https://${webHost}";
                             icon = "mdi-robot-outline";
+                            siteMonitor = "https://${webHost}/api/health";
                           };
                         }
                       ];

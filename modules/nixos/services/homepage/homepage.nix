@@ -60,6 +60,7 @@
               "Garage" = "management";
               "NetBird" = "management";
               "Authelia" = "management";
+              "Kanidm" = "management";
               "LLDAP" = "management";
               "Nixbot" = "management";
               "Radicle" = "management";
@@ -80,6 +81,8 @@
               "Garage" = "s3 object storage";
               "Gatus" = "uptime, health checks";
               "Grafana" = "dashboards, metrics";
+              "Hermes hermes" = "ai agent, assistant";
+              "Hermes hermina" = "ai agent, assistant";
               "Home Assistant" = "smart home";
               "HP Printer" = "print, scan";
               "Immich" = "photos, videos";
@@ -99,6 +102,7 @@
               "NetBird" = "vpn, mesh";
               "Nixbot" = "ci, nix builds";
               "Nixbox BMC" = "ipmi, remote console";
+              "OmniVoice TTS" = "text to speech, voice, audio";
               "OpenCloud" = "files, cloud storage";
               "OpenWrt AP" = "wifi, access point";
               "OpenWrt Router" = "router, network";
@@ -111,11 +115,14 @@
               "SearXNG" = "web search";
               "Seerr" = "media requests";
               "Shelfmark" = "book and audiobook requests";
+              "Silo" = "movies, series, media";
               "Sonarr" = "series downloads";
               "TRMNL" = "e-ink display";
               "VectorCraft" = "vector graphics";
               "Vaultwarden" = "passwords, bitwarden";
               "VictoriaMetrics" = "metrics database";
+              "Whisper STT" = "speech to text, transcription";
+              "Zigbee2MQTT" = "zigbee, smart home";
             };
             describe =
               tile:
@@ -188,36 +195,30 @@
               }
             ];
           };
-          # customCSS (dashboard.nix) is dark-only glass; pin theme so the switcher can't break it
+          # dashboard.css is dark-only glass; pin theme so the switcher can't break it
           theme = "dark";
           color = "slate";
           headerStyle = "clean";
-          useEqualHeights = true;
           iconStyle = "theme";
           hideVersion = true;
           disableUpdateCheck = true;
           disableIndexing = true;
           statusStyle = "dot";
-          cardBlur = "lg";
         };
-
-        customJS = "";
       };
 
       # the next.js standalone server binds HOSTNAME, else 0.0.0.0
       config.systemd.services.homepage-dashboard.environment.HOSTNAME = listenAddress;
 
       config.services.caddy.virtualHosts.${localHost}.extraConfig = ''
-        # GHSA-qxcr-4rv3-v23r: next.js skips homepage's middleware for requests
-        # with this header; homepage 2.6.0 fixes it, nixpkgs ships 2.4.0
-        request_header -x-prerender-revalidate
-
         @icons path /favicon.svg /icon-192.png /icon-512.png
         handle @icons {
           root * ${icons}
           file_server
         }
-        reverse_proxy ${listenUrl}
+        handle {
+          reverse_proxy ${listenUrl}
+        }
       '';
     };
 }

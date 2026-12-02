@@ -14,11 +14,12 @@
       hub = config.services.beszel.hub;
       api = "http://${hub.host}:${toString hub.port}/api";
 
-      # beszel collects no addresses; flake.hosts and flake.router hold the
-      # static ones, keyed by beszel system name
+      # beszel collects no addresses; flake.hosts, flake.router, and flake.ap
+      # hold the static ones, keyed by beszel system name
       toAddresses = lib.mapAttrsToList (label: address: { inherit label address; });
       addresses = lib.mapAttrs (_: toAddresses) flake-self.hosts // {
         openwrt = toAddresses flake-self.router;
+        "openwrt-ap" = toAddresses flake-self.ap;
       };
 
       exportScript = pkgs.writeShellScript "homepage-beszel-export" ''
@@ -31,33 +32,58 @@
           ]
         }
 
-        # the password and token stay out of argv, which any uid can read
+        # keep password and cached token private (0600); only machines.json is
+        # made world-readable for caddy
         umask 077
-        jq -cn '{identity: $ENV.BESZEL_READER_EMAIL, password: $ENV.BESZEL_READER_PASSWORD}' \
-          | curl -sf -X POST ${api}/collections/users/auth-with-password \
-              -H 'content-type: application/json' --data-binary @- \
-          | jq -r '"Authorization: \(.token)"' > /tmp/auth.header
+        auth="$RUNTIME_DIRECTORY/auth.header"
+
+        login() {
+          jq -cn '{identity: $ENV.BESZEL_READER_EMAIL, password: $ENV.BESZEL_READER_PASSWORD}' \
+            | curl -sf --max-time 10 -X POST ${api}/collections/users/auth-with-password \
+                -H 'content-type: application/json' --data-binary @- \
+            | jq -er '"Authorization: \(.token)"' > "$auth.tmp"
+          mv "$auth.tmp" "$auth"
+        }
 
         get() {
-          curl -sf -H @/tmp/auth.header "${api}/collections/$1/records?perPage=500&fields=$2"
+          local url="${api}/collections/$1/records?$2"
+          local out="$3"
+          local code
+          code=$(curl -s --max-time 10 -o "$out" -w '%{http_code}' -H @"$auth" "$url")
+          if [ "$code" = "401" ] || [ "$code" = "403" ]; then
+            login
+            curl -sf --max-time 10 -H @"$auth" "$url" -o "$out"
+          elif [ "$code" != "200" ]; then
+            echo "beszel api error: HTTP $code on $1" >&2
+            return 1
+          fi
         }
-        get systems id,name,status,info > /tmp/systems.json
-        get system_details system,os_name,kernel,cpu,cores,memory > /tmp/details.json
-        get zfs_pools system,name,display_name,health,size,alloc,scrub,vdevs,datasets > /tmp/pools.json
-        get smart_devices system,name,model,serial,state,capacity,temp,hours > /tmp/smart.json
-        for id in $(jq -r '.items[].id' /tmp/systems.json); do
-          curl -sf -H @/tmp/auth.header \
-            "${api}/collections/system_stats/records?filter=(system%3D%27$id%27%26%26type%3D%271m%27)&sort=-created&perPage=1&fields=system,stats" \
-            | jq -c '.items[0] // empty'
-        done > /tmp/stats.jsonl
 
-        out=$RUNTIME_DIRECTORY/machines.json
+        # refresh the cached jwt every 12 h instead of running bcrypt every 30 s;
+        # pocketbase's listRule returns 200 with items:[] for an invalid token,
+        # so re-authenticate once if systems comes back empty
+        now=$(date +%s)
+        if [ ! -s "$auth" ] || [ $((now - $(stat -c %Y "$auth"))) -ge 43200 ]; then
+          login
+        fi
+
+        get systems 'perPage=500&fields=id,name,status,info' /tmp/systems.json
+        if jq -e '.items | length == 0' /tmp/systems.json >/dev/null; then
+          login
+          get systems 'perPage=500&fields=id,name,status,info' /tmp/systems.json
+        fi
+        get system_details 'perPage=500&fields=system,os_name,kernel,cpu,cores,memory' /tmp/details.json
+        get zfs_pools 'perPage=500&fields=system,name,display_name,health,size,alloc,scrub,vdevs,datasets' /tmp/pools.json
+        get smart_devices 'perPage=500&fields=system,name,model,serial,state,capacity,temp,hours' /tmp/smart.json
+        get system_stats 'filter=(type%3D%271m%27)&sort=-created&perPage=50&fields=system,stats' /tmp/stats.json
+
+        out="$RUNTIME_DIRECTORY/machines.json"
         jq -n \
           --slurpfile systems /tmp/systems.json \
           --slurpfile details /tmp/details.json \
           --slurpfile pools /tmp/pools.json \
           --slurpfile smart /tmp/smart.json \
-          --slurpfile stats /tmp/stats.jsonl \
+          --slurpfile stats /tmp/stats.json \
           -f ${./machines.jq} > "$out.tmp"
         chmod 0644 "$out.tmp"
         mv "$out.tmp" "$out"
@@ -71,7 +97,7 @@
         ${builtins.readFile ./machines.js}
       '';
 
-      services.caddy.virtualHosts."home.${flake-self.domains.local}".extraConfig = ''
+      services.caddy.virtualHosts."home.${flake-self.domains.local}".extraConfig = lib.mkBefore ''
         handle /machines.json {
           root * /run/homepage-beszel
           file_server
@@ -80,6 +106,7 @@
 
       systemd.services.homepage-beszel-export = {
         description = "Export beszel machines, pools and drives for the homepage machines tab";
+        wantedBy = [ "multi-user.target" ];
         after = [ "beszel-reconcile.service" ];
         wants = [ "beszel-reconcile.service" ];
         serviceConfig = {
