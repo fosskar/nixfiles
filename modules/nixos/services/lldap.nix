@@ -59,7 +59,6 @@
         settings = {
           ldap_base_dn = "dc=nixbox,dc=local";
           ldap_host = "127.0.0.1";
-          ldap_listenPort = 3890;
 
           http_host = listenAddress;
           http_port = listenPort;

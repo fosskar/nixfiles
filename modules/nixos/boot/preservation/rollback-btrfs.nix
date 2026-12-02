@@ -1,10 +1,15 @@
 {
   flake.modules.nixos.preservationRollbackBtrfs =
-    { config, lib, ... }:
+    {
+      config,
+      lib,
+      utils,
+      ...
+    }:
     let
       cfg = config.preservation;
       devicePath = "/dev/disk/by-label/${cfg.rollback.deviceLabel}";
-      deviceUnit = "dev-disk-by\\x2dlabel-${cfg.rollback.deviceLabel}.device";
+      deviceUnit = "${utils.escapeSystemdPath devicePath}.device";
     in
     lib.mkIf (cfg.rollback.type == "btrfs") {
       boot.initrd.systemd.services.btrfs-rollback = {
@@ -12,18 +17,19 @@
         wantedBy = [ "initrd.target" ];
         requires = [ deviceUnit ];
         after = [ deviceUnit ];
-        before = [
-          "-.mount"
-          "sysroot.mount"
-        ];
+        before = [ "sysroot.mount" ];
         unitConfig.DefaultDependencies = "no";
-        serviceConfig.Type = "oneshot";
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+        };
         script = ''
+          set -euo pipefail
           mkdir -p /tmp
           MNTPOINT=$(mktemp -d)
           (
             mount -t btrfs -o subvol=/ ${devicePath} "$MNTPOINT"
-            trap 'umount "$MNTPOINT"' EXIT
+            trap 'umount "$MNTPOINT"; rmdir "$MNTPOINT"' EXIT
 
             if [[ -e "$MNTPOINT/${cfg.rollback.subvolume}" ]]; then
               echo "backing up current root subvolume"
@@ -33,7 +39,7 @@
             fi
 
             echo "cleaning old backups (>${toString cfg.rollback.retentionDays} days)"
-            find "$MNTPOINT/old_roots" -maxdepth 1 -mtime +${toString cfg.rollback.retentionDays} -type d 2>/dev/null | while read -r old_root; do
+            find "$MNTPOINT/old_roots" -mindepth 1 -maxdepth 1 -mtime +${toString cfg.rollback.retentionDays} -type d 2>/dev/null | while read -r old_root; do
               echo "deleting old backup: $old_root"
               btrfs subvolume list -o "$old_root" | sort -r | while read -r line; do
                 nested="''${line##* }"

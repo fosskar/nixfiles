@@ -189,8 +189,6 @@
           METRICS_BIND = "127.0.0.1:8099";
           METRICS_BIND_NETWORK = "tcp";
         };
-
-        networking.firewall.allowedTCPPorts = [ explorerPort ];
       };
     };
 }

@@ -23,10 +23,4 @@
       ];
     };
   };
-
-  systemd.network.networks = {
-    # clan sets multicastdns on these defaults without a match section.
-    "99-ethernet-default-dhcp".enable = false;
-    "99-wireless-client-dhcp".enable = false;
-  };
 }

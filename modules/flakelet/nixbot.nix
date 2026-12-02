@@ -57,14 +57,23 @@
                 "oidc:auth.${flake-self.domains.public}:group:admin"
               ];
 
-              build_systems = [ pkgs.stdenv.hostPlatform.system ];
+              build_systems = [ pkgs.stdenv.hostPlatform.system ] ++ config.boot.binfmt.emulatedSystems;
               eval_systems = [ pkgs.stdenv.hostPlatform.system ];
               build_concurrency = 4;
               eval_worker_count = 12;
               eval_max_memory_size = 4096;
-              build_max_silent_time = 1200;
+              build_max_silent_time = 3600;
               build_timeout = 10800;
               cache_failed_builds = true;
+
+              pr_approval = {
+                enable = true;
+                trusted_associations = [
+                  "OWNER"
+                  "MEMBER"
+                  "COLLABORATOR"
+                ];
+              };
 
               github = {
                 id = 4238312;
@@ -138,6 +147,11 @@
 
       nix.settings.extra-allowed-users = [ serviceName ];
 
+      systemd.services.nixbot.serviceConfig = {
+        CPUSchedulingPolicy = "batch";
+        IOSchedulingClass = "idle";
+      };
+
       services.postgresql = {
         enable = true;
         ensureDatabases = [ serviceName ];
@@ -152,6 +166,7 @@
       # TLS terminates at the netbird-proxy on gateway, so plain http here.
       # Adding the flakelet-nginx bridge plus settings.domain would replace
       # this stanza with the service's own http/v1 export.
+      services.nginx.enable = true;
       services.nginx.virtualHosts.${publicHost}.locations."/" = {
         proxyPass = "http://unix:${webUnixSocket}";
         extraConfig = ''
@@ -177,6 +192,7 @@
         prompts.private-key.description = "github app private key (.pem)";
         prompts.private-key.type = "multiline-hidden";
         prompts.oauth-secret.description = "github app oauth client secret";
+        prompts.oauth-secret.type = "hidden";
         script = ''
           cp $prompts/private-key $out/private-key.pem
           cp $prompts/oauth-secret $out/oauth-secret

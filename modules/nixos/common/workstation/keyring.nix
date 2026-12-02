@@ -93,6 +93,8 @@
           ExecStartPre = "-${pkgs.procps}/bin/pkill -u %u -f gnome-keyring-daemon";
           ExecStart = "${keyring-tpm-unlock}/bin/keyring-tpm-unlock %h/.config/keyring-tpm/password.cred";
           ExecStartPost = "${keyring-unlock-verify}";
+          # verify script polls up to 20s; exceeds workstation's 10s DefaultTimeoutStartSec
+          TimeoutStartSec = "30s";
           Restart = "on-failure";
           RestartSec = 2;
         };

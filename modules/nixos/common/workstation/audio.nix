@@ -8,8 +8,12 @@
     }:
     let
       rate = 48000;
-      quantum = 32;
-      qr = "${toString quantum}/${toString rate}";
+      minQuantum = 32;
+      defaultQuantum = 256;
+      maxQuantum = 2048;
+      minQr = "${toString minQuantum}/${toString rate}";
+      defaultQr = "${toString defaultQuantum}/${toString rate}";
+      maxQr = "${toString maxQuantum}/${toString rate}";
     in
     {
       config = {
@@ -62,13 +66,14 @@
               pipewire."99-low-latency" = {
                 context = {
                   properties.default.clock = {
-                    inherit rate quantum;
+                    inherit rate;
+                    quantum = defaultQuantum;
                     allowed-rates = [
                       44100
                       48000
                     ];
-                    min-quantum = quantum;
-                    max-quantum = quantum;
+                    min-quantum = minQuantum;
+                    max-quantum = maxQuantum;
                   };
                   modules = [
                     {
@@ -88,29 +93,10 @@
                         };
                       };
                     }
-                    {
-                      name = "libpipewire-module-protocol-pulse";
-                      args = {
-                        server.address = [ "unix:native" ];
-                        pulse = {
-                          default.req = qr;
-                          min = {
-                            req = qr;
-                            quantum = qr;
-                            frag = qr;
-                          };
-                          max = {
-                            req = qr;
-                            quantum = qr;
-                            frag = qr;
-                          };
-                        };
-                      };
-                    }
                   ];
                   stream.properties = {
-                    node.latency = qr;
-                    resample.quality = 1;
+                    node.latency = defaultQr;
+                    resample.quality = 4;
                   };
                 };
               };
@@ -121,21 +107,21 @@
                     args = {
                       pulse = {
                         min = {
-                          req = qr;
-                          quantum = qr;
+                          req = minQr;
+                          quantum = minQr;
                         };
-                        default.req = qr;
+                        default.req = defaultQr;
                         max = {
-                          req = qr;
-                          quantum = qr;
+                          req = maxQr;
+                          quantum = maxQr;
                         };
                       };
                     };
                   }
                 ];
                 stream.properties = {
-                  node.latency = qr;
-                  resample.quality = 3;
+                  node.latency = defaultQr;
+                  resample.quality = 4;
                 };
               };
             };

@@ -56,6 +56,7 @@
           prompts.private-key.description = "github app private key (.pem)";
           prompts.private-key.type = "multiline-hidden";
           prompts.oauth-secret.description = "github app oauth client secret";
+          prompts.oauth-secret.type = "hidden";
           script = ''
             cp $prompts/private-key $out/private-key.pem
             cp $prompts/oauth-secret $out/oauth-secret

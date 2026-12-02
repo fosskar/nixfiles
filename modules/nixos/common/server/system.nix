@@ -25,6 +25,11 @@
           RebootWatchdogSec = lib.mkDefault "30s";
           KExecWatchdogSec = lib.mkDefault "1m";
         };
+        network.networks = {
+          # clan sets multicastdns on these defaults without a match section
+          "99-ethernet-default-dhcp".enable = lib.mkDefault false;
+          "99-wireless-client-dhcp".enable = lib.mkDefault false;
+        };
       };
 
       environment.variables.BROWSER = "echo";

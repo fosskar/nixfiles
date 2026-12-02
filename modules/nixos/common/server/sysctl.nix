@@ -32,8 +32,6 @@
         # connection tracking
         "net.netfilter.nf_conntrack_generic_timeout" = 60;
         "net.netfilter.nf_conntrack_max" = 1048576;
-        "net.netfilter.nf_conntrack_tcp_timeout_established" = 600;
-        "net.netfilter.nf_conntrack_tcp_timeout_time_wait" = 1;
 
         # neighbor cache
         "net.ipv4.neigh.default.gc_thresh1" = 4096;
