@@ -273,11 +273,12 @@
 
       services.homepage-dashboard.services = [
         {
-          code = [
+          management = [
             {
               Radicle = {
                 href = "https://${publicHost}/";
                 icon = "sh-radicle";
+                description = "git, code";
                 siteMonitor = "https://${publicHost}/";
               };
             }

@@ -527,6 +527,7 @@
                         "Beszel" = {
                           href = "https://${beszelDomain}";
                           icon = "sh-beszel";
+                          description = "machine metrics, monitoring";
                           siteMonitor = "http://127.0.0.1:${toString beszelPort}";
                         };
                       }

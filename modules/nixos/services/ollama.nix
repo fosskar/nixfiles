@@ -31,11 +31,12 @@
 
       services.homepage-dashboard.services = [
         {
-          "llm" = [
+          "admin" = [
             {
               "Ollama" = {
                 href = "https://${localHost}";
                 icon = "sh-ollama";
+                description = "llm, local models";
                 siteMonitor = listenUrl;
               };
             }

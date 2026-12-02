@@ -31,11 +31,12 @@
     {
       services.homepage-dashboard.services = [
         {
-          "communication" = [
+          "apps" = [
             {
               "Element" = {
                 href = "https://${localHost}";
                 icon = "sh-element";
+                description = "matrix chat";
                 siteMonitor = "https://${localHost}";
               };
             }

@@ -69,6 +69,7 @@
               "MicroBin" = {
                 href = "https://${localHost}";
                 icon = "sh-microbin";
+                description = "pastebin, share files";
                 siteMonitor = listenUrl;
               };
             }

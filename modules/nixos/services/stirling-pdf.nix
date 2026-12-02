@@ -30,6 +30,7 @@
               "Stirling PDF" = {
                 href = "https://${localHost}";
                 icon = "sh-stirling-pdf";
+                description = "pdf tools, merge, split";
                 siteMonitor = listenUrl;
               };
             }

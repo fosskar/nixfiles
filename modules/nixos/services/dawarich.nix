@@ -103,11 +103,12 @@
 
       services.homepage-dashboard.services = [
         {
-          "media" = [
+          "apps" = [
             {
               "Dawarich" = {
                 href = "https://${localHost}";
                 icon = "sh-dawarich";
+                description = "location history, gps";
                 siteMonitor = listenUrl;
               };
             }

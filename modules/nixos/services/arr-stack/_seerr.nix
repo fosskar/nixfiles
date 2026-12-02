@@ -32,11 +32,12 @@
 
         services.homepage-dashboard.services = [
           {
-            "media" = [
+            "apps" = [
               {
                 "Seerr" = {
                   href = "https://${localHost}";
                   icon = "sh-jellyseerr";
+                  description = "media requests";
                   siteMonitor = listenUrl;
                 };
               }

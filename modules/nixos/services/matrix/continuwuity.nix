@@ -248,11 +248,12 @@
 
       services.homepage-dashboard.services = [
         {
-          "communication" = [
+          "admin" = [
             {
               "Continuwuity" = {
                 href = "https://${publicHost}";
                 icon = "sh-continuwuity";
+                description = "matrix server";
                 siteMonitor = listenUrl;
               };
             }

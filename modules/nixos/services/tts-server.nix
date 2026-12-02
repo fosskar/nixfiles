@@ -159,11 +159,12 @@
 
         services.homepage-dashboard.services = [
           {
-            "llm" = [
+            "admin" = [
               {
                 "OmniVoice TTS" = {
                   href = "https://tts.${flake-self.domains.local}";
                   icon = "mdi-volume-high";
+                  description = "text to speech, voice, audio";
                   siteMonitor = "${flake-self.ttsServer.url}/health";
                 };
               }

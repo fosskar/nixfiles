@@ -36,11 +36,12 @@
 
         services.homepage-dashboard.services = [
           {
-            "<group>" = [
+            "<section>" = [
               {
                 "MyService" = {
                   href = "https://${localHost}";
                   icon = "sh-myservice";
+                  description = "short search keywords";
                   siteMonitor = listenUrl;
                 };
               }

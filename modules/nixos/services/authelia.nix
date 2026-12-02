@@ -239,11 +239,12 @@
 
         services.homepage-dashboard.services = [
           {
-            "security" = [
+            "management" = [
               {
                 "Authelia" = {
                   href = "https://${publicHost}";
                   icon = "sh-authelia";
+                  description = "sso, login, 2fa";
                   siteMonitor = listenUrl;
                 };
               }

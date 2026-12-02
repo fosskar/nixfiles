@@ -79,11 +79,12 @@
 
       services.homepage-dashboard.services = [
         {
-          "security" = [
+          "management" = [
             {
               "LLDAP" = {
                 href = "https://${localHost}";
                 icon = "sh-lldap-light";
+                description = "ldap, users";
                 siteMonitor = listenUrl;
               };
             }

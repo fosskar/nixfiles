@@ -8,14 +8,14 @@
   flake.modules.nixos.homepage =
     {
       config,
+      flake-self,
       lib,
-      self,
       ...
     }:
     let
       inherit (lib) filterAttrs attrValues concatMap;
       remote = attrValues (
-        filterAttrs (name: _: name != config.networking.hostName) self.nixosConfigurations
+        filterAttrs (name: _: name != config.networking.hostName) flake-self.nixosConfigurations
       );
     in
     {

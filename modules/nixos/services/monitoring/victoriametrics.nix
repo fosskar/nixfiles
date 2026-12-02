@@ -90,6 +90,7 @@
                 "VictoriaMetrics" = {
                   href = "https://${localHost}";
                   icon = "sh-victoriametrics-light";
+                  description = "metrics database";
                   siteMonitor = listenUrl;
                 };
               }

@@ -133,6 +133,7 @@
               "fosskar" = {
                 href = "https://${localHost}/";
                 icon = "https://${localHost}/icon.png";
+                description = "website: blog, wiki, cv";
                 siteMonitor = "https://${localHost}/";
               };
             }
@@ -140,6 +141,7 @@
               "Liwan" = {
                 href = "https://${statsHost}/";
                 icon = "mdi-chart-line";
+                description = "website visits, analytics";
                 siteMonitor = "https://${statsHost}/";
               };
             }

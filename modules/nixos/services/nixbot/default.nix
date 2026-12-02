@@ -26,11 +26,12 @@
         # gatus host collects them across the clan.
         services.homepage-dashboard.services = [
           {
-            "code" = [
+            "management" = [
               {
                 "Nixbot" = {
                   href = "https://${publicHost}";
                   icon = "https://raw.githubusercontent.com/Mic92/nixbot/main/nixbot/nixbot/web/static/favicon.svg";
+                  description = "ci, nix builds";
                   siteMonitor = "https://${publicHost}";
                 };
               }

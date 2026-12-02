@@ -81,11 +81,12 @@
                 # the dashboard and monitoring hosts collect them.
                 services.homepage-dashboard.services = [
                   {
-                    "network" = [
+                    "management" = [
                       {
                         "NetBird" = {
                           href = "https://${settings.domain}";
                           icon = "sh-netbird";
+                          description = "vpn, mesh";
                           siteMonitor = "https://${settings.domain}";
                         };
                       }

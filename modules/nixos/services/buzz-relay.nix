@@ -39,7 +39,7 @@
 
       services.homepage-dashboard.services = [
         {
-          communication = [
+          admin = [
             {
               Buzz = {
                 href = "https://${publicHost}";

@@ -80,11 +80,12 @@
 
       services.homepage-dashboard.services = [
         {
-          "media" = [
+          "apps" = [
             {
               "Traccar" = {
                 href = "https://${localHost}";
                 icon = "sh-traccar";
+                description = "gps tracking, location";
                 siteMonitor = listenUrl;
               };
             }

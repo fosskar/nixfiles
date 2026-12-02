@@ -52,6 +52,7 @@
               "ConvertX" = {
                 href = "https://${localHost}";
                 icon = "sh-convertx.png";
+                description = "file converter";
                 siteMonitor = healthUrl;
               };
             }

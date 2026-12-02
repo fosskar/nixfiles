@@ -23,11 +23,12 @@
       # clan-wide by the homepage/gatus collectors)
       services.homepage-dashboard.services = [
         {
-          "security" = [
+          "apps" = [
             {
               "Vaultwarden" = {
                 href = "https://${localHost}";
                 icon = "sh-vaultwarden-light";
+                description = "passwords, bitwarden";
                 siteMonitor = "${listenUrl}/alive";
               };
             }

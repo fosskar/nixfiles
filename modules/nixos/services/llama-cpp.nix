@@ -262,11 +262,12 @@ in
 
       services.homepage-dashboard.services = [
         {
-          "llm" = [
+          "tools" = [
             {
               "llama.cpp" = {
                 href = "https://${localHost}";
                 icon = "sh-llama-cpp";
+                description = "llm, ai chat";
                 siteMonitor = "${listenUrl}/health";
               };
             }

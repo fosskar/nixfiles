@@ -87,11 +87,12 @@
 
       services.homepage-dashboard.services = [
         {
-          "media" = [
+          "apps" = [
             {
               "Miniflux" = {
                 href = "https://${localHost}";
                 icon = "sh-miniflux-light";
+                description = "rss, feeds, news";
                 siteMonitor = listenUrl;
               };
             }

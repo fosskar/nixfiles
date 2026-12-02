@@ -183,11 +183,12 @@
 
         services.homepage-dashboard.services = [
           {
-            "llm" = [
+            "admin" = [
               {
                 "vLLM" = {
                   href = "https://${localHost}";
                   icon = "sh-vllm";
+                  description = "llm, inference server";
                   siteMonitor = "${listenUrl}/health";
                 };
               }

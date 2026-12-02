@@ -738,6 +738,7 @@ in
               "Home Assistant" = {
                 href = "https://${localHost}";
                 icon = "sh-home-assistant";
+                description = "smart home";
                 siteMonitor = "https://${localHost}";
               };
             }

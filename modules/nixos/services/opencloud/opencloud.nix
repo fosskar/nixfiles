@@ -349,11 +349,12 @@
 
         services.homepage-dashboard.services = [
           {
-            "files" = [
+            "apps" = [
               {
                 "OpenCloud" = {
                   href = "https://${localHost}";
                   icon = "https://${localHost}/themes/opencloud/assets/favicon.svg";
+                  description = "files, cloud storage";
                   siteMonitor = "${listenUrl}/status.php";
                 };
               }

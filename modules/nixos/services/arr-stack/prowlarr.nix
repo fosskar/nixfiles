@@ -42,6 +42,7 @@
                 "Prowlarr" = {
                   href = "https://${localHost}";
                   icon = "sh-prowlarr";
+                  description = "indexers";
                   siteMonitor = listenUrl;
                 };
               }

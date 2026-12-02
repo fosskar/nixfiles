@@ -19,6 +19,7 @@
               "BentoPDF" = {
                 href = "https://${localHost}";
                 icon = "sh-bentopdf";
+                description = "pdf tools, merge, split";
                 siteMonitor = "https://${localHost}";
               };
             }

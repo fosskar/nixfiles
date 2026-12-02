@@ -50,6 +50,7 @@
                 "Sonarr" = {
                   href = "https://${localHost}";
                   icon = "sh-sonarr";
+                  description = "series downloads";
                   siteMonitor = listenUrl;
                 };
               }

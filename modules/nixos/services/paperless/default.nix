@@ -160,11 +160,12 @@
 
         services.homepage-dashboard.services = [
           {
-            "files" = [
+            "apps" = [
               {
                 "Paperless" = {
                   href = "https://${localHost}";
                   icon = "sh-paperless-ngx";
+                  description = "documents, ocr, archive";
                   siteMonitor = listenUrl;
                 };
               }

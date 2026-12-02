@@ -190,6 +190,7 @@
                 "Shelfmark" = {
                   href = "https://${localHost}";
                   icon = "sh-shelfmark";
+                  description = "book and audiobook requests";
                   siteMonitor = listenUrl;
                 };
               }

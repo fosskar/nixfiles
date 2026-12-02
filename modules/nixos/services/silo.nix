@@ -734,11 +734,12 @@ in
 
         services.homepage-dashboard.services = [
           {
-            "media" = [
+            "apps" = [
               {
                 "Silo" = {
                   href = "https://${localHost}";
                   icon = "https://${localHost}/web-app-icon-192.png";
+                  description = "movies, series, media";
                   siteMonitor = "${listenUrl}/api/v1/ready";
                 };
               }

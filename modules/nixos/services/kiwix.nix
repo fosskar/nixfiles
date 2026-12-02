@@ -31,6 +31,7 @@
               "Kiwix" = {
                 href = "https://${localHost}";
                 icon = "sh-kiwix-light";
+                description = "offline wikipedia";
                 siteMonitor = listenUrl;
               };
             }

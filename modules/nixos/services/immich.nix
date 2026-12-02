@@ -210,11 +210,12 @@ in
 
       services.homepage-dashboard.services = [
         {
-          "media" = [
+          "apps" = [
             {
               "Immich" = {
                 href = "https://${localHost}";
                 icon = "sh-immich";
+                description = "photos, videos";
                 siteMonitor = listenUrl;
               };
             }

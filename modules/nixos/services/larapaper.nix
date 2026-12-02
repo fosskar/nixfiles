@@ -211,6 +211,7 @@
                 "TRMNL" = {
                   href = "https://${localHost}";
                   icon = "sh-trmnl";
+                  description = "e-ink display";
                   siteMonitor = "https://${localHost}/up";
                 };
               }

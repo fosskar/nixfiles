@@ -273,6 +273,7 @@
                 "Grafana" = {
                   href = "https://${localHost}";
                   icon = "sh-grafana";
+                  description = "dashboards, metrics";
                   siteMonitor = listenUrl;
                 };
               }

@@ -54,6 +54,7 @@
               "SearXNG" = {
                 href = "https://${localHost}";
                 icon = "sh-searxng";
+                description = "web search";
                 siteMonitor = listenUrl;
               };
             }

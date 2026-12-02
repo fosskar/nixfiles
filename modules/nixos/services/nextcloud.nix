@@ -214,11 +214,12 @@
 
       services.homepage-dashboard.services = [
         {
-          "files" = [
+          "apps" = [
             {
               "Nextcloud" = {
                 href = "https://${publicHost}";
                 icon = "sh-nextcloud";
+                description = "files, cloud storage";
                 siteMonitor = "${listenUrl}/status.php";
               };
             }

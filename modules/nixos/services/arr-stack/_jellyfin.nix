@@ -62,11 +62,12 @@
 
         services.homepage-dashboard.services = [
           {
-            "media" = [
+            "apps" = [
               {
                 "Jellyfin" = {
                   href = "https://${localHost}";
                   icon = "sh-jellyfin";
+                  description = "movies, series, media";
                   siteMonitor = listenUrl;
                 };
               }

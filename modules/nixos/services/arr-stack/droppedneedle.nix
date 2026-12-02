@@ -106,11 +106,12 @@
 
         services.homepage-dashboard.services = [
           {
-            "media" = [
+            "apps" = [
               {
                 "DroppedNeedle" = {
                   href = "https://${localHost}";
                   icon = "https://${localHost}/logo_icon.png";
+                  description = "music";
                   siteMonitor = listenUrl;
                 };
               }

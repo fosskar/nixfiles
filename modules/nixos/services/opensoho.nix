@@ -17,11 +17,12 @@
     {
       services.homepage-dashboard.services = [
         {
-          "network" = [
+          "admin" = [
             {
               "OpenSOHO" = {
                 href = "https://${localHost}";
                 icon = "mdi-router-wireless";
+                description = "router, network";
                 siteMonitor = "${listenUrl}/api/health";
               };
             }

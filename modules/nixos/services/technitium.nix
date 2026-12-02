@@ -127,11 +127,12 @@
         # --- homepage ---
         services.homepage-dashboard.services = [
           {
-            "network" = [
+            "admin" = [
               {
                 "Technitium DNS" = {
                   href = "http://${netbirdHost}:${toString webPort}";
                   icon = "sh-technitium";
+                  description = "dns, ad blocking";
                   siteMonitor = "http://${netbirdHost}:${toString webPort}";
                 };
               }

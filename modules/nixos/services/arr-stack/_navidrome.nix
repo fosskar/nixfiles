@@ -38,11 +38,12 @@
 
         services.homepage-dashboard.services = [
           {
-            "media" = [
+            "apps" = [
               {
                 "Navidrome" = {
                   href = "https://${localHost}";
                   icon = "sh-navidrome";
+                  description = "music streaming";
                   siteMonitor = listenUrl;
                 };
               }

@@ -1,13 +1,26 @@
 let
   # artcraft crafting apps share one static wasm site layout; the attr name is the repo and module name
   apps = {
-    photocraft = "PhotoCraft";
-    vectorcraft = "VectorCraft";
-    pdfcraft = "PdfCraft";
+    photocraft = {
+      name = "PhotoCraft";
+      description = "photo editor";
+    };
+    vectorcraft = {
+      name = "VectorCraft";
+      description = "vector graphics";
+    };
+    pdfcraft = {
+      name = "PdfCraft";
+      description = "pdf editor";
+    };
   };
 
   mkCraftApp =
-    serviceName: displayName:
+    serviceName:
+    {
+      name,
+      description,
+    }:
     {
       flake-self,
       pkgs,
@@ -22,9 +35,10 @@ let
         {
           "tools" = [
             {
-              ${displayName} = {
+              ${name} = {
                 href = "https://${localHost}";
                 icon = "https://raw.githubusercontent.com/storytold/${serviceName}/${site.src.tag}/assets/app-icon/hicolor/128x128/apps/ai.storyteller.${serviceName}.png";
+                inherit description;
                 siteMonitor = "https://${localHost}";
               };
             }
@@ -34,7 +48,7 @@ let
 
       services.gatus.settings.endpoints = [
         {
-          name = displayName;
+          inherit name;
           url = "https://${localHost}";
           enabled = true;
           alerts = [ { type = "matrix"; } ];

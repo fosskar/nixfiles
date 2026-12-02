@@ -23,131 +23,25 @@
     in
     {
       # upstream services is a list of groups; list-merge concatenates, so two
-      # modules contributing the same group name produce duplicate headers
+      # modules contributing the same section name produce duplicate headers
       # (gethomepage's yaml path does not dedup, unlike its docker/k8s paths).
-      # apply collapses same-named groups at read-time, concatenating their
-      # service lists. runs only here (the homepage host reads the option for
-      # services.yaml generation); no recursion since apply transforms the
-      # already-merged value.
-      #
-      # modules keep declaring fine-grained groups (media, network, ...); the
-      # dashboard shows audience sections instead, so groups are folded into
-      # sections here and a few tiles are re-homed by name. sections not in
-      # the map keep their group name (tools, monitoring, arr-stack). tiles
-      # are sorted case-insensitively within a section.
-      #
-      # descriptions are search keywords for quicklaunch (searchDescriptions in
-      # dashboard.nix); the tile css hides them. a module's own description wins.
+      # apply collapses same-named sections at read-time and sorts tiles
+      # case-insensitively within each section. each service module owns its
+      # target section (apps, tools, management, monitoring, admin, arr-stack,
+      # machines) and quicklaunch description directly.
       options.services.homepage-dashboard.services = lib.mkOption {
         apply =
           groups:
           let
-            sectionOf = {
-              media = "apps";
-              files = "apps";
-              communication = "apps";
-              infrastructure = "admin";
-              network = "admin";
-              code = "admin";
-              security = "admin";
-              llm = "admin";
-            };
-            tileSection = {
-              "Vaultwarden" = "apps";
-              "llama.cpp" = "tools";
-              "Buzz" = "admin";
-              "Continuwuity" = "admin";
-              "Garage" = "management";
-              "NetBird" = "management";
-              "Authelia" = "management";
-              "Kanidm" = "management";
-              "LLDAP" = "management";
-              "Nixbot" = "management";
-              "Radicle" = "management";
-            };
-            descriptions = {
-              "AdGuard Home" = "dns, ad blocking";
-              "Audiobookshelf" = "audiobooks, podcasts";
-              "Authelia" = "sso, login, 2fa";
-              "Bazarr" = "subtitles";
-              "BentoPDF" = "pdf tools, merge, split";
-              "Beszel" = "machine metrics, monitoring";
-              "Continuwuity" = "matrix server";
-              "ConvertX" = "file converter";
-              "Dawarich" = "location history, gps";
-              "DroppedNeedle" = "music";
-              "Element" = "matrix chat";
-              "fosskar" = "website: blog, wiki, cv";
-              "Garage" = "s3 object storage";
-              "Gatus" = "uptime, health checks";
-              "Grafana" = "dashboards, metrics";
-              "Hermes hermes" = "ai agent, assistant";
-              "Hermes hermina" = "ai agent, assistant";
-              "Home Assistant" = "smart home";
-              "HP Printer" = "print, scan";
-              "Immich" = "photos, videos";
-              "IT Tools" = "developer utilities";
-              "Jellyfin" = "movies, series, media";
-              "JetKVM HA" = "kvm, remote console";
-              "JetKVM nixworker" = "kvm, remote console";
-              "Kanidm" = "identity, accounts";
-              "Kiwix" = "offline wikipedia";
-              "Lidarr" = "music downloads";
-              "llama.cpp" = "llm, ai chat";
-              "Liwan" = "website visits, analytics";
-              "LLDAP" = "ldap, users";
-              "MicroBin" = "pastebin, share files";
-              "Miniflux" = "rss, feeds, news";
-              "Navidrome" = "music streaming";
-              "NetBird" = "vpn, mesh";
-              "Nixbot" = "ci, nix builds";
-              "Nixbox BMC" = "ipmi, remote console";
-              "OmniVoice TTS" = "text to speech, voice, audio";
-              "OpenCloud" = "files, cloud storage";
-              "OpenWrt AP" = "wifi, access point";
-              "OpenWrt Router" = "router, network";
-              "PdfCraft" = "pdf editor";
-              "PhotoCraft" = "photo editor";
-              "Prowlarr" = "indexers";
-              "Radarr" = "movie downloads";
-              "Radicle" = "git, code";
-              "SABnzbd" = "usenet downloads";
-              "SearXNG" = "web search";
-              "Seerr" = "media requests";
-              "Shelfmark" = "book and audiobook requests";
-              "Silo" = "movies, series, media";
-              "Sonarr" = "series downloads";
-              "TRMNL" = "e-ink display";
-              "VectorCraft" = "vector graphics";
-              "Vaultwarden" = "passwords, bitwarden";
-              "VictoriaMetrics" = "metrics database";
-              "Whisper STT" = "speech to text, transcription";
-              "Zigbee2MQTT" = "zigbee, smart home";
-            };
-            describe =
-              tile:
-              lib.mapAttrs (
-                name: attrs:
-                attrs
-                // lib.optionalAttrs (!(attrs ? description) && descriptions ? ${name}) {
-                  description = descriptions.${name};
-                }
-              ) tile;
-            placed = lib.concatMap (
-              g:
-              lib.concatMap (
-                name:
-                map (tile: {
-                  section = tileSection.${lib.head (lib.attrNames tile)} or sectionOf.${name} or name;
-                  tile = describe tile;
-                }) g.${name}
-              ) (lib.attrNames g)
+            entries = lib.concatMap (
+              g: lib.concatMap (section: map (tile: { inherit section tile; }) g.${section}) (lib.attrNames g)
             ) groups;
-            names = lib.unique (map (p: p.section) placed);
             tileName = tile: lib.toLower (lib.head (lib.attrNames tile));
             sorted = tiles: lib.sort (a: b: tileName a < tileName b) tiles;
           in
-          map (n: { ${n} = sorted (map (p: p.tile) (lib.filter (p: p.section == n) placed)); }) names;
+          lib.mapAttrsToList (section: items: {
+            ${section} = sorted (map (i: i.tile) items);
+          }) (lib.groupBy (e: e.section) entries);
       };
 
       config.services.homepage-dashboard = {

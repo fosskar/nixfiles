@@ -124,11 +124,12 @@
 
       services.homepage-dashboard.services = [
         {
-          "llm" = [
+          "admin" = [
             {
               "Whisper STT" = {
                 href = "https://stt.${flake-self.domains.local}";
                 icon = "mdi-microphone";
+                description = "speech to text, transcription";
                 siteMonitor = "${flake-self.sttServer.url}/health";
               };
             }

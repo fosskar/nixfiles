@@ -18,6 +18,7 @@
               "IT Tools" = {
                 href = "https://${localHost}";
                 icon = "sh-it-tools";
+                description = "developer utilities";
                 siteMonitor = "https://${localHost}";
               };
             }

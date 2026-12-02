@@ -162,6 +162,7 @@
                 "SABnzbd" = {
                   href = "https://${localHost}";
                   icon = "sh-sabnzbd";
+                  description = "usenet downloads";
                   siteMonitor = listenUrl;
                 };
               }

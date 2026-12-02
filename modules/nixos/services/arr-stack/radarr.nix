@@ -50,6 +50,7 @@
                 "Radarr" = {
                   href = "https://${localHost}";
                   icon = "sh-radarr";
+                  description = "movie downloads";
                   siteMonitor = listenUrl;
                 };
               }

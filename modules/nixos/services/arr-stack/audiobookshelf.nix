@@ -148,11 +148,12 @@
 
         services.homepage-dashboard.services = [
           {
-            "media" = [
+            "apps" = [
               {
                 "Audiobookshelf" = {
                   href = "https://${localHost}";
                   icon = "sh-audiobookshelf";
+                  description = "audiobooks, podcasts";
                   siteMonitor = listenUrl;
                 };
               }

@@ -91,11 +91,12 @@
 
       services.homepage-dashboard.services = [
         {
-          "security" = [
+          "management" = [
             {
               "Kanidm" = {
                 href = "https://${publicHost}";
                 icon = "sh-kanidm";
+                description = "identity, accounts";
               };
             }
           ];

@@ -111,11 +111,12 @@
 
       services.homepage-dashboard.services = [
         {
-          "infrastructure" = [
+          "admin" = [
             {
               "NetBox" = {
                 href = "https://${localHost}";
                 icon = "sh-netbox";
+                description = "ipam, network inventory";
                 siteMonitor = listenUrl;
               };
             }

@@ -57,6 +57,7 @@
                 "Lidarr" = {
                   href = "https://${localHost}";
                   icon = "sh-lidarr";
+                  description = "music downloads";
                   siteMonitor = listenUrl;
                 };
               }

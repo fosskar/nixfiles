@@ -115,11 +115,12 @@
 
       services.homepage-dashboard.services = [
         {
-          "files" = [
+          "apps" = [
             {
               "Papra" = {
                 href = "https://${localHost}";
                 icon = "sh-papra";
+                description = "documents, archive";
                 siteMonitor = listenUrl;
               };
             }

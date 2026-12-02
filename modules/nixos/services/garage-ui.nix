@@ -164,11 +164,12 @@
 
         services.homepage-dashboard.services = [
           {
-            "infrastructure" = [
+            "management" = [
               {
                 "Garage" = {
                   href = "https://${localHost}";
                   icon = "sh-garage";
+                  description = "s3 object storage";
                   siteMonitor = listenUrl;
                 };
               }

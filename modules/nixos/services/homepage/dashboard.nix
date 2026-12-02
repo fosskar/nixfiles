@@ -44,41 +44,42 @@
         # tiles the cross-host collector can't provide: external non-NixOS devices and local-only endpoints
         services = [
           {
-            "network" = [
+            "admin" = [
               {
                 "OpenWrt Router" = {
                   href = "https://${flake-self.router.lan}";
                   icon = "sh-openwrt";
+                  description = "router, network";
                 };
               }
               {
                 "OpenWrt AP" = {
                   href = "https://${flake-self.ap.lan}";
                   icon = "sh-openwrt";
+                  description = "wifi, access point";
                 };
               }
               {
                 "AdGuard Home" = {
                   href = "http://${flake-self.router.lan}:8080";
                   icon = "sh-adguard-home";
+                  description = "dns, ad blocking";
                 };
               }
-            ];
-          }
-          {
-            "infrastructure" = [
               {
                 # no siteMonitor: JetKVM HA sits in lan (192.168.10.30) and the
                 # router firewall rejects srv -> lan traffic from nixbox
                 "JetKVM HA" = {
                   href = "http://jetkvm-ha.lan";
                   icon = "sh-jetkvm";
+                  description = "kvm, remote console";
                 };
               }
               {
                 "JetKVM nixworker" = {
                   href = "http://192.168.20.211";
                   icon = "sh-jetkvm";
+                  description = "kvm, remote console";
                   siteMonitor = "http://192.168.20.211";
                 };
               }
@@ -88,6 +89,7 @@
                 "Nixbox BMC" = {
                   href = "https://192.168.20.205";
                   icon = "mdi-server-network";
+                  description = "ipmi, remote console";
                 };
               }
             ];
@@ -98,6 +100,7 @@
                 "HP Printer" = {
                   href = "http://192.168.10.153";
                   icon = "hp.svg";
+                  description = "print, scan";
                 };
               }
             ];

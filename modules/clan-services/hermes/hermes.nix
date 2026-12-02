@@ -478,11 +478,12 @@
 
                   services.homepage-dashboard.services = lib.mkIf settings.webapp.enable [
                     {
-                      "llm" = [
+                      "admin" = [
                         {
                           "Hermes ${instanceName}" = {
                             href = "https://${webHost}";
                             icon = "mdi-robot-outline";
+                            description = "ai agent, assistant";
                             siteMonitor = "https://${webHost}/api/health";
                           };
                         }

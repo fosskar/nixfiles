@@ -71,6 +71,7 @@
                 "Gatus" = {
                   href = "https://${localHost}";
                   icon = "sh-gatus";
+                  description = "uptime, health checks";
                   siteMonitor = listenUrl;
                   widget = {
                     type = "gatus";
