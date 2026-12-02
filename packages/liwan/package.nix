@@ -6,7 +6,7 @@
 }:
 let
   pname = "liwan";
-  version = "1.8.2";
+  version = "1.9.0";
 in
 stdenv.mkDerivation {
   inherit pname version;
@@ -15,7 +15,7 @@ stdenv.mkDerivation {
   # bundled duckdb
   src = fetchurl {
     url = "https://github.com/explodingcamera/liwan/releases/download/liwan-v${version}/liwan-x86_64-unknown-linux-musl.tar.gz";
-    hash = "sha256-aeYwQi7yI35YE+Uy43LLhf/2rhgz8VK0uyJnZP9PiPg=";
+    hash = "sha256-bjA6bcoX9D7W+eoXhmMPd0Pt0lycG0T1u7xS/WFvQGE=";
   };
 
   sourceRoot = ".";
