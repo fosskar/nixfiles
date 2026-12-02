@@ -1,6 +1,18 @@
 let
   transcodePort = 8190;
   transcodeNodeName = "nixworker";
+  # servers disable fontconfig by default; give libass noto fonts for text
+  # subtitle burn-in when a client cannot render them natively
+  subtitleFonts =
+    pkgs:
+    pkgs.makeFontsConf {
+      fontDirectories = [
+        pkgs.noto-fonts
+        pkgs.noto-fonts-cjk-sans
+      ];
+      impureFontDirectories = [ ];
+      includes = [ ];
+    };
   transcodeNodeGenerator =
     { pkgs, restartUnits }:
     {
@@ -29,6 +41,7 @@ in
       legacyHost = "${serviceName}.${flake-self.domains.local}";
       # silo binds every port to all interfaces; the firewall stays closed
       listenPort = 8190;
+      metricsPort = 8191;
       listenUrl = "http://127.0.0.1:${toString listenPort}";
       dataDir = "/var/lib/silo";
       mediaRoot = "/tank/media";
@@ -99,7 +112,7 @@ in
         # --- service ---
 
         clan.core.vars.generators.silo = {
-          files."secret.env" = { };
+          files."secret.env".restartUnits = [ "silo.service" ];
 
           runtimeInputs = [ pkgs.pwgen ];
           script = ''
@@ -130,25 +143,29 @@ in
 
         clan.core.vars.generators.silo-meilisearch = lib.mkIf meilisearch.enable {
           dependencies = [ "meilisearch-master" ];
-          files."meilisearch.env".restartUnits = [ "silo.service" ];
+          files.api-key.restartUnits = [ "silo.service" ];
           script = ''
-            echo "SILO_MEILISEARCH_API_KEY=$(${flake-self.meilisearch.tenantKey pkgs "silo"})" > "$out/meilisearch.env"
+            ${flake-self.meilisearch.tenantKey pkgs "silo"} > "$out/api-key"
           '';
         };
 
-        # silo reads SILO_SMTP_*; the shared smtp-env names them SMTP_*
+        # silo reads SILO_SMTP_*; keep non-secret fields in smtp.env and load the
+        # password through SILO_SMTP_PASSWORD_FILE so it stays out of environ
         clan.core.vars.generators.silo-smtp = {
           dependencies = [ "smtp" ];
-          files."smtp.env".restartUnits = [ "silo.service" ];
+          files = {
+            "smtp.env".restartUnits = [ "silo.service" ];
+            "smtp-password".restartUnits = [ "silo.service" ];
+          };
           runtimeInputs = [ pkgs.gnused ];
           script = ''
             sed -n \
               -e 's/^SMTP_HOST=/SILO_SMTP_HOST=/p' \
               -e 's/^SMTP_PORT=/SILO_SMTP_PORT=/p' \
               -e 's/^SMTP_USER=/SILO_SMTP_USER=/p' \
-              -e 's/^SMTP_PASSWORD=/SILO_SMTP_PASSWORD=/p' \
               -e 's/^SMTP_FROM=/SILO_SMTP_FROM_ADDRESS=/p' \
               "$in/smtp/smtp-env" > "$out/smtp.env"
+            sed -n 's/^SMTP_PASSWORD=//p' "$in/smtp/smtp-env" > "$out/smtp-password"
           '';
         };
 
@@ -161,8 +178,9 @@ in
             "silo.tmdb" = { };
             "silo.tvdb" = { };
             "silo.theintrodb" = { };
-            # covers, narrators and series for the audiobook library
+            # covers, narrators and series for the audiobook and ebook libraries
             "silo.audiobook-metadata" = { };
+            "silo.ebook-metadata" = { };
             "silo.auth.oidc" = {
               config = {
                 connection = {
@@ -239,8 +257,11 @@ in
             REDIS_URL = "unix://${redis.unixSocket}";
             SILO_PLUGIN_CACHE_DIR = "${dataDir}/plugins";
             HOME = dataDir;
+            FONTCONFIG_FILE = subtitleFonts pkgs;
             # settings set here are stored at startup and read-only in the admin ui
             SILO_PUBLIC_URL = "https://${localHost}";
+            # clients connect via https://media.nx3.eu; :8190 is firewalled on srv
+            SILO_LAN_DISCOVERY = "false";
             # the silo apps use the native api; nothing here uses the
             # jellyfin or audiobookshelf compatible listeners
             SILO_JELLYFIN_ENABLED = "false";
@@ -248,9 +269,16 @@ in
             SILO_SMTP_ENABLED = "true";
             # port 587 is starttls
             SILO_SMTP_SECURITY = "starttls";
+            SILO_SMTP_PASSWORD_FILE = "${credentialsDir}/smtp-password";
+            # keep pre-migration and nightly backups bounded alongside borg
+            SILO_BACKUP_ENABLED = "true";
+            SILO_BACKUP_KEEP = "3";
+            SILO_BACKUP_INCLUDE_INTRO_FINGERPRINTS = "false";
+            SILO_METRICS_LISTEN = "127.0.0.1:${toString metricsPort}";
             SILO_CONFIG_FILE = settingsFormat.generate "silo-config.json" config.services.silo.settings;
-            # offload video transcoding to nixworker's arc b50 so nixbox's nvidia
-            # gpu stays dedicated to llm/whisper/tts workloads
+            # offload video transcoding to nixworker's arc b50; keep auto hw accel
+            # on nixbox only as fallback when nixworker is unreachable
+            SILO_HW_ACCEL = "auto";
             SILO_TRANSCODE_NODES_FILE = settingsFormat.generate "silo-transcode-nodes.json" {
               apiVersion = 1;
               nodes.${transcodeNodeName} = {
@@ -265,6 +293,7 @@ in
           // lib.optionalAttrs meilisearch.enable {
             SILO_SEARCH_PROVIDER = "meilisearch";
             SILO_MEILISEARCH_URL = "http://${meilisearch.listenAddress}:${toString meilisearch.listenPort}";
+            SILO_MEILISEARCH_API_KEY_FILE = "${credentialsDir}/meilisearch-api-key";
           };
           serviceConfig = {
             User = "silo";
@@ -274,18 +303,56 @@ in
             EnvironmentFile = [
               generators.silo.files."secret.env".path
               generators.silo-smtp.files."smtp.env".path
-            ]
-            ++ lib.optional meilisearch.enable generators.silo-meilisearch.files."meilisearch.env".path;
+            ];
             LoadCredential = [
+              "smtp-password:${generators.silo-smtp.files."smtp-password".path}"
               "oidc-client-secret:${generators.silo-oidc.files."oauth-client-secret".path}"
               "mdblist-api-key:${generators.silo-mdblist.files.api-key.path}"
               "nixworker-node-key:${generators.silo-transcode-nixworker.files.node-key.path}"
-            ];
+            ]
+            ++ lib.optional meilisearch.enable "meilisearch-api-key:${generators.silo-meilisearch.files.api-key.path}";
             ExecStart = lib.getExe pkgs.local.silo-server;
             # the restart button in the admin ui exits cleanly
             Restart = "always";
             # transcodes go to /tmp/silo-transcode
             PrivateTmp = true;
+
+            NoNewPrivileges = true;
+            CapabilityBoundingSet = "";
+            # allow nvidia gpu fallback when nixworker is unreachable
+            DeviceAllow = [
+              "char-nvidia-uvm"
+              "char-nvidia-frontend"
+              "char-nvidia-caps"
+              "char-nvidiactl"
+              "char-drm rw"
+            ];
+            DevicePolicy = "closed";
+            LockPersonality = true;
+            ProtectClock = true;
+            ProtectControlGroups = true;
+            ProtectHome = true;
+            ProtectHostname = true;
+            ProtectKernelLogs = true;
+            ProtectKernelModules = true;
+            ProtectKernelTunables = true;
+            ProtectSystem = "strict";
+            ReadWritePaths = [ mediaRoot ];
+            RestrictAddressFamilies = [
+              "AF_INET"
+              "AF_INET6"
+              "AF_UNIX"
+              "AF_NETLINK"
+            ];
+            RestrictNamespaces = true;
+            RestrictRealtime = true;
+            RestrictSUIDSGID = true;
+            SystemCallArchitectures = "native";
+            SystemCallFilter = [
+              "@system-service"
+              "~@privileged"
+            ];
+            UMask = "0027";
           };
         };
 
@@ -386,6 +453,9 @@ in
             SupplementaryGroups = map (name: "${name}-api") (lib.attrNames requestIntegrations);
             Type = "oneshot";
             RemainAfterExit = true;
+            # migrations can run up to SILO_MIGRATE_TIMEOUT (20m) before the
+            # listener opens, plus plugin provisioning
+            TimeoutStartSec = "25min";
             DynamicUser = true;
             LoadCredential = [
               "api-key:${generators.silo-api.files.api-key.path}"
@@ -420,24 +490,35 @@ in
               base=${apiUrl}
 
               # --retry: an api key is limited to 20 requests a second, and
-              # silo answers 429 above that
+              # silo answers 429 above that. buffer stdin to a file when @- is
+              # used because curl cannot rewind a pipe on retry
               api() {
                 method=$1
                 path=$2
                 shift 2
-                curl -sfS --retry 5 -X "$method" -H @/tmp/api-key.header -H 'Content-Type: application/json' "$@" "$base$path"
+                args=()
+                for arg in "$@"; do
+                  if [ "$arg" = "@-" ]; then
+                    cat > /tmp/api-body.json
+                    args+=("@/tmp/api-body.json")
+                  else
+                    args+=("$arg")
+                  fi
+                done
+                curl -sfS --retry 5 -X "$method" -H @/tmp/api-key.header -H 'Content-Type: application/json' "''${args[@]}" "$base$path"
               }
 
+              # migrations run before the listener starts (SILO_MIGRATE_TIMEOUT=20m)
               ready=""
-              for _ in $(seq 60); do
-                if curl -sf ${listenUrl}/api/v1/health >/dev/null; then
+              for _ in $(seq 600); do
+                if curl -sf ${listenUrl}/api/v1/ready >/dev/null; then
                   ready=yes
                   break
                 fi
                 sleep 2
               done
               if [ -z "$ready" ]; then
-                echo "silo is not answering on ${listenUrl}" >&2
+                echo "silo is not ready on ${listenUrl}" >&2
                 exit 1
               fi
 
@@ -482,6 +563,9 @@ in
               # is looked up by name, because the id differs per install
               integration() {
                 name=$1
+                # *-api.service only waits for config.xml; wait for the http
+                # listener before silo queries quality profiles
+                curl -sf --retry 60 --retry-delay 1 --retry-connrefused "$2/ping" >/dev/null
                 jq -n --arg installation "$router" --arg name "$name" --arg url "$2" \
                   --rawfile key "/run/arr-api-keys/$name/api-key" '{
                     installation_id: $installation,
@@ -554,11 +638,11 @@ in
                 | api PUT /admin/autoscan/settings -H 'If-Match: *' --data-binary @- >/dev/null
               echo "enabled autoscan"
 
-              # an audiobook library created before the audiobook plugin has no
-              # provider chain, and an install only appends to chains that exist
-              api GET /libraries | jq -r '.items[] | select(.type == "audiobooks") | .id' | while read -r id; do
+              # an audiobook or ebook library created before its metadata plugin
+              # has no provider chain, and an install only appends to chains that exist
+              api GET /libraries | jq -r '.items[] | select(.type == "audiobooks" or .type == "ebooks") | "\(.id) \(.type)"' | while read -r id lib_type; do
                 [ "$(api GET "/libraries/$id/providers" | jq '.levels | length')" = 0 ] || continue
-                chain=$(api GET '/libraries/provider-defaults?library_type=audiobooks' | jq -c '{
+                chain=$(api GET "/libraries/provider-defaults?library_type=$lib_type" | jq -c '{
                   levels: [.levels[] | select(.entries | length > 0) | {
                     content_level,
                     entries: [.entries[] | {plugin_installation_id, capability_id, priority, enabled}]
@@ -566,7 +650,7 @@ in
                 }')
                 [ "$(jq '.levels | length' <<<"$chain")" != 0 ] || continue
                 api PUT "/libraries/$id/providers" --data-binary "$chain" >/dev/null
-                echo "set the provider chain of library $id"
+                echo "set the provider chain of $lib_type library $id"
               done
 
               # subtitle providers: reads a provider configuration from stdin and
@@ -591,6 +675,11 @@ in
                 values: {
                   "catalog.extra_rating_sources": "rt_critic",
                   ${lib.optionalString meilisearch.enable ''"catalog.search.meilisearch.semantic_enabled": "true",''}
+                  "playback.routing.video_transcode_execution": "prefer_transcode",
+                  "playback.routing.remux_execution": "prefer_transcode",
+                  "playback.chapter_thumbnail_execution": "prefer_transcode_nodes",
+                  "playback.trickplay_execution": "prefer_transcode_nodes",
+                  "subtitles.sync_execution": "prefer_transcode_nodes",
                   "subtitle_ai.enabled": "true",
                   "subtitle_ai.transcribe_enabled": "true",
                   "ai.speech_provider_id": "${speechProvider}",
@@ -646,7 +735,7 @@ in
                 "Silo" = {
                   href = "https://${localHost}";
                   icon = "https://${localHost}/web-app-icon-192.png";
-                  siteMonitor = listenUrl;
+                  siteMonitor = "${listenUrl}/api/v1/ready";
                 };
               }
             ];
@@ -658,11 +747,20 @@ in
         services.gatus.settings.endpoints = [
           {
             name = "Silo";
-            url = "https://${localHost}";
+            url = "https://${localHost}/api/v1/ready";
             enabled = true;
             alerts = [ { type = "matrix"; } ];
             interval = "5m";
             conditions = [ "[STATUS] == 200" ];
+          }
+        ];
+
+        # --- metrics ---
+
+        services.telegraf.extraConfig.inputs.prometheus = lib.mkIf config.services.telegraf.enable [
+          {
+            urls = [ "http://127.0.0.1:${toString metricsPort}/metrics" ];
+            metric_version = 2;
           }
         ];
 
@@ -703,6 +801,16 @@ in
       generators = config.clan.core.vars.generators;
       coreHost = "media.${flake-self.domains.local}";
       nodeUrl = "http://${flake-self.hosts.nixworker.lan}:${toString transcodePort}";
+      # intel arc b50 (0x8086); keeps transcoding off the amd igpu
+      hwDeviceByPath = "/dev/dri/by-path/pci-0000:0a:00.0-render";
+      # resolve the pci symlink to /dev/dri/renderD* at start: gpudetect's
+      # isIntelDevice checks /sys/class/drm/<base>/device/vendor and skips qsv
+      # when given a by-path symlink, and nodemetrics keys sessions by renderD*
+      startScript = pkgs.writeShellScript "silo-transcode-start" ''
+        set -eu
+        export SILO_NODE_HW_DEVICE="$(${lib.getExe' pkgs.coreutils "readlink"} -f ${lib.escapeShellArg hwDeviceByPath})"
+        exec ${lib.getExe pkgs.local.silo-server}
+      '';
     in
     {
       clan.core.vars.generators.silo-transcode-nixworker = transcodeNodeGenerator {
@@ -724,9 +832,12 @@ in
           SILO_NODE_URL = nodeUrl;
           SILO_NODE_SOURCE_ACCESS = "core";
           SILO_NODE_HW_ACCEL = "auto";
-          # intel arc b50 (0x8086); keeps transcoding off the amd igpu
-          SILO_NODE_HW_DEVICE = "/dev/dri/by-path/pci-0000:0a:00.0-render";
+          # cap concurrent transcodes on the arc b50 shared with ggml-rpc-server and immich-ml
+          SILO_NODE_MAX_TRANSCODES = "4";
+          # align drain timeout with TimeoutStopSec (+1m margin)
+          SILO_NODE_DRAIN_TIMEOUT = "2m";
           LIBVA_DRIVER_NAME = "iHD";
+          FONTCONFIG_FILE = subtitleFonts pkgs;
           HOME = "/tmp";
           XDG_CACHE_HOME = "/tmp";
         };
@@ -739,9 +850,12 @@ in
           LoadCredential = [
             "node-key:${generators.silo-transcode-nixworker.files.node-key.path}"
           ];
-          ExecStart = lib.getExe pkgs.local.silo-server;
+          ExecStart = startScript;
+          # stay ahead of nix-daemon (100) and immich-ml (300), below user.slice (1000)
+          CPUWeight = 500;
           Restart = "always";
           RestartSec = 5;
+          TimeoutStopSec = "3m";
 
           PrivateTmp = true;
           NoNewPrivileges = true;
@@ -761,15 +875,28 @@ in
             "AF_INET"
             "AF_INET6"
             "AF_UNIX"
+            "AF_NETLINK"
           ];
           RestrictNamespaces = true;
           RestrictRealtime = true;
           RestrictSUIDSGID = true;
           SystemCallArchitectures = "native";
+          SystemCallFilter = [
+            "@system-service"
+            "~@privileged"
+          ];
+          UMask = "0077";
         };
       };
 
-      # only the silo core on nixbox dials the transcode node
+      services.telegraf.extraConfig.inputs.prometheus = lib.mkIf config.services.telegraf.enable [
+        {
+          urls = [ "http://127.0.0.1:${toString transcodePort}/metrics" ];
+          metric_version = 2;
+        }
+      ];
+
+      # only the silo core on nixbox dials the transcode node on the lan
       networking.firewall.extraInputRules = ''
         ip saddr ${flake-self.hosts.nixbox.lan} tcp dport ${toString transcodePort} accept
       '';
