@@ -126,6 +126,11 @@
 
         # mirrors srvos common/openssh.nix so we don't depend on it staying there
         settings = {
+          KexAlgorithms = [
+            "mlkem768x25519-sha256"
+            "sntrup761x25519-sha512"
+            "sntrup761x25519-sha512@openssh.com"
+          ];
           X11Forwarding = false;
           KbdInteractiveAuthentication = false;
           PasswordAuthentication = false;
