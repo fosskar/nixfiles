@@ -44,7 +44,6 @@
           pkgs.material-icons
           pkgs.material-design-icons
           pkgs.nerd-fonts.commit-mono
-          pkgs.nerd-fonts.jetbrains-mono
           pkgs.nerd-fonts.symbols-only
           pkgs.nerd-fonts.zed-mono
         ];
