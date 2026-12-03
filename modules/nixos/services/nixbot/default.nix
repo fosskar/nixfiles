@@ -67,11 +67,11 @@
           '';
         };
         # shared with the authelia host (oidc-client.nix); clan requires
-        # identical file sets on all definers, so deploy only what each host needs
+        # identical file sets (including deploy) on all definers
         clan.core.vars.generators.nixbot-oidc = {
           share = true;
           files."oauth-client-secret".restartUnits = [ "nixbot.service" ];
-          files."oauth-client-secret-hash".deploy = false;
+          files."oauth-client-secret-hash" = { };
           runtimeInputs = [
             pkgs.pwgen
             pkgs.authelia

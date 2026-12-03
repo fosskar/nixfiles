@@ -18,7 +18,7 @@
         # the {{ secret }} config template
         clan.core.vars.generators.nixbot-oidc = {
           share = true;
-          files."oauth-client-secret".deploy = false;
+          files."oauth-client-secret" = { };
           files."oauth-client-secret-hash" = {
             owner = "authelia-main";
             group = "authelia-main";
