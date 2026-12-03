@@ -1,6 +1,6 @@
 {
   flake.modules.homeManager.bat =
-    { lib, pkgs, ... }:
+    { pkgs, ... }:
     {
       programs.bat = {
         enable = true;
@@ -17,7 +17,8 @@
         ];
       };
       home.shellAliases = {
-        cat = "${lib.getExe pkgs.bat} -pp";
+        # a store path here goes stale in running shells after a bat bump and breaks the cache
+        cat = "bat -pp";
       };
     };
 }

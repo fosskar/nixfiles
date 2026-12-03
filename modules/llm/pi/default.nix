@@ -10,15 +10,7 @@ _: {
 
       programs.pi-coding-agent = {
         enable = true;
-        # reply style lives in ../AGENTS.md, so pi-emphasis only renders
-        package = pkgs.symlinkJoin {
-          name = "pi-wrapped";
-          paths = [ inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.pi ];
-          nativeBuildInputs = [ pkgs.makeWrapper ];
-          postBuild = ''
-            wrapProgram $out/bin/pi --set PI_EMPHASIS_GUIDANCE 0
-          '';
-        };
+        package = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.pi;
         context = ../AGENTS.md;
 
         settings = {
@@ -34,8 +26,7 @@ _: {
           warnings.anthropicExtraUsage = false;
           packages = [
             { source = "git:github.com/rytswd/pi-agent-extensions"; }
-            { source = "git:github.com/championswimmer/pi-subagent-manager@v1.9.0"; }
-            { source = "git:github.com/johnlindquist/pi-emphasis"; }
+            { source = "git:github.com/championswimmer/pi-subagent-manager@v1.16.0"; }
           ];
         };
       };

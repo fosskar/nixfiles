@@ -19,6 +19,7 @@
     self.modules.nixos.tangledMirror
     self.modules.nixos.homeManager
     self.modules.nixos.nixAccessTokens
+    self.modules.nixos.sandServer
   ]
   ++ (nflib.scanPaths ./. { });
 

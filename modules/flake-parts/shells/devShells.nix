@@ -9,10 +9,12 @@
     let
       # sops-age-key-cmd: support SOPS_AGE_KEY_CMD, https://git.clan.lol/clan/clan-core/issues/6799
       # select-cache-lock: fix racy select cache in parallel `clan machines update`, https://git.clan.lol/clan/clan-core/pulls/8103
+      # pq-age-keygen: generate mlkem768x25519 keys via `age-keygen -pq`
       clan-cli-patched = inputs'.clan-core.packages.clan-cli.overrideAttrs (old: {
         patches = (old.patches or [ ]) ++ [
           ./_clan-cli-sops-age-key-cmd.patch
           ./_clan-cli-select-cache-lock.patch
+          ./_clan-cli-pq-age-keygen.patch
         ];
       });
 
