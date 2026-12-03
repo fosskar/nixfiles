@@ -6,7 +6,8 @@
       # enableEmergencyMode=false, sleep AllowSuspend/AllowHibernation="no",
       # systemd watchdogs, BROWSER="echo", fontconfig=false, xdg.*=false, UTC
 
-      # nixos-facter enables bluetooth unconditionally when hardware is detected (e.g. nixworker)
+      # nixos-facter enables bluetooth when hardware is detected (e.g. nixworker)
+      hardware.facter.detected.bluetooth.enable = false;
       hardware.bluetooth.enable = lib.mkForce false;
 
       systemd = {
