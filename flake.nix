@@ -121,6 +121,11 @@
       inputs.niks3.follows = "niks3";
     };
 
+    iets = {
+      url = "github:numtide/iets";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # browser nightly
     #zed-nightly = {
     #  url = "github:zed-industries/zed";

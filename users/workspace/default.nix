@@ -52,6 +52,7 @@ in
         self.modules.homeManager.git
         self.modules.homeManager.herdrCore
         self.modules.homeManager.hunk
+        self.modules.homeManager.iets
         self.modules.homeManager.jujutsu
         self.modules.homeManager.k8s
         self.modules.homeManager.llm

@@ -8,6 +8,7 @@
       flake-self,
       config,
       inputs,
+      lib,
       pkgs,
       ...
     }:
@@ -15,6 +16,8 @@
       serviceName = "nixbot";
       publicHost = "${serviceName}.${flake-self.domains.public}";
       webUnixSocket = "/run/${serviceName}/web.sock";
+      evalCacheDir = "/var/lib/${serviceName}/eval-cache";
+      iets = inputs.iets.packages.${pkgs.stdenv.hostPlatform.system}.default;
       vars = config.clan.core.vars.generators;
     in
     {
@@ -62,6 +65,13 @@
               build_concurrency = 4;
               eval_worker_count = 12;
               eval_max_memory_size = 4096;
+              eval_command = [
+                (lib.getExe iets)
+                "eval-jobs"
+                "--cache-dir"
+                evalCacheDir
+              ];
+              eval_writable_paths = [ evalCacheDir ];
               build_max_silent_time = 3600;
               build_timeout = 10800;
               cache_failed_builds = true;
@@ -146,6 +156,10 @@
       users.users.nginx.extraGroups = [ serviceName ];
 
       nix.settings.extra-allowed-users = [ serviceName ];
+
+      systemd.tmpfiles.rules = [
+        "d ${evalCacheDir} 0750 ${serviceName} ${serviceName} -"
+      ];
 
       systemd.services.nixbot.serviceConfig = {
         CPUSchedulingPolicy = "batch";

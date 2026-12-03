@@ -11,6 +11,8 @@
     let
       serviceName = "nixbot";
       publicHost = "${serviceName}.${flake-self.domains.public}";
+      evalCacheDir = "/var/lib/nixbot/eval-cache";
+      iets = inputs.iets.packages.${pkgs.stdenv.hostPlatform.system}.default;
     in
     {
       imports = [ inputs.nixbot.nixosModules.nixbot ];
@@ -107,6 +109,13 @@
           # 16 cores / 92G; nixos evals eat 2-5G each, 12x4G leaves headroom
           evalWorkerCount = 12;
           evalMaxMemorySize = 4096;
+          evalCommand = [
+            (lib.getExe iets)
+            "eval-jobs"
+            "--cache-dir"
+            evalCacheDir
+          ];
+          evalWritablePaths = [ evalCacheDir ];
           cacheFailedBuilds = true;
 
           # hold pull requests from outside contributors until a repo writer approves ci.
@@ -146,8 +155,13 @@
           };
         };
 
-        # nix-eval-jobs runs as a child of this unit, not nix-daemon, so the
-        # daemon's batch/idle policy does not reach evals
+        # bwrap --bind requires evalWritablePaths to exist before the first eval
+        systemd.tmpfiles.rules = [
+          "d ${evalCacheDir} 0750 nixbot nixbot -"
+        ];
+
+        # nix-eval-jobs / iets runs as a child of this unit, not nix-daemon, so
+        # the daemon's batch/idle policy does not reach evals
         systemd.services.nixbot.serviceConfig = {
           CPUSchedulingPolicy = "batch";
           IOSchedulingClass = "idle";

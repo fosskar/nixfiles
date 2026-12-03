@@ -30,6 +30,7 @@
           '';
           packages = [
             clan-cli-patched
+            inputs'.iets.packages.default
             inputs'.nixbot.packages.nixbot-cli
             pkgs.nix-fast-build
           ];
