@@ -529,6 +529,20 @@
           };
 
         }
+        // lib.optionalAttrs (options ? preservation) {
+          # --- persistence ---
+          preservation.preserveAt."/persist".directories = [
+            {
+              directory = "/var/lib/netbird-proxy";
+              user = "netbird-proxy";
+              group = "netbird-proxy";
+            }
+            {
+              directory = credentialsDir;
+              mode = "0700";
+            }
+          ];
+        }
       );
     };
 }

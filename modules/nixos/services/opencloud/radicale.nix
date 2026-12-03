@@ -80,6 +80,15 @@
             interval = "5m";
           }
         ];
+      }
+      // lib.optionalAttrs (options ? preservation) {
+        preservation.preserveAt."/persist".directories = [
+          {
+            directory = "/var/lib/radicale";
+            user = "radicale";
+            group = "radicale";
+          }
+        ];
       };
     };
 }

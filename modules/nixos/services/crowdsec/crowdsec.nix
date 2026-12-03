@@ -156,6 +156,14 @@
               ;
           })
         ];
+      }
+      // lib.optionalAttrs (options ? preservation) {
+        preservation.preserveAt."/persist".directories = [
+          {
+            directory = "/var/lib/crowdsec";
+            inherit (config.services.crowdsec) user group;
+          }
+        ];
       };
     };
 }

@@ -94,6 +94,15 @@
           RuntimeDirectory = "caddy";
           RuntimeDirectoryMode = "0700";
         };
+      }
+      // lib.optionalAttrs (options ? preservation) {
+        preservation.preserveAt."/persist".directories = [
+          {
+            directory = "/var/lib/caddy";
+            user = "caddy";
+            group = "caddy";
+          }
+        ];
       };
     };
 }

@@ -184,13 +184,29 @@ in
 
           preserveAt.${persistPath} = {
             directories =
-              map toPreservationDir [
-                # blanket: all service state survives without per-module wiring.
-                # cost: state of since-removed services lingers in /persist.
-                "/var/cache"
-                "/var/lib"
-                "/var/log"
-              ]
+              map toPreservationDir (
+                [
+                  # blanket: all service state survives without per-module wiring.
+                  # cost: state of since-removed services lingers in /persist.
+                  "/var/cache"
+                  "/var/lib"
+                  "/var/lib/nixos"
+                  "/var/lib/systemd"
+                  "/var/log"
+                ]
+                ++ lib.optional config.networking.networkmanager.enable "/var/lib/NetworkManager"
+                ++ lib.optional (
+                  (config.networking.wireless.iwd.enable or false)
+                  || (
+                    config.networking.networkmanager.enable && config.networking.networkmanager.wifi.backend == "iwd"
+                  )
+                ) "/var/lib/iwd"
+                ++ lib.optional config.hardware.bluetooth.enable "/var/lib/bluetooth"
+                ++ lib.optional config.services.fprintd.enable "/var/lib/fprint"
+                ++ lib.optional (
+                  (lib.hasAttrByPath [ "boot" "lanzaboote" "enable" ] options) && config.boot.lanzaboote.enable
+                ) config.boot.lanzaboote.pkiBundle
+              )
               ++ [
                 {
                   directory = "/var/lib/sops-nix";

@@ -172,6 +172,15 @@
         ];
 
         clan.core.state.tts-server.folders = [ "${stateDir}/voices" ];
+      }
+      // lib.optionalAttrs (options ? preservation) {
+        preservation.preserveAt."/persist".directories = [
+          {
+            directory = stateDir;
+            user = "tts-server";
+            group = "tts-server";
+          }
+        ];
       };
     };
 }
