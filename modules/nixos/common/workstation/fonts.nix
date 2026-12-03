@@ -30,10 +30,6 @@ in
           };
           cache32Bit = lib.mkDefault true;
           allowBitmaps = lib.mkDefault false;
-          hinting = {
-            autohint = lib.mkDefault true;
-            style = lib.mkDefault "full";
-          };
         };
         packages = [
           pkgs.inter
