@@ -39,7 +39,7 @@
                 matches = [ { "node.name" = "~alsa_output.*"; } ];
                 actions.update-props = {
                   "audio.rate" = rate;
-                  "api.alsa.period-size" = 512;
+                  "api.alsa.period-size" = defaultQuantum;
                   "api.alsa.period-num" = 3;
                 };
               }
@@ -70,7 +70,6 @@
             };
             "stream.properties" = {
               "node.latency" = defaultQr;
-              "resample.quality" = 4;
             };
           };
         };
