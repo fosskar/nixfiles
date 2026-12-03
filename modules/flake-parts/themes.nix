@@ -7,7 +7,7 @@
 
   flake.themes.grey-teal = {
     fonts = {
-      sans = "Inter";
+      sans = "Inter Variable";
       mono = "CommitMono Nerd Font Mono";
     };
 
@@ -113,7 +113,7 @@
   # pi logo colours (pi.dev/press-kit) with a jade primary on pale pure greys
   flake.themes.pi-jade = {
     fonts = {
-      sans = "Inter";
+      sans = "Inter Variable";
       mono = "CommitMono Nerd Font Mono";
     };
 
