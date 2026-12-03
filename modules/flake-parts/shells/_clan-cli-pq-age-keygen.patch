@@ -1,0 +1,22 @@
+--- a/clan_cli/secrets/sops.py
++++ b/clan_cli/secrets/sops.py
+@@ -395,7 +395,7 @@
+ 
+ 
+ def generate_private_key(out_file: Path | None = None) -> tuple[str, str]:
+-    cmd = nix_shell(["age"], ["age-keygen"])
++    cmd = nix_shell(["age"], ["age-keygen", "-pq"])
+     try:
+         proc = run(cmd)
+         res = proc.stdout.strip()
+--- a/clan_lib/vars/secret_modules/age.py
++++ b/clan_lib/vars/secret_modules/age.py
+@@ -316,7 +316,7 @@
+         # Generate keypair
+         try:
+             result = cmd_run(
+-                nix_shell(["age"], ["age-keygen"]),
++                nix_shell(["age"], ["age-keygen", "-pq"]),
+                 RunOpts(log=Log.NONE),
+             )
+         except ClanCmdError as e:
