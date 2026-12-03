@@ -81,5 +81,6 @@
       nix.channels = { };
     };
   };
+  programs.nh.flake = lib.mkDefault "/home/simon/Projects/nixfiles";
   users.users.simon.shell = pkgs.fish;
 }

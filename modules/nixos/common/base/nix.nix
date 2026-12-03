@@ -4,31 +4,19 @@
       lib,
       config,
       pkgs,
-      inputs,
       ...
     }:
     {
-      # srvos sets: trusted-users, optimise.automatic, nix-daemon OOMScoreAdjust
+      # srvos.common sets: channel.enable=false, trusted-users, optimise.automatic,
+      # daemon CPU/IO sched, nix-daemon OOMScoreAdjust, nix-command/flakes,
+      # builders-use-substitutes, connect-timeout, fallback, min-free/max-free
 
       nix = {
         package = lib.mkDefault pkgs.nixVersions.stable;
 
-        # de-prioritise builds so they don't starve running services
-        daemonCPUSchedPolicy = lib.mkDefault "batch";
-        daemonIOSchedClass = lib.mkDefault "idle";
-        daemonIOSchedPriority = lib.mkDefault 7;
-
-        channel.enable = lib.mkDefault false;
-
         settings = {
-          nix-path = [ "nixpkgs=${inputs.nixpkgs}" ];
-
           experimental-features = [
-            "nix-command"
-            "flakes"
             "fetch-closure"
-          ]
-          ++ lib.optionals (lib.versionAtLeast (lib.versions.majorMinor config.nix.package.version) "2.29") [
             "blake3-hashes"
           ];
 
@@ -44,8 +32,6 @@
           warn-dirty = lib.mkDefault false;
 
           keep-going = lib.mkDefault true;
-
-          builders-use-substitutes = lib.mkDefault true;
 
           # zfs already provides transactional consistency, skip redundant fsync
           fsync-metadata = lib.mkDefault ((config.fileSystems."/".fsType or "") != "zfs");

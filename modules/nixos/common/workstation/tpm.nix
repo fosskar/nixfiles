@@ -7,14 +7,9 @@
       ...
     }:
     {
-      boot.initrd.systemd.tpm2.enable = lib.mkDefault true;
-
       security.tpm2 = {
         enable = lib.mkDefault true;
-        applyUdevRules = lib.mkDefault true;
-        abrmd.enable = lib.mkDefault true;
         tctiEnvironment.enable = lib.mkDefault true;
-        pkcs11.enable = lib.mkDefault false;
       };
 
       users.groups.tss.members = lib.mkAfter config.users.groups.wheel.members;

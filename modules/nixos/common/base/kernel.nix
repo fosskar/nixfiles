@@ -16,14 +16,11 @@
         "rds" # Reliable Datagram Sockets
         "tipc" # Transparent Inter-Process Communication
         "n-hdlc" # High-level Data Link Control
+        "ax25" # Amateur X.25
         "netrom" # NetRom
         "x25" # X.25
-        "ax25" # Amateur X.25
         "rose" # ROSE
-        "decnet" # DECnet
-        "econet" # Econet
         "af_802154" # IEEE 802.15.4
-        "ipx" # Internetwork Packet Exchange
         "appletalk" # Appletalk
         "psnap" # Subnetwork Access Protocol
         "p8022" # IEEE 802.3

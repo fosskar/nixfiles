@@ -49,7 +49,7 @@
         "fs.file-max" = lib.mkDefault 2097152;
 
         # Faster TCP port reuse - helps with high connection turnover
-        "net.ipv4.tcp_fin_timeout" = lib.mkDefault 5;
+        "net.ipv4.tcp_fin_timeout" = lib.mkDefault 15;
 
         # Increase memory map limit - needed for wine/proton, Elasticsearch, etc.
         # overrides NixOS default of 1048576
@@ -85,9 +85,6 @@
         "net.ipv4.tcp_syncookies" = 1;
 
         ### TCP OPTIMIZATION (mkDefault - can be tuned per machine)
-
-        # tcp fast open for both directions: https://github.com/CachyOS/CachyOS-Settings/pull/120
-        #"net.ipv4.tcp_fastopen" = 3;
 
         # Bufferbloat mitigations + slight improvement in throughput & latency
         "net.ipv4.tcp_congestion_control" = lib.mkDefault "bbr";

@@ -2,6 +2,9 @@
   flake.modules.nixos.server =
     { lib, pkgs, ... }:
     {
+      # Force-enable Page Table Isolation (PTI) to mitigate Meltdown / KASLR bypasses
+      security.forcePageTableIsolation = true;
+
       boot = {
         # the zfs module overrides this with the newest zfs-compatible kernel
         kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
@@ -50,7 +53,6 @@
           "befs"
           "cramfs"
           "efs"
-          "exofs"
           "freevxfs"
           "f2fs"
           "hfs"
@@ -58,7 +60,6 @@
           "jfs"
           "minix"
           "nilfs2"
-          "ntfs"
           "omfs"
           "qnx4"
           "qnx6"

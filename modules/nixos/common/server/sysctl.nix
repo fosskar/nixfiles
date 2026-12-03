@@ -1,10 +1,13 @@
 {
   flake.modules.nixos.server =
-    { lib, ... }:
+    { config, lib, ... }:
+    let
+      redisEnabled = lib.any (s: s.enable) (lib.attrValues config.services.redis.servers);
+    in
     {
       boot.kernel.sysctl = {
-        # memory overcommit for Redis, etc.
-        "vm.overcommit_memory" = lib.mkDefault 1;
+        # allow Redis BGSAVE/BGREWRITEAOF fork() without ENOMEM under CoW
+        "vm.overcommit_memory" = lib.mkIf redisEnabled (lib.mkDefault 1);
 
         # higher inotify limits for servers
         "fs.inotify.max_user_watches" = lib.mkForce 1048576;
@@ -18,9 +21,6 @@
 
         # TCP Fast Open enabled for servers (incoming and outgoing)
         "net.ipv4.tcp_fastopen" = 3;
-
-        # bridge netfilter for containers
-        "net.bridge.bridge-nf-call-iptables" = 1;
 
         # server-specific network buffers
         "net.core.somaxconn" = 32768;

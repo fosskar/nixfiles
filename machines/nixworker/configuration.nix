@@ -1,5 +1,6 @@
 {
   self,
+  inputs,
   nflib,
   ...
 }:
@@ -26,6 +27,16 @@
   srvos.boot.consoles = [ "tty0" ];
 
   nix.settings = {
+    nix-path = [ "nixpkgs=${inputs.nixpkgs}" ];
+    # shared builder for nixbox (cuda) and desktop (gaming)
+    substituters = [
+      "https://nix-gaming.cachix.org"
+      "https://cache.nixos-cuda.org"
+    ];
+    trusted-public-keys = [
+      "nix-gaming.cachix.org-1:nbjlureqMbRAxR1gJ/f3hxemL9svXaZF/Ees8vCUUs4="
+      "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
+    ];
     min-free = 500 * 1024 * 1024 * 1024;
     max-free = 550 * 1024 * 1024 * 1024;
   };

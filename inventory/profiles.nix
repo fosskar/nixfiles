@@ -3,12 +3,6 @@
   config,
   ...
 }:
-let
-  # only declared by the srvos profiles, so it cannot live in modules.nixos.base
-  srvosFlake = {
-    srvos.flake = inputs.self;
-  };
-in
 {
   flake.clan.inventory.instances = {
     base-common = {
@@ -16,8 +10,10 @@ in
       roles.default = {
         tags = [ "nixos" ];
         extraModules = [
+          inputs.srvos.nixosModules.common
+          inputs.srvos.nixosModules.mixins-terminfo
+          { srvos.flake = inputs.self; }
           config.flake.modules.nixos.base
-          config.flake.modules.nixos.clanMachineId
           config.flake.modules.nixos.immutable
           config.flake.modules.nixos.securityFixes
         ];
@@ -30,7 +26,6 @@ in
         tags = [ "server" ];
         extraModules = [
           inputs.srvos.nixosModules.server
-          srvosFlake
           config.flake.modules.nixos.server
         ];
       };
@@ -42,7 +37,6 @@ in
         tags = [ "workstation" ];
         extraModules = [
           inputs.srvos.nixosModules.desktop
-          srvosFlake
           config.flake.modules.nixos.homeManager
           config.flake.modules.nixos.workstation
           config.flake.modules.nixos.nixAccessTokens
@@ -62,6 +56,9 @@ in
         tags = [ "laptop" ];
         extraModules = [
           config.flake.modules.nixos.laptop
+          config.flake.modules.nixos.logind
+          config.flake.modules.nixos.tunedPpd
+          config.flake.modules.nixos.upower
           config.flake.modules.nixos.fprint
           config.flake.modules.nixos.yubikeyLockOnRemove
         ];

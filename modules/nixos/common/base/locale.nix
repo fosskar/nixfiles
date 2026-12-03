@@ -1,5 +1,10 @@
 {
   flake.modules.nixos.base = _: {
+    console = {
+      keyMap = "de";
+      earlySetup = true;
+    };
+
     i18n = {
       defaultLocale = "en_US.UTF-8";
       extraLocaleSettings = {

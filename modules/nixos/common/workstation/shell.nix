@@ -10,9 +10,6 @@
     programs.zsh = {
       enableGlobalCompInit = false;
       enableCompletion = false;
-      enableBashCompletion = false;
-      autosuggestions.enable = false;
-      syntaxHighlighting.enable = false;
     };
   };
 }

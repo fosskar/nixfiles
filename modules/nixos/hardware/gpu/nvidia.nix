@@ -12,6 +12,13 @@
         cudaCapabilities = [ "12.0" ];
       };
 
+      nix.settings = {
+        substituters = [ "https://cache.nixos-cuda.org" ];
+        trusted-public-keys = [
+          "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
+        ];
+      };
+
       # plain nixpkgs with cudaSupport and default capabilities so
       # cache.nixos-cuda.org hits; the host-level cudaCapabilities override
       # above would otherwise force local rebuilds of torch, faster-whisper, etc.

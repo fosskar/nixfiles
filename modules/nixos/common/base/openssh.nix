@@ -120,23 +120,17 @@
     {
       services.openssh = {
         enable = true;
-        openFirewall = lib.mkDefault true;
         # socket activation - srvos doesn't set this
         startWhenNeeded = lib.mkDefault true;
 
-        # mirrors srvos common/openssh.nix so we don't depend on it staying there
+        # srvos.common sets X11Forwarding, KbdInteractiveAuthentication,
+        # PasswordAuthentication, UseDns, and StreamLocalBindUnlink
         settings = {
           KexAlgorithms = [
             "mlkem768x25519-sha256"
             "sntrup761x25519-sha512"
             "sntrup761x25519-sha512@openssh.com"
           ];
-          X11Forwarding = false;
-          KbdInteractiveAuthentication = false;
-          PasswordAuthentication = false;
-          UseDns = false;
-          # unbind gnupg sockets if they exist
-          StreamLocalBindUnlink = true;
           # opt in per user with a Match block (workspace host, hermes tunnel)
           AllowAgentForwarding = lib.mkDefault false;
           AllowTcpForwarding = lib.mkDefault false;

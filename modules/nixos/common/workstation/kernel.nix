@@ -1,20 +1,15 @@
 {
   flake.modules.nixos.workstation =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
     {
       boot = {
-        # FIXME wait to cache for cachyos kernel
-        # pkgs.cachyosKernels.linuxPackages-cachyos-latest
-        kernelPackages = pkgs.linuxPackages_latest;
+        kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
 
         kernelParams = [
-          # kernel lockdown disabled for sched-ext scheduler with BPF functionality
-          "lockdown=none"
-
           # disable watchdog timer
           "nowatchdog"
 
-          # verbose boot - show systemd status
+          # drop into emergency shell in initrd on boot failure
           "boot.shell_on_fail"
 
           # disable legacy serial port probing - no real serial ports on modern workstations

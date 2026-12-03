@@ -2,7 +2,6 @@
   flake.modules.nixos.workstation =
     {
       lib,
-      config,
       pkgs,
       ...
     }:
@@ -16,125 +15,71 @@
       maxQr = "${toString maxQuantum}/${toString rate}";
     in
     {
-      config = {
-        users.groups.audio.members = lib.mkAfter config.users.groups.wheel.members;
+      services.pipewire = {
+        alsa.support32Bit = lib.mkDefault true;
 
-        services = {
-          udev.extraRules = ''
-            KERNEL=="rtc0", GROUP="audio"
-            KERNEL=="hpet", GROUP="audio"
-            DEVPATH=="/devices/virtual/misc/cpu_dma_latency", OWNER="root", GROUP="audio", MODE="0660"
-          '';
-
-          pipewire = {
-            alsa.support32Bit = lib.mkDefault true;
-            wireplumber = {
-              extraConfig = {
-                "10-disable-camera" = {
-                  "wireplumber.profiles".main."monitor.libcamera" = "disabled";
-                };
-                "11-usb-audio-autoprofile" = {
-                  "monitor.alsa.rules" = [
-                    {
-                      matches = [ { "device.bus" = "usb"; } ];
-                      actions.update-props = {
-                        "api.acp.auto-profile" = true;
-                        "api.acp.auto-port" = true;
-                      };
-                    }
-                  ];
-                };
-                "98-alsa-low-latency" = {
-                  "monitor.alsa.rules" = [
-                    {
-                      matches = [
-                        { "node.name" = "~alsa_output.*"; }
-                      ];
-                      actions = {
-                        update-props = {
-                          "audio.rate" = rate;
-                          "api.alsa.period-size" = 512;
-                          "api.alsa.period-num" = 3;
-                        };
-                      };
-                    }
-                  ];
-                };
-              };
-            };
-            extraConfig = {
-              pipewire."99-low-latency" = {
-                context = {
-                  properties.default.clock = {
-                    inherit rate;
-                    quantum = defaultQuantum;
-                    allowed-rates = [
-                      44100
-                      48000
-                    ];
-                    min-quantum = minQuantum;
-                    max-quantum = maxQuantum;
-                  };
-                  modules = [
-                    {
-                      name = "libpipewire-module-rtkit";
-                      flags = [
-                        "ifexists"
-                        "nofail"
-                      ];
-                      args = {
-                        nice.level = -15;
-                        rt = {
-                          prio = 88;
-                          time = {
-                            soft = 200000;
-                            hard = 200000;
-                          };
-                        };
-                      };
-                    }
-                  ];
-                  stream.properties = {
-                    node.latency = defaultQr;
-                    resample.quality = 4;
-                  };
-                };
-              };
-              pipewire-pulse."92-pulse-low-latency" = {
-                context.modules = [
-                  {
-                    name = "libpipewire-module-protocol-pulse";
-                    args = {
-                      pulse = {
-                        min = {
-                          req = minQr;
-                          quantum = minQr;
-                        };
-                        default.req = defaultQr;
-                        max = {
-                          req = maxQr;
-                          quantum = maxQr;
-                        };
-                      };
-                    };
-                  }
-                ];
-                stream.properties = {
-                  node.latency = defaultQr;
-                  resample.quality = 4;
-                };
-              };
-            };
+        wireplumber.extraConfig = {
+          "10-disable-camera" = {
+            "wireplumber.profiles".main."monitor.libcamera" = "disabled";
           };
-
-          pulseaudio.enable = lib.mkForce false;
+          "11-usb-audio-autoprofile" = {
+            "monitor.alsa.rules" = [
+              {
+                matches = [ { "device.bus" = "usb"; } ];
+                actions.update-props = {
+                  "api.acp.auto-profile" = true;
+                  "api.acp.auto-port" = true;
+                };
+              }
+            ];
+          };
+          "98-alsa-low-latency" = {
+            "monitor.alsa.rules" = [
+              {
+                matches = [ { "node.name" = "~alsa_output.*"; } ];
+                actions.update-props = {
+                  "audio.rate" = rate;
+                  "api.alsa.period-size" = 512;
+                  "api.alsa.period-num" = 3;
+                };
+              }
+            ];
+          };
         };
 
-        environment.systemPackages = [
-          pkgs.pwvucontrol
-          pkgs.playerctl
-          pkgs.pamixer
-        ];
+        extraConfig = {
+          pipewire."99-low-latency" = {
+            "context.properties" = {
+              "default.clock.rate" = rate;
+              "default.clock.quantum" = defaultQuantum;
+              "default.clock.allowed-rates" = [
+                44100
+                48000
+              ];
+              "default.clock.min-quantum" = minQuantum;
+              "default.clock.max-quantum" = maxQuantum;
+            };
+          };
+          pipewire-pulse."92-pulse-low-latency" = {
+            "pulse.properties" = {
+              "pulse.min.req" = minQr;
+              "pulse.min.quantum" = minQr;
+              "pulse.default.req" = defaultQr;
+              "pulse.max.req" = maxQr;
+              "pulse.max.quantum" = maxQr;
+            };
+            "stream.properties" = {
+              "node.latency" = defaultQr;
+              "resample.quality" = 4;
+            };
+          };
+        };
       };
+
+      environment.systemPackages = [
+        pkgs.pwvucontrol
+        pkgs.playerctl
+        pkgs.pamixer
+      ];
     };
 }

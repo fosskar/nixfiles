@@ -2,13 +2,10 @@
   flake.modules.nixos.base =
     { lib, ... }:
     {
-      # common documentation settings for all machines
+      # disable all local documentation (man, doc, info, nixos) on every host
       documentation = {
         enable = lib.mkDefault false;
-        doc.enable = lib.mkDefault false;
-        info.enable = lib.mkDefault false;
-        nixos.enable = lib.mkDefault false;
-        # not a restated default: programs.fish would mkDefault-enable this
+        # programs.fish mkDefault-enables this even when documentation.enable = false
         man.cache.enable = false;
       };
     };
