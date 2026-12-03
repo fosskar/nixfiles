@@ -22,7 +22,7 @@
             group = "authelia-main";
             restartUnits = [ "authelia-main.service" ];
           };
-          "oauth-client-secret" = { };
+          "oauth-client-secret".deploy = false;
           "credentials" = { };
         };
 

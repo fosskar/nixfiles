@@ -348,7 +348,7 @@ let
         action = perform "light.turn_off" { entity_id = "all"; } { };
       })
       (chip {
-        name = "[[[ return ${warnings}.map((e) => states[e.replace('binary_sensor.nina_warning_', 'sensor.').replace(/_(\\d)$/, '_headline_$1')].state).join(' · '); ]]]";
+        name = "[[[ return ${warnings}.map((e) => states[e.replace('binary_sensor.nina_warning_', 'sensor.').replace(/_(\\d)$/, '_headline_$1')]?.state).filter(Boolean).join(' · '); ]]]";
         icon = "mdi:alert-outline";
         color = "#ef5350";
         hidden = "[[[ return ${warnings}.length === 0; ]]]";
@@ -795,10 +795,10 @@ let
               .then((l) => { c.events = l.flat().sort((a, b) => (a.start.date ? 0 : 1) - (b.start.date ? 0 : 1) || new Date(a.start.dateTime || a.start.date) - new Date(b.start.dateTime || b.start.date)); c.error = null; })
               .catch((err) => { c.error = (err.body && err.body.message) || err.error || err.message || String(err); });
           }
-          if (c.error) return '<div class="none">' + c.error + '</div>';
+          const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+          if (c.error) return '<div class="none">' + esc(c.error) + '</div>';
           if (!c.events) return '<div class="none">Loading…</div>';
           if (!c.events.length) return '<div class="none">Nothing today</div>';
-          const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
           const now = new Date();
           return c.events.map((ev) => {
             const allDay = !!ev.start.date;
@@ -826,11 +826,11 @@ let
     custom_fields = {
       head =
         sideHead "mdi:robot-vacuum" "Roborock"
-          "helpers.localize(entity) + ' · ' + Math.round(parseFloat(states['sensor.roborock_qv_35a_battery'].state)) + ' %'";
+          "helpers.localize(entity) + ' · ' + Math.round(parseFloat(states['sensor.roborock_qv_35a_battery']?.state)) + ' %'";
       body = ''
         [[[
-          const area = parseFloat(states['sensor.roborock_qv_35a_cleaning_area'].state);
-          const secs = parseFloat(states['sensor.roborock_qv_35a_cleaning_time'].state);
+          const area = parseFloat(states['sensor.roborock_qv_35a_cleaning_area']?.state);
+          const secs = parseFloat(states['sensor.roborock_qv_35a_cleaning_time']?.state);
           if (isNaN(area) || isNaN(secs)) return 'No run yet';
           return 'Last run: ' + area.toFixed(1) + ' m² in ' + Math.round(secs / 60) + ' min';
         ]]]
@@ -850,7 +850,7 @@ let
     custom_fields = {
       head =
         sideHead "mdi:shield-check-outline" "AdGuard"
-          "entity.state === 'on' ? Math.round(parseFloat(states['sensor.adguard_home_dns_queries_blocked_ratio'].state) * 10) / 10 + ' % blocked' : 'paused'";
+          "entity.state === 'on' ? Math.round(parseFloat(states['sensor.adguard_home_dns_queries_blocked_ratio']?.state) * 10) / 10 + ' % blocked' : 'paused'";
       foot.card = container "display: flex !important; gap: 8px;" [
         (smallButton "Pause 10 min" "mdi:timer-pause-outline" (
           perform "script.turn_on" { entity_id = "script.pause_adguard"; } { }

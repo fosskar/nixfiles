@@ -20,41 +20,43 @@
       firstUnlock = lib.head unlockServices;
       restUnlocks = lib.tail unlockServices;
     in
-    lib.mkIf (unlockServices != [ ]) {
+    {
       boot.supportedFilesystems = [ "bcachefs" ];
       environment.systemPackages = [ pkgs.bcachefs-tools ];
-      boot.initrd.systemd.initrdBin = [ pkgs.keyutils ];
+      boot.initrd.systemd = lib.mkIf (unlockServices != [ ]) {
+        initrdBin = [ pkgs.keyutils ];
 
-      boot.initrd.systemd.services =
-        # first unlock: real unlock + keyctl link
-        {
-          ${firstUnlock}.serviceConfig = {
-            KeyringMode = "inherit";
-            ExecStartPost = "${pkgs.keyutils}/bin/keyctl link @u @s";
+        services =
+          # first unlock: real unlock + keyctl link
+          {
+            ${firstUnlock}.serviceConfig = {
+              KeyringMode = "inherit";
+              ExecStartPost = "${pkgs.keyutils}/bin/keyctl link @u @s";
+            };
+          }
+          # rest: no-ops waiting for first
+          // lib.genAttrs restUnlocks (_: {
+            after = [ "${firstUnlock}.service" ];
+            requires = [ "${firstUnlock}.service" ];
+            serviceConfig = {
+              KeyringMode = "inherit";
+              ExecCondition = lib.mkForce [ "" ];
+              ExecStart = lib.mkForce [
+                ""
+                "${pkgs.coreutils}/bin/true"
+              ];
+            };
+          })
+          # create-needed-for-boot-dirs: wait for unlock + rollback
+          // {
+            create-needed-for-boot-dirs = {
+              serviceConfig.KeyringMode = "inherit";
+              after = [
+                "${firstUnlock}.service"
+                "bcachefs-rollback.service"
+              ];
+            };
           };
-        }
-        # rest: no-ops waiting for first
-        // lib.genAttrs restUnlocks (_: {
-          after = [ "${firstUnlock}.service" ];
-          requires = [ "${firstUnlock}.service" ];
-          serviceConfig = {
-            KeyringMode = "inherit";
-            ExecCondition = lib.mkForce [ "" ];
-            ExecStart = lib.mkForce [
-              ""
-              "${pkgs.coreutils}/bin/true"
-            ];
-          };
-        })
-        # create-needed-for-boot-dirs: wait for unlock + rollback
-        // {
-          create-needed-for-boot-dirs = {
-            serviceConfig.KeyringMode = "inherit";
-            after = [
-              "${firstUnlock}.service"
-              "bcachefs-rollback.service"
-            ];
-          };
-        };
+      };
     };
 }

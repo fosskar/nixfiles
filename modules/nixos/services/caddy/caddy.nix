@@ -27,7 +27,7 @@
         services.caddy = {
           enable = true;
           package = pkgs.local.caddy;
-          email = "letsencrypt.unpleased904@passmail.net";
+          email = flake-self.domains.acmeEmail;
           # the default tcp admin endpoint accepts /load from any local uid;
           # ExecReload reads this address from the config
           globalConfig = ''
@@ -58,7 +58,7 @@
         };
 
         # per-host request and status metrics from the loopback metrics site
-        services.telegraf.extraConfig.inputs.prometheus = [
+        services.telegraf.extraConfig.inputs.prometheus = lib.mkIf config.services.telegraf.enable [
           {
             urls = [ "http://127.0.0.1:2019/metrics" ];
             metric_version = 2;
@@ -94,15 +94,6 @@
           RuntimeDirectory = "caddy";
           RuntimeDirectoryMode = "0700";
         };
-      }
-      // lib.optionalAttrs (options ? preservation) {
-        preservation.preserveAt."/persist".directories = [
-          {
-            directory = "/var/lib/caddy";
-            user = "caddy";
-            group = "caddy";
-          }
-        ];
       };
     };
 }

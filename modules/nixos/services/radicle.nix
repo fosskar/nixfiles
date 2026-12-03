@@ -78,7 +78,6 @@
 
         clan.core.vars.generators.radicle = {
           files."ssh-private-key" = {
-            secret = true;
             owner = "radicle";
             group = "radicle";
             mode = "0600";
@@ -115,8 +114,8 @@
           settings = {
             preferredSeeds = bootstrapSeeds;
             node = {
-              externalAddresses = [ "seed.fosskar.eu:${toString nodePort}" ];
-              alias = "radicle.fosskar.eu";
+              externalAddresses = [ "seed.${flake-self.domains.public}:${toString nodePort}" ];
+              alias = publicHost;
               connect = bootstrapSeeds;
               fetch.signedReferences.featureLevel.minimum = "parent";
             };
@@ -165,9 +164,18 @@
 
         services.nginx.virtualHosts."radicle" = {
           root = lib.mkForce "${explorer}";
+          locations."= /index.html" = {
+            proxyPass = lib.mkForce null;
+            extraConfig = ''
+              add_header Cache-Control "no-cache";
+            '';
+          };
           locations."/" = {
             proxyPass = lib.mkForce null;
             tryFiles = "$uri $uri/ /index.html =404";
+          };
+          locations."/assets/" = {
+            proxyPass = lib.mkForce null;
             extraConfig = ''
               expires 1h;
               add_header Cache-Control "public, immutable";

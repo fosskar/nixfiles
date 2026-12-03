@@ -1,11 +1,7 @@
 {
-  flake.modules.nixos.workstation =
-    { lib, pkgs, ... }:
-    {
-      boot = {
-        kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
-
-        kernelParams = [
+  flake.modules.nixos.workstation = {
+    boot = {
+      kernelParams = [
           # disable watchdog timer
           "nowatchdog"
 

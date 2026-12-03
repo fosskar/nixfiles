@@ -6,7 +6,7 @@
     };
 
     # desktop uses home-manager for zsh - disable system completion to avoid duplication
-    # see: https://github.com/nix-community/home-manager/issues/3965
+    # see: https://redirect.github.com/nix-community/home-manager/issues/3965
     programs.zsh = {
       enableGlobalCompInit = false;
       enableCompletion = false;

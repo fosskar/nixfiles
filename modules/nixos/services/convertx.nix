@@ -29,6 +29,7 @@
         environment = {
           ALLOW_UNAUTHENTICATED = "true";
           HIDE_HISTORY = "true";
+          PORT = toString listenPort;
         };
         serviceConfig = {
           # convertx passes only a port to Bun.serve, which then binds

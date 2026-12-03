@@ -3,7 +3,6 @@
     {
       config,
       lib,
-      options,
       pkgs,
       ...
     }:
@@ -20,6 +19,18 @@
       ];
       emailFile = config.clan.core.vars.generators.vdirsyncer-mailbox.files."email".path;
       passwordFile = config.clan.core.vars.generators.vdirsyncer-mailbox.files."password".path;
+      mailboxAuth = {
+        "username.fetch" = [
+          "command"
+          "cat"
+          emailFile
+        ];
+        "password.fetch" = [
+          "command"
+          "cat"
+          passwordFile
+        ];
+      };
     in
     {
       config = {
@@ -82,48 +93,18 @@
                   fileext = ".vcf";
                   read_only = true;
                 };
-                mailbox_cal = {
+                mailbox_cal = mailboxAuth // {
                   type = "caldav";
                   url = "https://dav.mailbox.org/";
-                  "username.fetch" = [
-                    "command"
-                    "cat"
-                    emailFile
-                  ];
-                  "password.fetch" = [
-                    "command"
-                    "cat"
-                    passwordFile
-                  ];
                 };
-                mailbox_card = {
+                mailbox_card = mailboxAuth // {
                   type = "carddav";
                   url = "https://dav.mailbox.org/";
-                  "username.fetch" = [
-                    "command"
-                    "cat"
-                    emailFile
-                  ];
-                  "password.fetch" = [
-                    "command"
-                    "cat"
-                    passwordFile
-                  ];
                 };
-                mailbox_todo = {
+                mailbox_todo = mailboxAuth // {
                   type = "caldav";
                   # "Aufgaben" task folder; the only mailbox collection accepting VTODO.
                   url = "https://dav.mailbox.org/caldav/MzU/";
-                  "username.fetch" = [
-                    "command"
-                    "cat"
-                    emailFile
-                  ];
-                  "password.fetch" = [
-                    "command"
-                    "cat"
-                    passwordFile
-                  ];
                 };
               };
               pairs = {
@@ -225,17 +206,6 @@
             done
           '';
         };
-      }
-      // lib.optionalAttrs (options ? preservation) {
-        # persist sync state so it doesn't re-upload everything after a rollback.
-        # not backed up: regenerable by re-syncing from the CalDAV/CardDAV servers.
-        preservation.preserveAt."/persist".directories = [
-          {
-            directory = "/var/lib/vdirsyncer";
-            user = "radicale";
-            group = "radicale";
-          }
-        ];
       };
     };
 }

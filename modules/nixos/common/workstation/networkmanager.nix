@@ -48,7 +48,6 @@
             backend = lib.mkDefault "iwd";
             macAddress = lib.mkDefault "random";
             powersave = lib.mkDefault true;
-            scanRandMacAddress = lib.mkDefault true;
           };
         };
 
@@ -61,10 +60,6 @@
             # keep ip config in NetworkManager so ensureProfiles can set static addresses
             EnableNetworkConfiguration = false;
             RoamRetryInterval = 15;
-          };
-          Network = {
-            EnableIPv6 = true;
-            RoutePriorityOffset = 300;
           };
         };
       };

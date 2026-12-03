@@ -175,7 +175,7 @@
         services.gatus.settings.endpoints = [
           {
             name = "SABnzbd";
-            # backend check on purpose: the edge is forward-auth, authelia answers 302 without reaching the service
+            # backend check on purpose: the edge is forward-auth, tinyauth answers 302 without reaching the service
             url = listenUrl;
             enabled = true;
             alerts = [ { type = "matrix"; } ];

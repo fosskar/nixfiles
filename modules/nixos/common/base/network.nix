@@ -2,12 +2,9 @@
   flake.modules.nixos.base =
     { config, lib, ... }:
     {
-      networking = {
-        # srvos.common enables useNetworkd, firewall.logRefusedConnections=false,
-        # disables wait-online, and sets stopIfChanged=false on networkd/resolved
-        dhcpcd.enable = lib.mkDefault false;
-        nftables.enable = lib.mkDefault true;
-      };
+      # srvos.common enables useNetworkd, resolved, disables dhcpcd/wait-online,
+      # sets firewall.logRefusedConnections=false and stopIfChanged=false on networkd/resolved
+      networking.nftables.enable = lib.mkDefault true;
 
       systemd.services = lib.mkMerge (
         [
@@ -54,10 +51,7 @@
         ) config.networking.wireguard.interfaces
       );
 
-      services.resolved = {
-        enable = lib.mkDefault true;
-        # srvos.server sets llmnr, but desktop doesn't - keep for both
-        settings.Resolve.LLMNR = lib.mkDefault "false";
-      };
+      # srvos.server sets llmnr, but desktop doesn't - keep for both
+      services.resolved.settings.Resolve.LLMNR = lib.mkDefault "false";
     };
 }

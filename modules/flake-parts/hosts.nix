@@ -38,6 +38,13 @@ in
     lan = "192.168.10.2";
   };
 
+  # non-nixos network devices (bmcs, kvms, printers)
+  flake.devices = {
+    jetkvmNixworker = "192.168.20.211";
+    nixboxBmc = "192.168.20.205";
+    printer = "192.168.10.153";
+  };
+
   # lan ip that `from` dials to reach `to` without an overlay, or null when
   # `from` must use the clan name <to>.s. both must be stationary and `to`
   # must sit in srv: the router forwards lan -> srv but rejects srv -> lan

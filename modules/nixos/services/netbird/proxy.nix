@@ -119,12 +119,12 @@
         crowdsec = {
           enable = lib.mkOption {
             type = lib.types.bool;
-            default = true;
+            default = config.services.crowdsec.enable;
             description = "enable built-in crowdsec IP reputation stream bouncer (netbird >= 0.69.0)";
           };
           apiURL = lib.mkOption {
             type = lib.types.str;
-            default = "http://127.0.0.1:8085";
+            default = "http://${config.services.crowdsec.settings.config.api.server.listen_uri}";
             description = "crowdsec LAPI URL";
           };
           apiKeyFile = lib.mkOption {
@@ -528,20 +528,6 @@
             };
           };
 
-        }
-        // lib.optionalAttrs (options ? preservation) {
-          # --- persistence ---
-          preservation.preserveAt."/persist".directories = [
-            {
-              directory = "/var/lib/netbird-proxy";
-              user = "netbird-proxy";
-              group = "netbird-proxy";
-            }
-            {
-              directory = credentialsDir;
-              mode = "0700";
-            }
-          ];
         }
       );
     };

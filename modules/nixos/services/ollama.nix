@@ -18,12 +18,9 @@
         package = pkgs.ollama-cuda;
         host = listenAddress;
         port = listenPort;
-        openFirewall = false;
         environmentVariables.OLLAMA_ORIGINS = "http://${localHost},https://${localHost},app://*,zed://*";
 
         loadModels = [
-          # llm
-
           # vision
           "minicpm-v:8b"
         ];

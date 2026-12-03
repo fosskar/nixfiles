@@ -224,7 +224,10 @@
         description = "first protomaps refresh after deploy";
         wantedBy = [ "multi-user.target" ];
         after = [ "garage-init.service" ];
-        unitConfig.ConditionPathExists = "!${workDir}/.bootstrapped";
+        unitConfig = {
+          ConditionPathExists = "!${workDir}/.bootstrapped";
+          RequiresMountsFor = [ workDir ];
+        };
         serviceConfig.Type = "oneshot";
         script = "systemctl start --no-block protomaps-refresh.service";
       };

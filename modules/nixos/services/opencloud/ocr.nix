@@ -44,7 +44,7 @@
     {
       clan.core.vars.generators.opencloud-ocr = {
         dependencies = [ "opencloud" ];
-        files.envfile.secret = true;
+        files.envfile.restartUnits = [ "opencloud-ocr.service" ];
         runtimeInputs = [ pkgs.gnugrep ];
         script = ''
           grep -E '^OC_SERVICE_ACCOUNT_(ID|SECRET)=' $in/opencloud/envfile > $out/envfile

@@ -121,7 +121,7 @@
                 ];
               };
 
-              # postgres via clan-core wrapper (consistent with paperless/immich/etc).
+              # postgres via clan-core wrapper (consistent with immich/etc).
               clan.core.postgresql.enable = true;
               clan.core.postgresql.databases.niks3 = {
                 create.enable = true;

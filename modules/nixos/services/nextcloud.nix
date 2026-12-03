@@ -15,10 +15,10 @@
       listenUrl = "http://127.0.0.1:${toString listenPort}";
       oidcIssuerUrl = "https://auth.${flake-self.domains.public}";
       tankDisks = [
-        "/dev/sda"
-        "/dev/sdc"
-        "/dev/sdd"
-        "/dev/sdg"
+        "/dev/disk/by-id/ata-WDC_WD60EFPX-68C5ZN0_WD-WX92D15E7K76"
+        "/dev/disk/by-id/ata-WDC_WD60EFPX-68C5ZN0_WD-WX62D45R20TA"
+        "/dev/disk/by-id/ata-WDC_WD60EFPX-68C5ZN0_WD-WX92D15E77CU"
+        "/dev/disk/by-id/ata-WDC_WD60EFPX-68C5ZN0_WD-WX52D25NJV0E"
       ];
       nextcloudCronCommand = "${lib.getExe config.services.phpfpm.pools.nextcloud.phpPackage} -f ${config.services.nextcloud.finalPackage}/cron.php";
       nextcloudCronIfTankAwake = pkgs.writeShellScript "nextcloud-cron-if-tank-awake" ''
@@ -37,17 +37,14 @@
       clan.core.vars.generators.nextcloud = {
         files = {
           "admin-password" = {
-            secret = true;
             owner = "nextcloud";
             group = "nextcloud";
           };
           "oauth-client-secret" = {
-            secret = true;
             owner = "nextcloud";
             group = "nextcloud";
           };
           "oauth-client-secret-hash" = {
-            secret = true;
             owner = "authelia-main";
             group = "authelia-main";
             restartUnits = [ "authelia-main.service" ];
@@ -187,7 +184,7 @@
           mail_smtpmode = "sendmail";
           mail_sendmailmode = "pipe";
           mail_from_address = "noreply";
-          mail_domain = "nx3.eu";
+          mail_domain = flake-self.domains.local;
 
           enabledPreviewProviders = [
             "OC\\Preview\\BMP"

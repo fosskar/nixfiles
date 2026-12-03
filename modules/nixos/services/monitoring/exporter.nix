@@ -5,18 +5,21 @@
       services.prometheus.exporters = {
         nginx = {
           port = 9113;
+          listenAddress = "127.0.0.1";
           openFirewall = false;
           scrapeUri = "http://127.0.0.1:80/nginx_status";
         };
 
         postgres = {
           port = 9187;
+          listenAddress = "127.0.0.1";
           openFirewall = false;
           runAsLocalSuperUser = true;
         };
 
         restic = {
           port = 9753;
+          listenAddress = "127.0.0.1";
           openFirewall = false;
           refreshInterval = 3600;
         };

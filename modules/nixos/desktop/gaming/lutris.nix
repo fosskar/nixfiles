@@ -4,7 +4,7 @@
     {
       environment.systemPackages = [
         (pkgs.lutris.override {
-          extraPkgs = pkgs: [ pkgs.wineWowPackages.stable ];
+          extraPkgs = pkgs: [ pkgs.wineWow64Packages.stable ];
         })
       ];
     };

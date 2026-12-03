@@ -780,15 +780,6 @@ in
             }
           '';
         };
-      }
-      // lib.optionalAttrs (options ? preservation) {
-        preservation.preserveAt."/persist".directories = [
-          {
-            directory = dataDir;
-            user = "silo";
-            group = "silo";
-          }
-        ];
       };
     };
 

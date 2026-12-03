@@ -328,16 +328,8 @@
                     wants = lib.optionals isServerMachine [
                       "netbird-server.service"
                     ];
-                    unitConfig = {
-                      ConditionPathExists = lib.mkForce [ ];
-                      StartLimitIntervalSec = 0;
-                    };
-                    serviceConfig = {
-                      Restart = "on-failure";
-                      RestartSec = "10s";
-                    }
                     # local mgmt api may not accept connections yet despite After=; probe before `netbird up`
-                    // lib.optionalAttrs isServerMachine {
+                    serviceConfig = lib.mkIf isServerMachine {
                       ExecStartPre = pkgs.writeShellScript "wait-netbird-mgmt" ''
                         for _ in $(seq 1 60); do
                           if ${pkgs.bash}/bin/bash -c '(echo > /dev/tcp/127.0.0.1/8081) 2>/dev/null'; then

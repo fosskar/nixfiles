@@ -5,10 +5,7 @@
       time.timeZone = "Europe/Berlin";
       services.xserver.xkb.layout = "de";
 
-      security = {
-        polkit.enable = true;
-        sudo-rs.wheelNeedsPassword = false;
-      };
+      security.sudo-rs.wheelNeedsPassword = false;
 
       # dconf - settings backend for GTK/GNOME apps
       programs.dconf.enable = true;

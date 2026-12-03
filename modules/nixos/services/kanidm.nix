@@ -17,7 +17,6 @@
       backupDir = "/var/backup/kanidm";
 
       secretsPermission = {
-        secret = true;
         owner = "kanidm";
         group = "kanidm";
       };

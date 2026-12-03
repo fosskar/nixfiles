@@ -23,7 +23,7 @@
           description = "zigbee network key, 16 comma-separated numbers (advanced.network_key)";
           persist = true;
         };
-        files.network-key = { };
+        files.network-key.deploy = false;
         files."secret.yaml".owner = "zigbee2mqtt";
         runtimeInputs = [
           pkgs.jq

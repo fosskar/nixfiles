@@ -74,7 +74,6 @@ in
       services.llama-cpp = {
         enable = true;
         package = pkgs.local.llama-cpp;
-        openFirewall = false;
         settings = {
           host = listenAddress;
           port = listenPort;

@@ -8,9 +8,8 @@
       # smartcard support
       services.pcscd.enable = true;
 
-      # redundant: card access is polkit-mediated via the pcsclite-with-polkit
-      # socket, and the daemon reaches the device through its own pcscd group.
-      # users.groups.pcscd.members = lib.mkAfter config.users.groups.wheel.members;
+      # card access is polkit-mediated via the pcsclite-with-polkit socket,
+      # and the daemon reaches the device through its own pcscd group.
 
       # udev rules
       services.udev.packages = [

@@ -9,7 +9,7 @@
         memoryPercent = lib.mkDefault 80;
       };
 
-      # zram sysctl tuning: https://github.com/pop-os/default-settings/pull/163
+      # zram sysctl tuning: https://redirect.github.com/pop-os/default-settings/pull/163
       boot.kernel.sysctl = {
         # zram is cheap, prefer swap over killing processes
         "vm.swappiness" = lib.mkDefault 100;

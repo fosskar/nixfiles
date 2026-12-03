@@ -92,6 +92,10 @@
         };
 
         # e-reader devices stay in the ui; the patch only sets the fields it sends
+        clan.core.vars.generators.smtp.files."smtp-env".restartUnits = [
+          "audiobookshelf-email-sync.service"
+        ];
+
         systemd.services.audiobookshelf-email-sync = {
           description = "sync smtp settings into audiobookshelf";
           after = [ "audiobookshelf.service" ];

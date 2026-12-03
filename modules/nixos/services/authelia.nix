@@ -15,7 +15,6 @@
       listenUrl = "http://127.0.0.1:${toString listenPort}";
 
       secretsPermission = {
-        secret = true;
         owner = "authelia-main";
         group = "authelia-main";
         restartUnits = [ "authelia-main.service" ];
@@ -273,7 +272,9 @@
               ]
             }
             mkdir -p /var/backup/authelia
-            sqlite3 -nofollow /var/lib/authelia-main/db.sqlite3 ".backup '/var/backup/authelia/db.sqlite3'"
+            if [ -f /var/lib/authelia-main/db.sqlite3 ]; then
+              sqlite3 -nofollow /var/lib/authelia-main/db.sqlite3 ".timeout 120000" ".backup '/var/backup/authelia/db.sqlite3'"
+            fi
           '';
         };
       };

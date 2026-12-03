@@ -19,9 +19,7 @@ _: {
             auth = true;
             tls = true;
             tls_starttls = true;
-            inherit (smtp) host;
-            inherit (smtp) port;
-            inherit (smtp) from;
+            inherit (smtp) host port from;
             # read the username from a runtime secret via msmtp's `eval`
             # directive so it stays out of the nix store and the repo.
             eval = ''echo user "$(${pkgs.coreutils}/bin/cat ${varsPath.files.username.path})"'';

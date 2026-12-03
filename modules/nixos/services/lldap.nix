@@ -20,17 +20,14 @@
       clan.core.vars.generators.lldap = {
         files = {
           "jwt-secret" = {
-            secret = true;
             restartUnits = [ "lldap.service" ];
           };
           "password" = {
-            secret = true;
             restartUnits = [ "lldap.service" ];
           };
           # kept as envfile so existing LLDAP_KEY_SEED is never rotated (rotating
           # it would invalidate every stored user password hash)
           "envfile" = {
-            secret = true;
             restartUnits = [ "lldap.service" ];
           };
         };
@@ -134,7 +131,9 @@
             ]
           }
           mkdir -p /var/backup/lldap
-          sqlite3 -nofollow /var/lib/private/lldap/users.db ".backup '/var/backup/lldap/users.db'"
+          if [ -f /var/lib/private/lldap/users.db ]; then
+            sqlite3 -nofollow /var/lib/private/lldap/users.db ".timeout 120000" ".backup '/var/backup/lldap/users.db'"
+          fi
         '';
       };
     };

@@ -1,15 +1,10 @@
 {
-  flake.modules.nixos.server =
-    { lib, pkgs, ... }:
-    {
-      # Force-enable Page Table Isolation (PTI) to mitigate Meltdown / KASLR bypasses
-      security.forcePageTableIsolation = true;
+  flake.modules.nixos.server = {
+    # Force-enable Page Table Isolation (PTI) to mitigate Meltdown / KASLR bypasses
+    security.forcePageTableIsolation = true;
 
-      boot = {
-        # the zfs module overrides this with the newest zfs-compatible kernel
-        kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
-
-        kernelModules = [ "nf_conntrack" ];
+    boot = {
+      kernelModules = [ "nf_conntrack" ];
 
         kernelParams = [
           # auto-reboot on kernel panic (headless servers)

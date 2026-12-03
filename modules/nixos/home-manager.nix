@@ -17,7 +17,6 @@
         verbose = true;
         useGlobalPkgs = true;
         useUserPackages = true;
-        backupFileExtension = null;
         backupCommand = pkgs.writeShellScript "hm-backup" ''
           src="$1"
           ts="$(date +%Y%m%d%H%M%S)"
@@ -40,12 +39,7 @@
             nix.package = lib.mkForce config.nix.package;
             programs.home-manager.enable = true;
 
-            manual = {
-              manpages.enable = false;
-              html.enable = false;
-              json.enable = false;
-            };
-            programs.man.enable = true;
+            manual.manpages.enable = false;
           }
         ];
       };

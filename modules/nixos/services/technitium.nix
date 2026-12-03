@@ -92,12 +92,18 @@
             umask 077
             password_file="$CREDENTIALS_DIRECTORY/admin-password"
 
+            ready=0
             for _ in $(seq 1 60); do
               if curl -sf -o /dev/null "http://127.0.0.1:${toString webPort}/"; then
+                ready=1
                 break
               fi
               sleep 1
             done
+            if [ "$ready" -ne 1 ]; then
+              echo "technitium did not become ready within 60s" >&2
+              exit 1
+            fi
 
             # $1 is a curl --data-urlencode argument: pass@<file> or the literal default
             login() {

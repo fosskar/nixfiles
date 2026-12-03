@@ -11,7 +11,7 @@
       localHost = "${serviceName}.${flake-self.domains.local}";
       listenAddress = "127.0.0.1";
       listenPort = 8428;
-      listenUrl = "http://${listenAddress}:${toString listenPort}";
+      listenUrl = "http://${config.services.victoriametrics.listenAddress}";
     in
     {
       config = lib.mkIf config.services.victoriametrics.enable {
@@ -103,7 +103,7 @@
         services.gatus.settings.endpoints = [
           {
             name = "VictoriaMetrics";
-            # backend check on purpose: the edge is forward-auth, authelia answers 302 without reaching the service
+            # backend check on purpose: the edge is forward-auth, tinyauth answers 302 without reaching the service
             url = listenUrl;
             enabled = true;
             alerts = [ { type = "matrix"; } ];

@@ -181,6 +181,10 @@
           };
         };
 
+        clan.core.vars.generators.smtp.files."smtp-env".restartUnits = [
+          "shelfmark.service"
+        ];
+
         # --- homepage ---
 
         services.homepage-dashboard.services = [

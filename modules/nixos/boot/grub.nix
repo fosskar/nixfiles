@@ -8,7 +8,6 @@
         efiSupport = lib.mkDefault true;
         efiInstallAsRemovable = lib.mkDefault true;
         splashImage = null;
-        memtest86.enable = lib.mkDefault false;
       };
     };
 }

@@ -101,7 +101,6 @@
               "tts-server/voices"
             ];
             StateDirectoryMode = "0750";
-            # exits on idle to release the cuda context; systemd restarts clean
             Restart = "always";
             RestartSec = 1;
 
@@ -173,15 +172,6 @@
         ];
 
         clan.core.state.tts-server.folders = [ "${stateDir}/voices" ];
-      }
-      // lib.optionalAttrs (options ? preservation) {
-        preservation.preserveAt."/persist".directories = [
-          {
-            directory = stateDir;
-            user = "tts-server";
-            group = "tts-server";
-          }
-        ];
       };
     };
 }

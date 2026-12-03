@@ -89,6 +89,7 @@ in
       services.immich = {
         enable = true;
         host = listenAddress;
+        port = listenPort;
         mediaLocation = "/tank/apps/immich";
 
         accelerationDevices = [

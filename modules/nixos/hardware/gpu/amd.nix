@@ -13,7 +13,6 @@
           graphics = {
             enable = true;
             enable32Bit = true;
-            extraPackages = lib.mkIf config.hardware.amdgpu.opencl.enable [ pkgs.rocmPackages.clr.icd ];
           };
 
           amdgpu = {

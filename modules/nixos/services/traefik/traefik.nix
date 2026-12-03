@@ -2,14 +2,14 @@
 {
   flake.modules.nixos.traefik =
     {
+      flake-self,
       config,
       lib,
-      options,
       pkgs,
       ...
     }:
     let
-      acmeEmail = "letsencrypt.unpleased904@passmail.net";
+      inherit (flake-self.domains) acmeEmail;
       metricsAddress = "127.0.0.1:8082";
     in
     {
@@ -158,15 +158,6 @@
             443 # HTTP/3 (QUIC)
           ];
         };
-      }
-      // lib.optionalAttrs (options ? preservation) {
-        preservation.preserveAt."/persist".directories = [
-          {
-            directory = "/var/lib/traefik";
-            user = "traefik";
-            group = "traefik";
-          }
-        ];
       };
     };
 }

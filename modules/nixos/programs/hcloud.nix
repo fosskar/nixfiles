@@ -13,7 +13,6 @@
           persist = true;
         };
         files.token = {
-          secret = true;
           owner = "simon";
         };
         script = ''
@@ -28,7 +27,7 @@
           nativeBuildInputs = [ pkgs.makeWrapper ];
           # hcloud prefers HCLOUD_TOKEN over ~/.config/hcloud/cli.toml contexts
           postBuild = ''
-            wrapProgram $out/bin/hcloud --run 'export HCLOUD_TOKEN="$(cat ${token.path})"'
+            wrapProgram $out/bin/hcloud --run '[ -z "''${HCLOUD_TOKEN:-}" ] && [ -r ${token.path} ] && export HCLOUD_TOKEN="$(cat ${token.path})"'
           '';
         })
       ];

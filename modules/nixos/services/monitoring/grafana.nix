@@ -152,7 +152,6 @@
             };
 
             auth = {
-              #oauth_auto_login = true;
               login_maximum_inactive_lifetime_duration = "30d";
               login_maximum_lifetime_duration = "30d";
             };
@@ -170,7 +169,6 @@
               use_refresh_token = false;
               icon = "signin";
               allow_sign_up = true;
-              #auto_login = true;
               client_id = "grafana";
               client_secret = "$__file{${
                 config.clan.core.vars.generators.grafana.files."oauth-client-secret".path

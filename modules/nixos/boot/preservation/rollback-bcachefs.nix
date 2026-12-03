@@ -32,8 +32,7 @@
         if cfg.rollback.partLabel != null then cfg.rollback.partLabel else derivedPartLabel;
 
       devicePath = "/dev/disk/by-partlabel/${effectivePartLabel}";
-      escapedLabel = builtins.replaceStrings [ "-" ] [ "\\x2d" ] effectivePartLabel;
-      deviceUnit = "dev-disk-by\\x2dpartlabel-${escapedLabel}.device";
+      deviceUnit = "${utils.escapeSystemdPath devicePath}.device";
 
       # mirror the bcachefs.nix logic so we wait for the actual first unlock
       # service instead of hardcoding unlock-bcachefs--.service.
@@ -82,7 +81,7 @@
 
           # a failed prune must not block boot; <3> logs it at error priority
           if [[ -d old_roots ]]; then
-            find old_roots -maxdepth 1 -mtime +${toString cfg.rollback.retentionDays} -type d | while read -r old; do
+            find old_roots -mindepth 1 -maxdepth 1 -mtime +${toString cfg.rollback.retentionDays} -type d | while read -r old; do
               echo "deleting old root $old"
               bcachefs subvolume delete "$old" || echo "<3>failed to delete old root $old" >&2
             done || echo "<3>pruning old_roots failed" >&2

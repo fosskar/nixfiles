@@ -40,29 +40,43 @@ def main() -> None:
             timeout=TIMEOUT,
             allow_redirects=True,
             max_redirects=8,
+            stream=True,
         )
     except RequestException as exc:
         fail(url, "network", f"network error: {exc}")
         return
 
-    status = resp.status_code
-    if status == 429:
-        fail(url, "rate_limited", "rate limited (HTTP 429)", status)
-        return
-    if status in (401, 403):
-        fail(url, "blocked", f"access blocked (HTTP {status})", status)
-        return
-    if status >= 400:
-        fail(url, "http_error", f"HTTP {status}", status)
-        return
+    try:
+        status = resp.status_code
+        if status == 429:
+            fail(url, "rate_limited", "rate limited (HTTP 429)", status)
+            return
+        if status in (401, 403):
+            fail(url, "blocked", f"access blocked (HTTP {status})", status)
+            return
+        if status >= 400:
+            fail(url, "http_error", f"HTTP {status}", status)
+            return
 
-    data = resp.content
-    if len(data) > MAX_BYTES:
-        fail(url, "too_large", f"response exceeded {MAX_BYTES} bytes", status)
-        return
+        content_length = resp.headers.get("content-length")
+        if content_length and content_length.isdigit() and int(content_length) > MAX_BYTES:
+            fail(url, "too_large", f"response exceeded {MAX_BYTES} bytes", status)
+            return
 
-    ctype = (resp.headers.get("content-type") or "").lower()
-    final_url = str(resp.url or url)
+        chunks = []
+        total = 0
+        for chunk in resp.iter_content(chunk_size=65536):
+            total += len(chunk)
+            if total > MAX_BYTES:
+                fail(url, "too_large", f"response exceeded {MAX_BYTES} bytes", status)
+                return
+            chunks.append(chunk)
+        data = b"".join(chunks)
+
+        ctype = (resp.headers.get("content-type") or "").lower()
+        final_url = str(resp.url or url)
+    finally:
+        resp.close()
 
     if "application/pdf" in ctype or final_url.lower().endswith(".pdf"):
         try:

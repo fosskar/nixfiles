@@ -18,7 +18,7 @@
     {
       # separate generators so adding secrets does not rotate existing ones
       clan.core.vars.generators.continuwuity-oidc = {
-        files."oauth-client-secret" = { };
+        files."oauth-client-secret".restartUnits = [ "continuwuity.service" ];
         files."oauth-client-secret-hash" = {
           owner = "authelia-main";
           group = "authelia-main";
@@ -36,8 +36,8 @@
       };
 
       clan.core.vars.generators.continuwuity-metrics = {
-        files."token" = { };
-        files."env" = { };
+        files."token".restartUnits = [ "victoriametrics.service" ];
+        files."env".restartUnits = [ "continuwuity.service" ];
         runtimeInputs = [ pkgs.pwgen ];
         script = ''
           TOKEN=$(pwgen -s 48 1)

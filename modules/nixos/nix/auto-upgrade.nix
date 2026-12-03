@@ -101,7 +101,7 @@
       };
 
       config = {
-        clan.core.vars.generators.radicle-node = {
+        clan.core.vars.generators.radicle-node = lib.mkIf cfg.node.enable {
           files.key = { };
           files."key.pub".secret = false;
           runtimeInputs = [ pkgs.openssh ];
@@ -139,7 +139,6 @@
           # (03:00 UTC) and gateway (04:00 UTC)
           dates = "06:00 Europe/Berlin";
           randomizedDelaySec = "1h";
-          allowReboot = false;
         };
 
         systemd.services.nixos-upgrade.serviceConfig = {

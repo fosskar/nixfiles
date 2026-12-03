@@ -11,7 +11,6 @@
 
         # higher inotify limits for servers
         "fs.inotify.max_user_watches" = lib.mkForce 1048576;
-        "fs.inotify.max_user_instances" = lib.mkForce 1024;
         "fs.inotify.max_queued_events" = lib.mkForce 32768;
 
         # no blanket forwarding: netbird routingFeatures=server enables it where needed

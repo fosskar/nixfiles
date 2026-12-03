@@ -17,10 +17,7 @@
         # nix >=2.30 builds in /nix/var/nix/builds, not /tmp, so tmpfs is safe on builders
         tmp.useTmpfs = lib.mkDefault true;
 
-        loader = {
-          timeout = lib.mkDefault 5;
-          generationsDir.copyKernels = true;
-        };
+        loader.generationsDir.copyKernels = true;
       };
     };
 }

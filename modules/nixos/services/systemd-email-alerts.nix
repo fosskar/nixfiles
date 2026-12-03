@@ -1,6 +1,7 @@
 {
   flake.modules.nixos.systemdEmailAlerts =
     {
+      flake-self,
       config,
       lib,
       options,
@@ -8,8 +9,8 @@
       ...
     }:
     let
-      from = "noreply@nx3.eu";
-      to = "${config.networking.hostName}@nx3.eu";
+      from = flake-self.smtp.from;
+      to = "${config.networking.hostName}@${flake-self.domains.local}";
       cooldown = 300;
       alertDelay = 300;
       excludeServices = [ "nixos-rebuild-switch-to-configuration" ];
@@ -50,7 +51,7 @@
         ALERT_DELAY_SECS=${toString alertDelay}
 
         ${pkgs.coreutils}/bin/sleep "$ALERT_DELAY_SECS"
-        if ! ${pkgs.systemd}/bin/systemctl is-failed --quiet "$SERVICE"; then
+        if ! ${config.systemd.package}/bin/systemctl is-failed --quiet "$SERVICE"; then
           echo "service recovered before alert delay: $SERVICE"
           exit 0
         fi
@@ -68,7 +69,7 @@
         ${pkgs.coreutils}/bin/date +%s > "$COOLDOWN_FILE"
 
         HOST=$(${pkgs.hostname}/bin/hostname)
-        LOGS=$(${pkgs.systemd}/bin/journalctl -u "$SERVICE" -n 15 --no-pager -o cat 2>/dev/null | ${pkgs.coreutils}/bin/tail -10)
+        LOGS=$(${config.systemd.package}/bin/journalctl -u "$SERVICE" -n 10 --no-pager -o cat 2>/dev/null)
         SUBJECT="$SERVICE failed on $HOST"
 
         {

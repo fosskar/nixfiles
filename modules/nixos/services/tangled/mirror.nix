@@ -4,6 +4,7 @@
   # auth usage, which lets it push to every repo of that account
   flake.modules.nixos.tangledMirror =
     {
+      flake-self,
       config,
       lib,
       pkgs,
@@ -22,7 +23,7 @@
     in
     {
       clan.core.vars.generators.tangled-mirror = {
-        files.private-key.secret = true;
+        files.private-key = { };
         files.public-key.secret = false;
         runtimeInputs = [ pkgs.openssh ];
         script = ''
@@ -51,7 +52,7 @@
           [ -d "$repo" ] || git init --bare --quiet "$repo"
           git -C "$repo" fetch --prune https://github.com/fosskar/${name}.git \
             '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
-          git -C "$repo" push --prune ssh://git@127.0.0.1:2222/fosskar.eu/${name} \
+          git -C "$repo" push --prune ssh://git@127.0.0.1:2222/${flake-self.domains.public}/${name} \
             '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
         '') repos;
         serviceConfig = {

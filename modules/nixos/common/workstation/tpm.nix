@@ -12,7 +12,9 @@
         tctiEnvironment.enable = lib.mkDefault true;
       };
 
-      users.groups.tss.members = lib.mkAfter config.users.groups.wheel.members;
+      users.groups.tss.members = lib.mkIf config.security.tpm2.enable (
+        lib.mkAfter config.users.groups.wheel.members
+      );
 
       environment.systemPackages = lib.mkIf config.security.tpm2.enable [
         pkgs.tpm2-tools

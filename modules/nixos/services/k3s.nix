@@ -77,10 +77,8 @@
         let
           baseFlags = [
             "--data-dir=/var/lib/rancher/k3s"
-            "--write-kubeconfig=/root/.kube/config"
-            "--disable=traefik"
+            "--write-kubeconfig=/var/lib/rancher/k3s/k3s.yaml"
             "--disable-network-policy"
-            "--disable=servicelb"
             "--flannel-backend=none"
             "--etcd-expose-metrics"
             "--secrets-encryption"
@@ -88,14 +86,9 @@
             "--egress-selector-mode=cluster"
             "--kube-scheduler-arg bind-address=0.0.0.0"
             "--kube-controller-manager-arg bind-address=0.0.0.0"
-            "--disable local-storage"
           ];
           tlsSans = lib.unique (lib.optional (cfg.nodeIp != null) cfg.nodeIp ++ cfg.tlsSans);
-          nodeFlags = [
-            "--node-name=${cfg.nodeName}"
-          ]
-          ++ lib.optionals (cfg.nodeIp != null) [ "--node-ip=${cfg.nodeIp}" ]
-          ++ map (san: "--tls-san=${san}") tlsSans;
+          nodeFlags = map (san: "--tls-san=${san}") tlsSans;
         in
         {
           assertions = [
@@ -105,10 +98,23 @@
             }
           ];
 
+          # keep k3s node password in /var/lib (persisted) instead of ephemeral /etc
+          systemd.tmpfiles.rules = [
+            "d /var/lib/rancher/node 0700 root root -"
+            "d /etc/rancher 0755 root root -"
+            "L+ /etc/rancher/node - - - - /var/lib/rancher/node"
+          ];
+
           services.k3s = {
             enable = true;
             role = "server";
-            inherit (cfg) clusterInit;
+            inherit (cfg) clusterInit nodeName;
+            nodeIP = mkIf (cfg.nodeIp != null) cfg.nodeIp;
+            disable = [
+              "traefik"
+              "servicelb"
+              "local-storage"
+            ];
             serverAddr = mkIf (cfg.serverAddr != null) cfg.serverAddr;
             extraFlags = baseFlags ++ nodeFlags ++ cfg.extraFlags;
             charts = mkIf cfg.ciliumChart.enable {

@@ -77,17 +77,17 @@
               }
               {
                 "JetKVM nixworker" = {
-                  href = "http://192.168.20.211";
+                  href = "http://${flake-self.devices.jetkvmNixworker}";
                   icon = "sh-jetkvm";
                   description = "kvm, remote console";
-                  siteMonitor = "http://192.168.20.211";
+                  siteMonitor = "http://${flake-self.devices.jetkvmNixworker}";
                 };
               }
               {
                 # no siteMonitor: this is nixbox's own BMC on the shared NIC, and
                 # the host cannot reach it (no ping, no tcp) although the LAN can
                 "Nixbox BMC" = {
-                  href = "https://192.168.20.205";
+                  href = "https://${flake-self.devices.nixboxBmc}";
                   icon = "mdi-server-network";
                   description = "ipmi, remote console";
                 };
@@ -98,7 +98,7 @@
             "tools" = [
               {
                 "HP Printer" = {
-                  href = "http://192.168.10.153";
+                  href = "http://${flake-self.devices.printer}";
                   icon = "hp.svg";
                   description = "print, scan";
                 };

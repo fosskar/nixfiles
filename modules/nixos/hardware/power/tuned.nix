@@ -1,7 +1,12 @@
 {
   # base tuned feature; profile selection lives in the tuned* variants
   flake.modules.nixos.tuned =
-    { lib, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     {
       services.tuned = {
         enable = true;
@@ -28,6 +33,9 @@
           '';
         });
       };
+
+      # unit ships with the tuned package even when ppdSupport=false
+      systemd.services.tuned-ppd.enable = lib.mkIf (!config.services.tuned.ppdSupport) false;
 
       # nixos-hardware may enable tlp; tuned conflicts with it
       services.tlp.enable = lib.mkForce false;

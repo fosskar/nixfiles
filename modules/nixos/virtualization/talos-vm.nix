@@ -122,7 +122,7 @@
               oifname "${bridge}" tcp dport { 6443, 50000 } accept
               iifname "${bridge}" ip daddr ${builtins.head config.networking.nameservers} udp dport 53 accept
               iifname "${bridge}" ip daddr ${builtins.head config.networking.nameservers} tcp dport 53 accept
-              iifname "${bridge}" ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 } drop
+              iifname "${bridge}" ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16 } drop
               iifname "${bridge}" accept
               oifname "${bridge}" ct state established,related accept
               oifname "${bridge}" drop

@@ -1,7 +1,12 @@
 {
-  flake.modules.nixos.base = _: {
-    boot = {
-      kernelParams = [
+  flake.modules.nixos.base =
+    { lib, pkgs, ... }:
+    {
+      boot = {
+        # the zfs module overrides this with the newest zfs-compatible kernel
+        kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
+
+        kernelParams = [
         # make stack-based attacks on the kernel harder
         "randomize_kstack_offset=on"
 

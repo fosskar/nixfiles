@@ -53,9 +53,9 @@
         ];
 
         clan.core.vars.generators.nixbot-github-app = {
-          files."private-key.pem" = { };
-          files."oauth-secret" = { };
-          files."webhook-secret" = { };
+          files."private-key.pem".restartUnits = [ "nixbot.service" ];
+          files."oauth-secret".restartUnits = [ "nixbot.service" ];
+          files."webhook-secret".restartUnits = [ "nixbot.service" ];
           prompts.private-key.description = "github app private key (.pem)";
           prompts.private-key.type = "multiline-hidden";
           prompts.oauth-secret.description = "github app oauth client secret";
@@ -67,11 +67,11 @@
           '';
         };
         # shared with the authelia host (oidc-client.nix); clan requires
-        # identical file sets on all definers, so both files deploy everywhere
+        # identical file sets on all definers, so deploy only what each host needs
         clan.core.vars.generators.nixbot-oidc = {
           share = true;
-          files."oauth-client-secret" = { };
-          files."oauth-client-secret-hash" = { };
+          files."oauth-client-secret".restartUnits = [ "nixbot.service" ];
+          files."oauth-client-secret-hash".deploy = false;
           runtimeInputs = [
             pkgs.pwgen
             pkgs.authelia

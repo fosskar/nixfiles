@@ -120,19 +120,6 @@
             XDG_CONFIG_HOME = config.services.netbird.clients.default.dir.state;
           };
         };
-      }
-      // lib.optionalAttrs (options ? preservation) {
-        preservation.preserveAt."/persist".directories = lib.mapAttrsToList (
-          _name: client:
-          if client.hardened then
-            {
-              directory = client.dir.state;
-              user = client.user.name;
-              group = client.user.group;
-            }
-          else
-            client.dir.state
-        ) config.services.netbird.clients;
       };
     };
 }

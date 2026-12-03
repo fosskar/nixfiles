@@ -93,11 +93,11 @@
       config = {
         clan.core.vars.generators.opencloud = {
           files = {
-            "admin-password" = { };
+            "admin-password".deploy = false;
             "envfile" = {
-              secret = true;
               owner = "opencloud";
               group = "opencloud";
+              restartUnits = [ "opencloud.service" ];
             };
           };
           runtimeInputs = [
@@ -482,13 +482,6 @@
             user = "opencloud";
             group = "opencloud";
             mode = "0600";
-          }
-        ];
-        preservation.preserveAt."/persist".directories = [
-          {
-            directory = "/var/lib/opencloud";
-            user = "opencloud";
-            group = "opencloud";
           }
         ];
       };

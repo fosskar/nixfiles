@@ -246,16 +246,6 @@
             stopIfChanged = false;
           };
         }
-        // lib.optionalAttrs (options ? preservation) {
-          # --- persistence ---
-          preservation.preserveAt."/persist".directories = [
-            {
-              directory = "/var/lib/netbird-server";
-              user = "netbird";
-              group = "netbird";
-            }
-          ];
-        }
       );
     };
 }

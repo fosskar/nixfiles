@@ -55,7 +55,7 @@
       services.gatus.settings.endpoints = [
         {
           name = "Buzz Relay";
-          url = "https://${publicHost}/";
+          url = "https://${publicHost}/health";
           enabled = true;
           alerts = [ { type = "matrix"; } ];
           interval = "5m";

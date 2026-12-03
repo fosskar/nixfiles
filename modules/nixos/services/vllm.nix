@@ -153,8 +153,7 @@
         virtualisation.oci-containers = {
           backend = "podman";
           containers.vllm = {
-            inherit (cfg) autoStart;
-            inherit (cfg) image;
+            inherit (cfg) autoStart image;
             cmd = [ cfg.model ] ++ commandLine;
             environment = {
               HF_HOME = "/var/lib/vllm/huggingface";

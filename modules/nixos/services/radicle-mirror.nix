@@ -39,6 +39,31 @@
         ];
       };
 
+      commonServiceConfig = {
+        Restart = "on-failure";
+        RestartSec = 5;
+        DynamicUser = true;
+        User = "radicle-mirror";
+        StateDirectory = "radicle-mirror";
+        NoNewPrivileges = true;
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        PrivateTmp = true;
+        PrivateDevices = true;
+        ProtectKernelTunables = true;
+        ProtectKernelModules = true;
+        ProtectControlGroups = true;
+        RestrictAddressFamilies = [
+          "AF_INET"
+          "AF_INET6"
+          "AF_UNIX"
+        ];
+        RestrictNamespaces = true;
+        LockPersonality = true;
+        MemoryDenyWriteExecute = true;
+        SystemCallArchitectures = "native";
+      };
+
     in
     {
       imports = [ flake-self.inputs.radicle-mirror.nixosModules.default ];
@@ -97,7 +122,7 @@
 
       clan.core.vars.generators = {
         radicle-mirror-github = {
-          files.webhook-secret.secret = true;
+          files.webhook-secret = { };
           runtimeInputs = [ pkgs.openssl ];
           script = ''
             openssl rand -hex 32 > "$out/webhook-secret"
@@ -105,7 +130,7 @@
         };
 
         radicle-mirror-github-key = {
-          files.private-key.secret = true;
+          files.private-key = { };
           prompts.private-key = {
             description = "GitHub App private key (PEM) for radicle-mirror";
             type = "multiline";
@@ -117,7 +142,7 @@
         };
 
         radicle-mirror-key = {
-          files.private-key.secret = true;
+          files.private-key = { };
           files.public-key.secret = false;
           runtimeInputs = [ pkgs.openssh ];
           script = ''
@@ -144,7 +169,7 @@
         wantedBy = [ "multi-user.target" ];
         after = [ "radicle-mirror.service" ];
         requires = [ "radicle-mirror.service" ];
-        serviceConfig = {
+        serviceConfig = commonServiceConfig // {
           ExecStart = lib.getExe' pkgs.radicle-httpd "radicle-search";
           Environment = [
             "RAD_HOME=/var/lib/radicle-mirror/rad"
@@ -152,28 +177,6 @@
             "RADICLE_SEARCH_INDEX_NAME=${searchIndex}"
           ];
           EnvironmentFile = generators.radicle-search.files."indexer.env".path;
-          Restart = "on-failure";
-          RestartSec = 5;
-          DynamicUser = true;
-          User = "radicle-mirror";
-          StateDirectory = "radicle-mirror";
-          NoNewPrivileges = true;
-          ProtectSystem = "strict";
-          ProtectHome = true;
-          PrivateTmp = true;
-          PrivateDevices = true;
-          ProtectKernelTunables = true;
-          ProtectKernelModules = true;
-          ProtectControlGroups = true;
-          RestrictAddressFamilies = [
-            "AF_INET"
-            "AF_INET6"
-            "AF_UNIX"
-          ];
-          RestrictNamespaces = true;
-          LockPersonality = true;
-          MemoryDenyWriteExecute = true;
-          SystemCallArchitectures = "native";
         };
       };
 
@@ -186,7 +189,7 @@
           "radicle-search.service"
         ];
         requires = [ "radicle-mirror.service" ];
-        serviceConfig = {
+        serviceConfig = commonServiceConfig // {
           ExecStart = "${lib.getExe pkgs.radicle-httpd} --listen 127.0.0.1:${toString apiPort}";
           Environment = [
             "RAD_HOME=/var/lib/radicle-mirror/rad"
@@ -194,31 +197,10 @@
             "RADICLE_SEARCH_INDEX_NAME=${searchIndex}"
           ];
           EnvironmentFile = generators.radicle-search.files."httpd.env".path;
-          Restart = "on-failure";
-          RestartSec = 5;
-          DynamicUser = true;
-          User = "radicle-mirror";
-          StateDirectory = "radicle-mirror";
-          NoNewPrivileges = true;
-          ProtectSystem = "strict";
-          ProtectHome = true;
-          PrivateTmp = true;
-          PrivateDevices = true;
-          ProtectKernelTunables = true;
-          ProtectKernelModules = true;
-          ProtectControlGroups = true;
-          RestrictAddressFamilies = [
-            "AF_INET"
-            "AF_INET6"
-            "AF_UNIX"
-          ];
-          RestrictNamespaces = true;
-          LockPersonality = true;
-          MemoryDenyWriteExecute = true;
-          SystemCallArchitectures = "native";
         };
       };
 
+      services.nginx.enable = true;
       services.nginx.virtualHosts = {
         radicle = {
           listen = [
@@ -228,8 +210,15 @@
             }
           ];
           root = "${explorer}";
+          locations."= /index.html" = {
+            extraConfig = ''
+              add_header Cache-Control "no-cache";
+            '';
+          };
           locations."/" = {
             tryFiles = "$uri $uri/ /index.html =404";
+          };
+          locations."/assets/" = {
             extraConfig = ''
               expires 1h;
               add_header Cache-Control "public, immutable";
@@ -292,7 +281,32 @@
           url = "https://${publicHost}/";
           enabled = true;
           alerts = [ { type = "matrix"; } ];
-          interval = "5m";
+            commonServiceConfig = {
+        Restart = "on-failure";
+        RestartSec = 5;
+        DynamicUser = true;
+        User = "radicle-mirror";
+        StateDirectory = "radicle-mirror";
+        NoNewPrivileges = true;
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        PrivateTmp = true;
+        PrivateDevices = true;
+        ProtectKernelTunables = true;
+        ProtectKernelModules = true;
+        ProtectControlGroups = true;
+        RestrictAddressFamilies = [
+          "AF_INET"
+          "AF_INET6"
+          "AF_UNIX"
+        ];
+        RestrictNamespaces = true;
+        LockPersonality = true;
+        MemoryDenyWriteExecute = true;
+        SystemCallArchitectures = "native";
+      };
+
+    interval = "5m";
           conditions = [ "[STATUS] == 200" ];
         }
       ];

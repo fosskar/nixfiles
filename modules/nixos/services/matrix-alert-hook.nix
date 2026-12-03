@@ -9,7 +9,11 @@ _: {
     let
       listenAddress = "127.0.0.1";
       listenPort = 9088;
-      matrixPort = lib.head config.services.matrix-continuwuity.settings.global.port;
+      matrixPort =
+        if config.services.matrix-continuwuity.enable then
+          lib.head config.services.matrix-continuwuity.settings.global.port
+        else
+          6167;
       matrixServerName =
         if config.services.matrix-continuwuity.enable then
           config.services.matrix-continuwuity.settings.global.server_name
@@ -42,7 +46,7 @@ _: {
           description = "Matrix access token for @alerts:${matrixServerName}";
           type = "hidden";
         };
-        files.env.secret = true;
+        files.env = { };
         script = ''
           printf 'MX_TOKEN=%s\n' "$(cat "$prompts/access-token")" > "$out/env"
         '';
@@ -54,12 +58,12 @@ _: {
         # the hook exits when the homeserver is unreachable at startup
         after = [
           "network-online.target"
-          "continuwuity.service"
-        ];
+        ]
+        ++ lib.optional config.services.matrix-continuwuity.enable "continuwuity.service";
         wants = [
           "network-online.target"
-          "continuwuity.service"
-        ];
+        ]
+        ++ lib.optional config.services.matrix-continuwuity.enable "continuwuity.service";
         environment = {
           HTTP_ADDRESS = listenAddress;
           HTTP_PORT = toString listenPort;

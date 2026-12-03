@@ -66,7 +66,6 @@
         serviceConfig = {
           ExecStart = lib.getExe server;
           DynamicUser = true;
-          # the server exits when idle to free the vram
           Restart = "always";
           RestartSec = 1;
 

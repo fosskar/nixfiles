@@ -63,7 +63,7 @@
         services.gatus.settings.endpoints = [
           {
             name = "Sonarr";
-            # backend check on purpose: the edge is forward-auth, authelia answers 302 without reaching the service
+            # backend check on purpose: the edge is forward-auth, tinyauth answers 302 without reaching the service
             url = "${listenUrl}/ping";
             enabled = true;
             alerts = [ { type = "matrix"; } ];
