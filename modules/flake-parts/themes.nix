@@ -8,7 +8,7 @@
   flake.themes.grey-teal = {
     fonts = {
       sans = "Inter";
-      mono = "CommitMono Nerd Font Propo";
+      mono = "CommitMono Nerd Font Mono";
     };
 
     dark = {
@@ -114,7 +114,7 @@
   flake.themes.pi-jade = {
     fonts = {
       sans = "Inter";
-      mono = "CommitMono Nerd Font Propo";
+      mono = "CommitMono Nerd Font Mono";
     };
 
     dark = {

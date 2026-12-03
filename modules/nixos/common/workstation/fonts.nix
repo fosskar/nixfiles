@@ -1,3 +1,7 @@
+{ config, ... }:
+let
+  themeFonts = config.flake.themes.${config.flake.theme}.fonts;
+in
 {
   flake.modules.nixos.workstation =
     { lib, pkgs, ... }:
@@ -15,11 +19,11 @@
               "Noto Color Emoji"
             ];
             sansSerif = lib.mkDefault [
-              "Inter"
+              themeFonts.sans
               "Noto Color Emoji"
             ];
             monospace = lib.mkDefault [
-              "CommitMono Nerd Font Propo"
+              themeFonts.mono
               "Noto Color Emoji"
             ];
             emoji = lib.mkDefault [ "Noto Color Emoji" ];
@@ -33,19 +37,13 @@
         };
         packages = [
           pkgs.inter
-          pkgs.dejavu_fonts
-          pkgs.liberation_ttf
+          pkgs.nerd-fonts.commit-mono
+          pkgs.nerd-fonts.symbols-only
           pkgs.noto-fonts
           pkgs.noto-fonts-cjk-sans
           pkgs.noto-fonts-color-emoji
-          #openmoji-color
-          #openmoji-black
-          pkgs.roboto
-          pkgs.material-icons
-          pkgs.material-design-icons
-          pkgs.nerd-fonts.commit-mono
-          pkgs.nerd-fonts.symbols-only
-          pkgs.nerd-fonts.zed-mono
+          pkgs.liberation_ttf
+          pkgs.dejavu_fonts
         ];
       };
     };

@@ -43,7 +43,6 @@ _: {
             enable_kitty_keyboard = true,
             font = wezterm.font_with_fallback({
               "${self.themes.${self.theme}.fonts.mono}",
-              "Material Design Icons",
               "Noto Color Emoji",
             }),
             dpi = 96.0,
