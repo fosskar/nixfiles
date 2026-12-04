@@ -137,11 +137,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1795896969,
-        "narHash": "sha256-ttL9brwJaezn2aZ74ulKWrbzFtwFhrIKj8eExSU5/GY=",
-        "rev": "cb1378dc778b93884f73ae1df96f9ad647fd27b9",
+        "lastModified": 1796381548,
+        "narHash": "sha256-oZL33a9qSTwVmrbSJ+OLy8z7kWEj7E591D7//Z8A1JY=",
+        "rev": "b22cef8161b6adf8a85b857b29b4be8d615e8f5e",
         "type": "tarball",
-        "url": "https://git.clan.lol/api/v1/repos/clan/clan-community/archive/cb1378dc778b93884f73ae1df96f9ad647fd27b9.tar.gz"
+        "url": "https://git.clan.lol/api/v1/repos/clan/clan-community/archive/b22cef8161b6adf8a85b857b29b4be8d615e8f5e.tar.gz"
       },
       "original": {
         "type": "tarball",
@@ -1679,11 +1679,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795894162,
-        "narHash": "sha256-gd/ELBtxxNGVD6f4pGBsQw3E/Yd6u0qfbZHT2E7NGvQ=",
+        "lastModified": 1796276933,
+        "narHash": "sha256-E2C564piKu5af5zZVZh2xQjz/eH45Dj8o8xRGfzT5L0=",
         "owner": "numtide",
         "repo": "treefmt-nix",
-        "rev": "36bb2486e0426bb2b4bee60f62378aa45f8a74e2",
+        "rev": "6a8b297e5511e51b6da5b6c72de8ff85aba1dcaf",
         "type": "github"
       },
       "original": {
