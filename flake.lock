@@ -1231,11 +1231,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796330259,
-        "narHash": "sha256-pqKWUKO4TXW7C7hTc7GNZ8llmIlB+cd77RQmqpibcfc=",
+        "lastModified": 1796347837,
+        "narHash": "sha256-bQvEZXsHP4DO8okx3f0JkcKv+Xtxt5ax+gxMvrGUBRU=",
         "owner": "fosskar",
         "repo": "pi-pack",
-        "rev": "75be10d6ca793cfdf688407b6cd37ff952d1abb1",
+        "rev": "2eb2aeda26a745d5df1d0d7404c54e24609c9ca5",
         "type": "github"
       },
       "original": {
