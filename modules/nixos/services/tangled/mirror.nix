@@ -1,7 +1,7 @@
 {
-  # mirrors github repos into the local tangled knot. the knot checks ssh keys
-  # per account, so the public key must be added to the tangled account with
-  # auth usage, which lets it push to every repo of that account
+  # mirrors public, non-fork github repositories into the tangled knot,
+  # creating missing repos and publishing their atproto declarations.
+  # adapted from pinpox/nixos clan-service-modules/tangled.
   flake.modules.nixos.tangledMirror =
     {
       flake-self,
@@ -11,65 +11,70 @@
       ...
     }:
     let
-      repos = [ "nixfiles" ];
-      stateDir = "/var/lib/tangled-mirror";
-      sshCommand = lib.concatStringsSep " " [
-        "ssh"
-        "-i $CREDENTIALS_DIRECTORY/ssh-key"
-        "-o IdentitiesOnly=yes"
-        "-o StrictHostKeyChecking=accept-new"
-        "-o UserKnownHostsFile=${stateDir}/known_hosts"
-      ];
+      githubUser = "fosskar";
+      knotHost = config.services.tangled.knot-rs.settings.server.hostname;
+      ownerDid = builtins.head config.services.tangled.knot-rs.settings.server.admins;
+      interval = "2min";
+      forks = [ ];
+      exclude = [ ];
+      mirror = pkgs.writers.writePython3Bin "tangled-mirror" {
+        flakeIgnore = [
+          "E501" # long lines
+          "E126" # continuation indent
+          "W503" # line break before binary operator
+        ];
+      } (builtins.readFile ./mirror.py);
     in
     {
+      # atproto app password of the owner account. creates repos on the knot,
+      # writes their declaration records and mints the push tokens.
       clan.core.vars.generators.tangled-mirror = {
-        files.private-key = { };
-        files.public-key.secret = false;
-        runtimeInputs = [ pkgs.openssh ];
-        script = ''
-          ssh-keygen -t ed25519 -N "" -C tangled-mirror -f "$out/private-key"
-          mv "$out/private-key.pub" "$out/public-key"
-        '';
+        files.app-password = { };
+        prompts.app-password = {
+          type = "hidden";
+          persist = true;
+          description = "atproto app password for ${flake-self.domains.public} (Tangled GitHub mirror)";
+        };
       };
 
       systemd.services.tangled-mirror = {
-        description = "Mirror GitHub repositories into the tangled knot";
+        description = "Mirror public GitHub repositories of ${githubUser} to ${knotHost}";
         after = [
           "network-online.target"
           "knot-rs.service"
         ];
         wants = [ "network-online.target" ];
-        path = [
-          pkgs.git
-          pkgs.openssh
-        ];
-        environment.HOME = stateDir;
-        script = ''
-          export GIT_SSH_COMMAND="${sshCommand}"
-        ''
-        + lib.concatMapStrings (name: ''
-          repo="${stateDir}/${name}.git"
-          [ -d "$repo" ] || git init --bare --quiet "$repo"
-          git -C "$repo" fetch --prune https://github.com/fosskar/${name}.git \
-            '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
-          git -C "$repo" push --prune ssh://git@127.0.0.1:2222/${flake-self.domains.public}/${name} \
-            '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
-        '') repos;
+        path = [ pkgs.git ];
+        environment = {
+          GITHUB_USER = githubUser;
+          OWNER_DID = ownerDid;
+          KNOT_HOST = knotHost;
+          FORKS = builtins.toJSON forks;
+          EXCLUDE = builtins.toJSON exclude;
+          GIT_TERMINAL_PROMPT = "0";
+        };
         serviceConfig = {
           Type = "oneshot";
+          ExecStart = lib.getExe mirror;
           DynamicUser = true;
           StateDirectory = "tangled-mirror";
           LoadCredential = [
-            "ssh-key:${config.clan.core.vars.generators.tangled-mirror.files.private-key.path}"
+            "app-password:${config.clan.core.vars.generators.tangled-mirror.files.app-password.path}"
           ];
+          # the first run clones every repository; later runs are mostly a
+          # single 304 from GitHub.
+          TimeoutStartSec = "6h";
+          Nice = 10;
+          IOSchedulingClass = "idle";
         };
       };
 
+      # a oneshot's timer never starts a run while the previous one is active.
       systemd.timers.tangled-mirror = {
         wantedBy = [ "timers.target" ];
         timerConfig = {
-          OnCalendar = "*:0/15";
-          Persistent = true;
+          OnBootSec = "2min";
+          OnUnitInactiveSec = interval;
         };
       };
     };
