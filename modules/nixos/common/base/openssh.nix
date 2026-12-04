@@ -2,8 +2,8 @@
   flake.modules.nixos.base =
     { lib, self, ... }:
     let
-      # login sources that are clan machines; netbird assigns peer ips at runtime, so
-      # netbird logins stay unknown
+      # login sources that are clan machines; netbird peers are matched by mesh
+      # prefix below since their ips are assigned at runtime
       knownSources = [
         "127.0.0.1"
         "::1"
@@ -149,9 +149,9 @@
               title = "SSH login from unknown source";
               expr = ''SYSLOG_IDENTIFIER:="sshd-session" _msg:"Accepted" | extract "Accepted <method> for <user> from <ip> port <port> ssh2: <keytype> <fp>" | filter -ip:in(${
                 lib.concatMapStringsSep "," builtins.toJSON knownSources
-              }) -fp:=${builtins.toJSON exemptKey} | stats by (_HOSTNAME, user, ip) count() as logins'';
+              }) -ip:ipv4_range("100.116.0.0/16") -ip:~"^fdde:7768:36e2:e388:" -fp:=${builtins.toJSON exemptKey} | stats by (_HOSTNAME, user, ip) count() as logins'';
               summary = "ssh login as {{ $labels.user }} from {{ $labels.ip }}";
-              description = "sshd accepted a login from an address that is no clan machine, lan host, or router in the nix config.";
+              description = "sshd accepted a login from an address that is no clan machine, netbird peer, lan host, or router in the nix config.";
             })
             (logRule {
               uid = "608a7b3d50b835";

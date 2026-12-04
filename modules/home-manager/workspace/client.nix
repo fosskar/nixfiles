@@ -31,11 +31,13 @@ _: {
       lib,
       options,
       pkgs,
+      self,
       ...
     }:
     let
       ctl = "/run/user/1000/workspace-relay.ctl";
       ssh = lib.getExe pkgs.openssh;
+      workspaceHost = "nixworker.nb.${self.domains.public}";
 
       # name this client as the one the user sits at (host-socket-relay.nix):
       # links, gpg and ssh-agent requests from the workspace come here.
@@ -71,7 +73,7 @@ _: {
           # clan machines) and the remote-open browser socket
           programs.ssh.settings = {
             "workspace" = {
-              HostName = "nixworker.s";
+              HostName = workspaceHost;
               User = "simon";
               ConnectTimeout = 5;
               ConnectionAttempts = 1;
@@ -81,7 +83,7 @@ _: {
               ServerAliveCountMax = 3;
             };
             "workspace-relay" = {
-              HostName = "nixworker.s";
+              HostName = workspaceHost;
               User = "simon";
               ConnectTimeout = 5;
               ConnectionAttempts = 1;
