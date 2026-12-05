@@ -1,7 +1,7 @@
 { self, ... }:
 {
   flake.modules."clan.service".niks3 =
-    { lib, ... }:
+    { clanLib, lib, ... }:
     let
       inherit (lib) attrNames flip;
 
@@ -166,6 +166,7 @@
 
         perInstance =
           {
+            exports,
             roles,
             ...
           }:
@@ -193,10 +194,17 @@
                     # dial the <machine>.lan alias; garage rejects ip aliases
                     flip map (attrNames serverMachines) (
                       machineName:
-                      if self.lanAddress config.networking.hostName machineName != null then
-                        "http://${machineName}.lan:3902?priority=1"
-                      else
-                        "http://${machineName}${dotDomain}:3902?priority=1"
+                      let
+                        nbHost = self.netbirdHost clanLib exports machineName;
+                        host =
+                          if self.lanAddress config.networking.hostName machineName != null then
+                            "${machineName}.lan"
+                          else if nbHost != null then
+                            nbHost
+                          else
+                            "${machineName}${dotDomain}";
+                      in
+                      "http://${host}:3902?priority=1"
                     );
 
                   trusted-public-keys = [

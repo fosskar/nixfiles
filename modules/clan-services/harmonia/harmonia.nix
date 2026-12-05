@@ -69,6 +69,7 @@
 
         perInstance =
           {
+            exports,
             instanceName,
             roles,
             ...
@@ -92,7 +93,12 @@
                     in
                     lib.mapAttrsToList (
                       machineName: srv:
-                      "http://${lib.defaultTo "${machineName}${dotDomain}" (self.lanAddress config.networking.hostName machineName)}:${toString srv.settings.port}?priority=3"
+                      let
+                        host = lib.defaultTo (lib.defaultTo "${machineName}${dotDomain}" (
+                          self.netbirdHost clanLib exports machineName
+                        )) (self.lanAddress config.networking.hostName machineName);
+                      in
+                      "http://${host}:${toString srv.settings.port}?priority=3"
                     ) serverMachines;
 
                   trusted-public-keys = map (

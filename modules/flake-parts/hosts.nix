@@ -46,8 +46,8 @@ in
   };
 
   # lan ip that `from` dials to reach `to` without an overlay, or null when
-  # `from` must use the clan name <to>.s. both must be stationary and `to`
-  # must sit in srv: the router forwards lan -> srv but rejects srv -> lan
+  # `from` must use an overlay. both must be stationary and `to` must sit in
+  # srv: the router forwards lan -> srv but rejects srv -> lan
   flake.lanAddress =
     from: to:
     if
@@ -56,4 +56,20 @@ in
       hosts.${to}.lan
     else
       null;
+
+  # netbird dns name exported by the netbird clan-service for `machine`, or
+  # null when the machine has no plain netbird host export
+  flake.netbirdHost =
+    clanLib: exports: machine:
+    let
+      nbExports = lib.attrValues (
+        clanLib.selectExports (
+          scope: scope.serviceName == "netbird" && scope.machineName == machine
+        ) exports
+      );
+      nbHosts = lib.concatMap (
+        e: map (h: h.plain) (lib.filter (h: h ? plain) (e.peer.hosts or [ ]))
+      ) nbExports;
+    in
+    if nbHosts != [ ] then lib.head nbHosts else null;
 }

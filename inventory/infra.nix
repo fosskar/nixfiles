@@ -27,14 +27,16 @@
           ];
         };
         # nix binary cache objects for niks3; clients read anonymously via
-        # the s3 web endpoint (http://nixworker.s:3902, http://nixworker.lan:3902
-        # from the home lan). the public cache maps niks3.<public> here too,
-        # so only reads leave the mesh
+        # the s3 web endpoint (http://nixworker.lan:3902 from the home lan,
+        # http://nixworker.nb.<public>:3902 over netbird, http://nixworker.s:3902
+        # fallback). the public cache maps niks3.<public> here too, so only
+        # reads leave the mesh
         niks3-cache = {
           website = true;
           aliases = [
             "nixworker.s"
             "nixworker.lan"
+            "nixworker.nb.${config.flake.domains.public}"
             "niks3.${config.flake.domains.public}"
           ];
         };

@@ -1,7 +1,7 @@
 { self, ... }:
 {
   flake.modules."clan.service".nix-grpc-store =
-    _:
+    { clanLib, ... }:
     let
       port = 50051;
       caGenerator = "nix-grpc-store-ca";
@@ -118,7 +118,12 @@
           };
 
         perInstance =
-          { roles, settings, ... }:
+          {
+            exports,
+            roles,
+            settings,
+            ...
+          }:
           {
             nixosModule =
               {
@@ -135,6 +140,7 @@
                 machineName = config.clan.core.settings.machine.name;
                 # clients on the home lan dial this builder's lan ip
                 lanClients = lib.filter (m: self.lanAddress m machineName != null) clientMachines;
+                nbHost = self.netbirdHost clanLib exports machineName;
                 vars = config.clan.core.vars.generators;
               in
               {
@@ -145,13 +151,15 @@
                     inherit lib pkgs machineName;
                     domain = config.clan.core.settings.domain;
                     keyOwner = "nix-grpc-daemon";
-                    extraSans = lib.optional (lanClients != [ ]) "IP:${self.hosts.${machineName}.lan}";
+                    extraSans =
+                      lib.optional (lanClients != [ ]) "IP:${self.hosts.${machineName}.lan}"
+                      ++ lib.optional (nbHost != null) "DNS:${nbHost}";
                   })
                 ];
 
                 services.nix-grpc-daemon = {
                   enable = true;
-                  # lan clients dial the lan ip, the rest <builder>.<domain> (yggdrasil)
+                  # lan clients dial the lan ip, non-lan clients prefer netbird, else yggdrasil
                   listen = "[::]:${toString port}";
                   tls = {
                     certFile = vars.${certGenerator}.files."cert.pem".path;
@@ -205,7 +213,12 @@
         description = "machine offloading nix builds to the grpc builder";
 
         perInstance =
-          { roles, machine, ... }:
+          {
+            exports,
+            roles,
+            machine,
+            ...
+          }:
           {
             nixosModule =
               {
@@ -250,9 +263,9 @@
                     builderName: builder:
                     let
                       inherit (builder) settings;
-                      host = lib.defaultTo "${builderName}.${config.clan.core.settings.domain}" (
-                        self.lanAddress machine.name builderName
-                      );
+                      host = lib.defaultTo (lib.defaultTo "${builderName}.${config.clan.core.settings.domain}" (
+                        self.netbirdHost clanLib exports builderName
+                      )) (self.lanAddress machine.name builderName);
                     in
                     {
                       hostName = "grpc://${host}:${toString port}?ca-cert=${vars.${caGenerator}.files."ca.crt".path}";

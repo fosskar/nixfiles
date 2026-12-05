@@ -25,10 +25,12 @@
       # copy, so flake-self carries no lastModified to stamp the commit with
       currentGeneration = "/nix/var/nix/profiles/$(readlink /nix/var/nix/profiles/system)";
       machine = config.clan.core.settings.machine.name;
-      # the niks3 cache; lan machines dial the bucket's <machine>.lan alias
+      # the niks3 cache; lan machines dial <machine>.lan, remote machines prefer netbird
       cache =
         if flake-self.lanAddress machine "nixworker" != null then
           "http://nixworker.lan:3902"
+        else if config.services.netbird.clients != { } then
+          "http://nixworker.nb.${flake-self.domains.public}:3902"
         else
           "http://nixworker.${config.clan.core.settings.domain}:3902";
       vars = config.clan.core.vars.generators.radicle-node;
