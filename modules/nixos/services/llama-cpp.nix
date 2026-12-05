@@ -16,7 +16,7 @@ in
       listenAddress = "127.0.0.1";
       listenPort = 18080;
       listenUrl = "http://${listenAddress}:${toString listenPort}";
-      startupModelAlias = "qwen3.6-35b-a3b-mtp";
+      startupModelAlias = "qwen4-35b-a3b-mtp";
       modelsDir = "/var/lib/llama-cpp-models";
       # pinned to immutable HF revisions: resolve/main lets upstream re-upload
       # weights in place, and llama.cpp's etag check then silently re-downloads
@@ -31,13 +31,14 @@ in
             "mmproj-F16.gguf" = "cbb841a9ee0636b2ec172f5bb8df2ea8dfeb01e90fe7c6126581d662a0b4e43e";
           };
         };
-        "unsloth/Qwen3.6-35B-A3B-MTP-GGUF" = {
-          rev = "5bc3e238d916f48a861bac2f8a1990a0e9b7e98d";
+        "unsloth/Qwen4-35B-A3B-GGUF" = {
+          rev = "85a51187d937d87d799be9a10fa30732ee31432c";
           files = {
-            "Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf" =
-              "55983c5a75a1ab969824077b3bb3de4146e82a9234072b48ad4e8f92ad3fe9f1";
-            "Qwen3.6-35B-A3B-UD-Q6_K.gguf" = "49935b04ad883c2f3d4da61f65b609d447dad67d0b08453b90abb09a1bb35464";
-            "mmproj-F16.gguf" = "71f3cbc1f7cc0f30d09d41cfa924c0060827ebc33bf15ace7e86661e856f0160";
+            "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf" =
+              "c70ce391c1a6bb464837e52c5c5648292cb48b7ab38fb01b2238ed0676b97cb8";
+            "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf" =
+              "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4";
+            "mmproj-F16.gguf" = "3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6";
           };
         };
         "LiquidAI/d1-2B-GGUF" = {
@@ -111,9 +112,9 @@ in
               spec-type = "draft-mtp";
               spec-draft-n-max = 2;
             };
-            "unsloth/Qwen3.6-35B-A3B-MTP-GGUF:Q4_K_XL" = {
-              model = modelPath "unsloth/Qwen3.6-35B-A3B-MTP-GGUF" "Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf";
-              mmproj = modelPath "unsloth/Qwen3.6-35B-A3B-MTP-GGUF" "mmproj-F16.gguf";
+            "unsloth/Qwen4-35B-A3B-GGUF:Q4_K_XL" = {
+              model = modelPath "unsloth/Qwen4-35B-A3B-GGUF" "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
+              mmproj = modelPath "unsloth/Qwen4-35B-A3B-GGUF" "mmproj-F16.gguf";
               alias = startupModelAlias;
               load-on-startup = true;
               # 2 slots sharing 245760; kv is only unified by default when parallel is auto.
@@ -121,11 +122,11 @@ in
               ctx-size = 245760;
               parallel = 2;
               kv-unified = true;
-              # every expert in ram, the most used ones cached in vram: +25% generation
-              # over fit's 12 offloaded expert layers. the rest peaks at 9817/24467 MiB;
-              # 6500 MiB (~16.0 GiB total) leaves ~8.0 GiB for resident stt-server (1.36 GiB),
-              # resident bf16 tts-server (4.64 GiB + generation headroom), and embeddings
+              # every expert and the 11.5 GB per-layer n-gram table stay in ram,
+              # the most used experts cached in vram; 6500 MiB leaves headroom for
+              # resident stt-server, bf16 tts-server, and embeddings
               cpu-moe = true;
+              override-tensor = "per_layer_token_embd=CPU";
               fit = "off";
               n-gpu-layers = 999;
               moe-cache-mib = 6500;
@@ -134,25 +135,7 @@ in
               top-p = 0.95;
               top-k = 20;
               min-p = 0.00;
-              reasoning = "on";
-              chat-template-kwargs = builtins.toJSON {
-                preserve_thinking = false;
-              };
-              spec-type = "draft-mtp";
-              spec-draft-n-max = 2;
-            };
-            "unsloth/Qwen3.6-35B-A3B-MTP-GGUF:Q6_K" = {
-              model = modelPath "unsloth/Qwen3.6-35B-A3B-MTP-GGUF" "Qwen3.6-35B-A3B-UD-Q6_K.gguf";
-              mmproj = modelPath "unsloth/Qwen3.6-35B-A3B-MTP-GGUF" "mmproj-F16.gguf";
-              alias = "qwen3.6-35b-a3b-q6k-mtp";
-              # fit offloads 18 expert layers, peak 23068/24467 MiB with a 4k image
-              ctx-size = 163840;
-              parallel = 2;
-              ubatch-size = 2048;
-              temp = 1.0;
-              top-p = 0.95;
-              top-k = 20;
-              min-p = 0.00;
+              presence-penalty = 0.0;
               reasoning = "on";
               chat-template-kwargs = builtins.toJSON {
                 preserve_thinking = false;

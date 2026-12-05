@@ -60,7 +60,7 @@ in
       # line; deepseek flash on openrouter dropped lines. reasoning is
       # off, with "low" a batch took 72 s
       aiProvider = "llama-cpp";
-      chatModel = "qwen3.6-35b-a3b-mtp";
+      chatModel = "qwen4-35b-a3b-mtp";
       # writes subtitles from audio; the sttServer feature on this host
       speechProvider = "whisper";
       requestsPlugin = "silo.requests.arr";
