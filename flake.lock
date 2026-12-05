@@ -1247,11 +1247,11 @@
     "pi-subagent-manager": {
       "flake": false,
       "locked": {
-        "lastModified": 1796365550,
-        "narHash": "sha256-NEV2BpwpdnKVocu+NdUoDoQXDbuOFMb/NuhDzsXdeYc=",
+        "lastModified": 1796472710,
+        "narHash": "sha256-FHPTeGzEzLP2frpuyMH3dienu0adVkiOolJradBAbo0=",
         "owner": "championswimmer",
         "repo": "pi-subagent-manager",
-        "rev": "123d65b79c835cfee5dca8abdd4f565fea77a198",
+        "rev": "6b3445993dc6f2421f5d9f6d7e427e44f24afda1",
         "type": "github"
       },
       "original": {
