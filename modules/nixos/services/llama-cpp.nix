@@ -36,8 +36,9 @@ in
           files = {
             "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf" =
               "e726deb276e49404c7f4c9f9b095755f658504fc7a2debd81c23f50be45f7d76";
-            "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf" =
-              "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4";
+            # Q8_0 engram (~6% lower KLD than bundled IQ4_NL; streamed from disk via --ple + lazy-mode)
+            "engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file" =
+              "0d6fdae2bf06db3dc0275cc307f147b2b4f74d0c1406f22713a6ee45ce4e31ec";
             "mmproj-F16.gguf" = "3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6";
           };
         };
@@ -114,7 +115,9 @@ in
             };
             "unsloth/Qwen4-35B-A3B-GGUF:Q4_K_M" = {
               model = modelPath "unsloth/Qwen4-35B-A3B-GGUF" "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf";
+              ple = modelPath "unsloth/Qwen4-35B-A3B-GGUF" "engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file";
               mmproj = modelPath "unsloth/Qwen4-35B-A3B-GGUF" "mmproj-F16.gguf";
+              image-min-tokens = 1024;
               alias = startupModelAlias;
               load-on-startup = true;
               # 2 slots sharing 245760; kv is only unified by default when parallel is auto.
@@ -122,7 +125,7 @@ in
               ctx-size = 245760;
               parallel = 2;
               kv-unified = true;
-              # read the 11.5 GB per-layer n-gram table (engram) on demand from disk
+              # read the 21.8 GB Q8_0 per-layer n-gram table (engram) on demand from disk
               # instead of holding it in host ram; keep moe experts on cpu with 3000 MiB
               # of hot experts cached in vram (~16.3 GiB total, leaving ~4.2 GiB free
               # alongside resident stt-server and bf16 tts-server)
@@ -141,6 +144,7 @@ in
               presence-penalty = 0.0;
               reasoning = "on";
               chat-template-kwargs = builtins.toJSON {
+                reasoning_effort = "low";
                 preserve_thinking = false;
               };
               spec-type = "draft-mtp";
