@@ -14,7 +14,7 @@
       githubUser = "fosskar";
       knotHost = config.services.tangled.knot-rs.settings.server.hostname;
       ownerDid = builtins.head config.services.tangled.knot-rs.settings.server.admins;
-      interval = "2min";
+      interval = "15min";
       forks = [ ];
       exclude = [ ];
       mirror = pkgs.writers.writePython3Bin "tangled-mirror" {
