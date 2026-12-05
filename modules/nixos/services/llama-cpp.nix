@@ -126,15 +126,15 @@ in
               parallel = 2;
               kv-unified = true;
               # read the 21.8 GB Q8_0 per-layer n-gram table (engram) on demand from disk
-              # instead of holding it in host ram; keep moe experts on cpu with 5500 MiB
-              # of hot experts cached in vram, leaving headroom for resident stt/tts
+              # instead of holding it in host ram; keep moe experts on cpu with 7500 MiB
+              # of hot experts cached in vram (~4 GiB free for resident stt/tts)
               load-mode = "mmap";
               lazy-mode = "on";
               cpu-moe = true;
               override-tensor = "per_layer_token_embd=CPU";
               fit = "off";
               n-gpu-layers = 999;
-              moe-cache-mib = 5500;
+              moe-cache-mib = 7500;
               ubatch-size = 2048;
               temp = 1.0;
               top-p = 0.95;
