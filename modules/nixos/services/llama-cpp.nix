@@ -34,9 +34,9 @@ in
         "unsloth/Qwen4-35B-A3B-GGUF" = {
           rev = "85a51187d937d87d799be9a10fa30732ee31432c";
           files = {
-            "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf" =
-              "c70ce391c1a6bb464837e52c5c5648292cb48b7ab38fb01b2238ed0676b97cb8";
-            "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf" =
+            "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf" =
+              "e726deb276e49404c7f4c9f9b095755f658504fc7a2debd81c23f50be45f7d76";
+            "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf" =
               "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4";
             "mmproj-F16.gguf" = "3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6";
           };
@@ -112,8 +112,8 @@ in
               spec-type = "draft-mtp";
               spec-draft-n-max = 2;
             };
-            "unsloth/Qwen4-35B-A3B-GGUF:Q4_K_XL" = {
-              model = modelPath "unsloth/Qwen4-35B-A3B-GGUF" "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
+            "unsloth/Qwen4-35B-A3B-GGUF:Q4_K_M" = {
+              model = modelPath "unsloth/Qwen4-35B-A3B-GGUF" "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf";
               mmproj = modelPath "unsloth/Qwen4-35B-A3B-GGUF" "mmproj-F16.gguf";
               alias = startupModelAlias;
               load-on-startup = true;
@@ -122,9 +122,11 @@ in
               ctx-size = 245760;
               parallel = 2;
               kv-unified = true;
-              # every expert and the 11.5 GB per-layer n-gram table stay in ram,
-              # the most used experts cached in vram; 6500 MiB leaves headroom for
-              # resident stt-server, bf16 tts-server, and embeddings
+              # read the 11.5 GB per-layer n-gram table (engram) on demand from disk
+              # instead of holding it in host ram; keep moe experts on cpu with 6500 MiB
+              # of hot experts cached in vram for stt/tts headroom
+              load-mode = "mmap";
+              lazy-mode = "on";
               cpu-moe = true;
               override-tensor = "per_layer_token_embd=CPU";
               fit = "off";

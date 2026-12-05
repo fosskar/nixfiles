@@ -44,7 +44,7 @@ in
       # the preset id /v1/models reports, not its alias: hermes lists the
       # configured name next to the discovered id, so an alias shows the one
       # model twice in the picker
-      localModel = "unsloth/Qwen4-35B-A3B-GGUF:Q4_K_XL";
+      localModel = "unsloth/Qwen4-35B-A3B-GGUF:Q4_K_M";
 
       # generated, not vendored, so the plugin tracks the pinned rtk. `rtk
       # rewrite` is the single source of truth; the plugin only bridges
