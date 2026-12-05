@@ -123,15 +123,16 @@ in
               parallel = 2;
               kv-unified = true;
               # read the 11.5 GB per-layer n-gram table (engram) on demand from disk
-              # instead of holding it in host ram; keep moe experts on cpu with 6500 MiB
-              # of hot experts cached in vram for stt/tts headroom
+              # instead of holding it in host ram; keep moe experts on cpu with 3000 MiB
+              # of hot experts cached in vram (~16.3 GiB total, leaving ~4.2 GiB free
+              # alongside resident stt-server and bf16 tts-server)
               load-mode = "mmap";
               lazy-mode = "on";
               cpu-moe = true;
               override-tensor = "per_layer_token_embd=CPU";
               fit = "off";
               n-gpu-layers = 999;
-              moe-cache-mib = 6500;
+              moe-cache-mib = 3000;
               ubatch-size = 2048;
               temp = 1.0;
               top-p = 0.95;
