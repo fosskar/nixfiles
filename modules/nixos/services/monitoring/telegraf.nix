@@ -253,7 +253,8 @@
             ProtectSystem = "strict";
             ProtectHome = true;
             PrivateTmp = true;
-            ProtectClock = true;
+            # ProtectClock blocks adjtimex(2) with EPERM, breaking inputs.timex;
+            # telegraf runs unprivileged without CAP_SYS_TIME so it cannot set the clock
             ProtectControlGroups = true;
             ProtectHostname = true;
             ProtectKernelLogs = true;
@@ -280,6 +281,9 @@
               "@system-service"
               "~@privileged"
               "~@resources"
+              # inputs.timex reads kernel NTP state via adjtimex/clock_adjtime
+              "adjtimex"
+              "clock_adjtime"
             ];
           };
         };
