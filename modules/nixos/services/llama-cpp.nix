@@ -120,22 +120,21 @@ in
               image-min-tokens = 1024;
               alias = startupModelAlias;
               load-on-startup = true;
-              # 2 slots sharing 245760; kv is only unified by default when parallel is auto.
+              # 2 slots sharing 122880; kv is only unified by default when parallel is auto.
               # ubatch 2048 cuts per-chunk expert copies over pcie: +68% prompt speed
-              ctx-size = 245760;
+              ctx-size = 122880;
               parallel = 2;
               kv-unified = true;
               # read the 21.8 GB Q8_0 per-layer n-gram table (engram) on demand from disk
-              # instead of holding it in host ram; keep moe experts on cpu with 3000 MiB
-              # of hot experts cached in vram (~16.3 GiB total, leaving ~4.2 GiB free
-              # alongside resident stt-server and bf16 tts-server)
+              # instead of holding it in host ram; keep moe experts on cpu with 5500 MiB
+              # of hot experts cached in vram, leaving headroom for resident stt/tts
               load-mode = "mmap";
               lazy-mode = "on";
               cpu-moe = true;
               override-tensor = "per_layer_token_embd=CPU";
               fit = "off";
               n-gpu-layers = 999;
-              moe-cache-mib = 3000;
+              moe-cache-mib = 5500;
               ubatch-size = 2048;
               temp = 1.0;
               top-p = 0.95;
@@ -149,6 +148,7 @@ in
               };
               spec-type = "draft-mtp";
               spec-draft-n-max = 2;
+              spec-draft-sampling = "probabilistic";
             };
             "LiquidAI/d1-2B-GGUF:Q8_0" = {
               model = modelPath "LiquidAI/d1-2B-GGUF" "d1-2B-Q8_0.gguf";
