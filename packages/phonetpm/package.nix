@@ -2,6 +2,8 @@
   lib,
   rustPlatform,
   fetchFromGitHub,
+  pkg-config,
+  aws-lc,
   nix-update-script,
 }:
 rustPlatform.buildRustPackage (finalAttrs: {
@@ -16,6 +18,9 @@ rustPlatform.buildRustPackage (finalAttrs: {
   };
 
   cargoHash = "sha256-mLC8bGyI4QEKFNLDB+z6mPUQmYlCvDtepk/g90GzKlo=";
+
+  nativeBuildInputs = [ pkg-config ];
+  buildInputs = [ aws-lc ];
 
   # host side only; the workspace also holds the android core
   cargoBuildFlags = [
