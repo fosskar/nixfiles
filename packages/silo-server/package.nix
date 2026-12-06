@@ -15,14 +15,14 @@
 }:
 let
   # upstream has no tags or releases yet
-  version = "0-unstable-2026-12-04";
-  rev = "cdf344f9d238ee5e11e04a581538ab14f85b96c8";
+  version = "0-unstable-2026-12-06";
+  rev = "580cc9005f6b45633f0bba42c7fe967ebc8bb59e";
 
   src = fetchFromGitHub {
     owner = "Silo-Server";
     repo = "silo-server";
     inherit rev;
-    hash = "sha256-5RHjKxDVMJpA0Uo1ZmK8E9usOzBInIC/IT3kwq6oKGk=";
+    hash = "sha256-L1X8xo6FeIZ+NaqLm3XQoQf/jA4PMlEx/Kp0GVI/EUA=";
   };
 
   frontend = stdenvNoCC.mkDerivation (finalAttrs: {
