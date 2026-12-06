@@ -13,16 +13,16 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "photocraft-web";
-  version = "0.23.1";
+  version = "0.24.1";
 
   src = fetchFromGitHub {
     owner = "storytold";
     repo = "photocraft";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-EhyYkRRQBvVX6CbSJX8gk4UOi/zHlE/jgC8wYUfm0ew=";
+    hash = "sha256-WaqjNvUuP+95tqvdwtX3URHCWSRV3OEK7UQOtHGY90w=";
   };
 
-  cargoHash = "sha256-1L3JH41lUlbGF+Jq+XKb9t32EfvTdSpgd0GkkVPMg5E=";
+  cargoHash = "sha256-7e3Aw8bk3pwQ3bUy1xOagIeyQMMP+Tt3kuaeggoVD+M=";
 
   nativeBuildInputs = [
     trunk
