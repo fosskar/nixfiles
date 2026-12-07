@@ -94,8 +94,19 @@ in
         listenAddress = "127.0.0.1";
         inherit listenPort;
         masterKeyFile = generators.meilisearch.files.master-key.path;
-        # production refuses to start without a master key and has no web ui
-        settings.env = "production";
+        settings = {
+          # production refuses to start without a master key and has no web ui
+          env = "production";
+          # bound indexing footprint (matches silo-server's recommended defaults)
+          max_indexing_memory = "512MiB";
+          max_indexing_threads = 2;
+        };
+      };
+
+      # return freed mimalloc pages promptly instead of holding peak indexing RSS
+      systemd.services.meilisearch.environment = {
+        MIMALLOC_ARENA_EAGER_COMMIT = "0";
+        MIMALLOC_PURGE_DELAY = "10";
       };
 
       # meilisearch keeps api keys in its database; create the tenant keys
