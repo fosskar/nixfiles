@@ -15,14 +15,14 @@
 }:
 let
   # upstream has no tags or releases yet
-  version = "0-unstable-2026-12-06";
-  rev = "580cc9005f6b45633f0bba42c7fe967ebc8bb59e";
+  version = "0-unstable-2026-12-07";
+  rev = "8fa5057c00f04fa086d0e33954adf3a50caa1886";
 
   src = fetchFromGitHub {
     owner = "Silo-Server";
     repo = "silo-server";
     inherit rev;
-    hash = "sha256-L1X8xo6FeIZ+NaqLm3XQoQf/jA4PMlEx/Kp0GVI/EUA=";
+    hash = "sha256-ktyQmN/Dx10LSlCGzMVu16FG+z1jQ9op5bJ8qJuroGM=";
   };
 
   frontend = stdenvNoCC.mkDerivation (finalAttrs: {
@@ -67,7 +67,7 @@ buildGo127Module {
   pname = "silo-server";
   inherit version src;
 
-  vendorHash = "sha256-F3rC26OLk4BQB6jpoP4WHgYRKWrk0I2FGSF5UPSjSBY=";
+  vendorHash = "sha256-xpXVFNiwVXzhrq6dg7xM3TF2nO5NeOXSn8vzPLtpf3w=";
 
   nativeBuildInputs = [
     makeWrapper
