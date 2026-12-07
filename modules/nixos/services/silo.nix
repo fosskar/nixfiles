@@ -65,8 +65,13 @@ in
       speechProvider = "whisper";
       requestsPlugin = "silo.requests.arr";
       autoscanPlugin = "silo.autoscan.arr";
-      # requests go to the sonarr and radarr of the arr-stack feature
-      requestIntegrations = {
+      scryerPlugin = "neilmc78.request.scryer";
+      scryerPluginPkg = pkgs.local.silo-plugin-request-scryer;
+      scryerPluginBin = "${scryerPluginPkg}/lib/silo/plugins/silo-plugin-request-scryer/plugin-linux-amd64";
+      scryerEnabled = (config.systemd.services ? scryer) && (generators ? scryer-api);
+      scryerPort = 8092;
+      # requests go to enabled sonarr and radarr instances of the arr-stack feature
+      requestIntegrations = lib.filterAttrs (name: _: config.services.${name}.enable) {
         sonarr = {
           port = 8989;
           mediaType = "series";
@@ -202,12 +207,14 @@ in
                 callback = "stable";
               };
             };
-            # silo polls sonarr and radarr for imports and rescans those paths
-            "${autoscanPlugin}" = { };
             # ratings: tmdb only has its own score. mdblist adds imdb and
             # rotten tomatoes to titles the other providers matched; a fresh
             # install places it after them in the movie and series chains
             "silo.mdblist".config.account.api_key.fromFile = "${credentialsDir}/mdblist-api-key";
+          }
+          // lib.optionalAttrs (requestIntegrations != { }) {
+            # silo polls sonarr and radarr for imports and rescans those paths
+            "${autoscanPlugin}" = { };
           };
           ai_providers = {
             ${aiProvider} = {
@@ -450,8 +457,8 @@ in
         # are forced, anything else set in the admin ui survives
         systemd.services.silo-sync = {
           description = "sync settings into silo";
-          after = [ "silo.service" ] ++ arrKeyUnits;
-          requires = [ "silo.service" ] ++ arrKeyUnits;
+          after = [ "silo.service" ] ++ arrKeyUnits ++ lib.optional scryerEnabled "scryer.service";
+          requires = [ "silo.service" ] ++ arrKeyUnits ++ lib.optional scryerEnabled "scryer.service";
           wantedBy = [ "multi-user.target" ];
           serviceConfig = {
             SupplementaryGroups = map (name: "${name}-api") (lib.attrNames requestIntegrations);
@@ -466,7 +473,8 @@ in
               "opensubtitles-username:${generators.silo-subtitles.files.opensubtitles-username.path}"
               "opensubtitles-password:${generators.silo-subtitles.files.opensubtitles-password.path}"
               "subsource-api-key:${generators.silo-subtitles.files.subsource-api-key.path}"
-            ];
+            ]
+            ++ lib.optional scryerEnabled "scryer-api-key:${generators.scryer-api.files.api-key.path}";
             ProtectSystem = "strict";
             ProtectHome = true;
             PrivateDevices = true;
@@ -558,89 +566,148 @@ in
                 printf '%s' "$id"
               }
 
-              # requests: the router plugin is in the approved community catalog
-              api PUT /admin/plugins/catalog-settings -H 'If-Match: *' \
-                --data-binary '{"include_approved_community_plugins": true}' >/dev/null
-              router=$(plugin ${requestsPlugin})
+              ${lib.optionalString (requestIntegrations != { }) ''
+                # requests: the router plugin is in the approved community catalog
+                api PUT /admin/plugins/catalog-settings -H 'If-Match: *' \
+                  --data-binary '{"include_approved_community_plugins": true}' >/dev/null
+                router=$(plugin ${requestsPlugin})
 
-              # upserts one request integration by name. the quality profile id
-              # is looked up by name, because the id differs per install
-              integration() {
-                name=$1
-                # *-api.service only waits for config.xml; wait for the http
-                # listener before silo queries quality profiles
-                curl -sf --retry 60 --retry-delay 1 --retry-connrefused "$2/ping" >/dev/null
-                jq -n --arg installation "$router" --arg name "$name" --arg url "$2" \
-                  --rawfile key "/run/arr-api-keys/$name/api-key" '{
+                # upserts one request integration by name. the quality profile id
+                # is looked up by name, because the id differs per install
+                integration() {
+                  name=$1
+                  # *-api.service only waits for config.xml; wait for the http
+                  # listener before silo queries quality profiles
+                  curl -sf --retry 60 --retry-delay 1 --retry-connrefused "$2/ping" >/dev/null
+                  jq -n --arg installation "$router" --arg name "$name" --arg url "$2" \
+                    --rawfile key "/run/arr-api-keys/$name/api-key" '{
+                      installation_id: $installation,
+                      capability_id: "arr",
+                      name: $name,
+                      base_url: $url,
+                      api_key_ref: $key,
+                      plugin_config: {}
+                    }' > /tmp/integration.json
+                  profile=$(api POST /admin/request-integrations/new/options --data-binary @/tmp/integration.json \
+                    | jq -re --arg profile "$4" '.options.quality_profile_id[] | select(.label == $profile) | .value | tonumber')
+                  jq --arg media "$3" --argjson profile "$profile" --argjson config "$5" '. + {
+                    supported_media_types: [$media],
+                    enabled: true,
+                    plugin_config: ($config + {quality_profile_id: $profile})
+                  }' /tmp/integration.json > /tmp/integration-body.json
+                  id=$(api GET /admin/request-integrations \
+                    | jq -r --arg name "$name" '.items[] | select(.name == $name) | .id')
+                  if [ -n "$id" ]; then
+                    api PUT "/admin/request-integrations/$id" -H 'If-Match: *' --data-binary @/tmp/integration-body.json >/dev/null
+                  else
+                    api POST /admin/request-integrations --data-binary @/tmp/integration-body.json >/dev/null
+                  fi
+                  echo "synced request integration $name"
+                }
+                ${lib.concatStringsSep "\n" (
+                  lib.mapAttrsToList (
+                    name: integration:
+                    "integration ${name} http://127.0.0.1:${toString integration.port} ${integration.mediaType} ${lib.escapeShellArg integration.qualityProfile} ${lib.escapeShellArg (builtins.toJSON integration.config)}"
+                  ) requestIntegrations
+                )}
+
+                # autoscan reads sonarr and radarr through the request
+                # integrations' credentials
+                autoscan() {
+                  name=$1
+                  connection=$(api GET /admin/autoscan/connections \
+                    | jq -r --arg name "$name" '.items[] | select(.name == $name) | .id')
+                  if [ -z "$connection" ]; then
+                    connection=$(api GET /admin/request-integrations \
+                      | jq -ce --arg name "$name" '.items[] | select(.name == $name)
+                          | {name: $name, kind: $name, request_integration_id: .id}' \
+                      | api POST /admin/autoscan/connections --data-binary @- | jq -re .id)
+                  fi
+                  source=$(jq -nc --arg name "$name" --arg connection "$connection" '{
+                    label: $name,
+                    connection_id: $connection,
+                    delivery_mode: "poll",
+                    poll_interval_seconds: 60,
+                    enabled: true,
+                    path_rewrites: []
+                  }')
+                  id=$(api GET /admin/autoscan/sources \
+                    | jq -r --arg name "$name" '.items[] | select(.label == $name) | .id')
+                  if [ -n "$id" ]; then
+                    api PUT "/admin/autoscan/sources/$id" -H 'If-Match: *' --data-binary "$source" >/dev/null
+                  else
+                    jq -c '. + {plugin_id: "${autoscanPlugin}", capability_id: "arr"}' <<<"$source" \
+                      | api POST /admin/autoscan/sources --data-binary @- >/dev/null
+                  fi
+                  echo "synced autoscan source $name"
+                }
+                ${lib.concatMapStringsSep "\n" (name: "autoscan ${name}") (lib.attrNames requestIntegrations)}
+                api GET /admin/autoscan/settings | jq -c '.enabled = true' \
+                  | api PUT /admin/autoscan/settings -H 'If-Match: *' --data-binary @- >/dev/null
+                echo "enabled autoscan"
+              ''}
+
+              ${lib.optionalString scryerEnabled ''
+                # install or upgrade the packaged scryer request router plugin
+                scryer_inst=$(api GET /admin/plugins/installations \
+                  | jq -r --arg plugin "${scryerPlugin}" --arg ver "${scryerPluginPkg.version}" \
+                    '.items[] | select(.plugin_id == $plugin and .version == $ver) | .id')
+                if [ -z "$scryer_inst" ]; then
+                  scryer_inst=$(curl -sfS -X POST -H @/tmp/api-key.header \
+                    -F "archive=@${scryerPluginBin};filename=plugin-linux-amd64" \
+                    "$base/admin/plugins/uploads" | jq -re .id)
+                  echo "uploaded ${scryerPlugin} ${scryerPluginPkg.version} as installation $scryer_inst" >&2
+                fi
+
+                curl -sf --retry 60 --retry-delay 1 --retry-connrefused "http://127.0.0.1:${toString scryerPort}/health" >/dev/null
+                jq -n --arg installation "$scryer_inst" --arg url "http://127.0.0.1:${toString scryerPort}" \
+                  --rawfile key "$CREDENTIALS_DIRECTORY/scryer-api-key" '{
                     installation_id: $installation,
-                    capability_id: "arr",
-                    name: $name,
+                    capability_id: "scryer",
+                    name: "scryer",
                     base_url: $url,
-                    api_key_ref: $key,
-                    plugin_config: {}
-                  }' > /tmp/integration.json
-                profile=$(api POST /admin/request-integrations/new/options --data-binary @/tmp/integration.json \
-                  | jq -re --arg profile "$4" '.options.quality_profile_id[] | select(.label == $profile) | .value | tonumber')
-                jq --arg media "$3" --argjson profile "$profile" --argjson config "$5" '. + {
-                  supported_media_types: [$media],
-                  enabled: true,
-                  plugin_config: ($config + {quality_profile_id: $profile})
-                }' /tmp/integration.json > /tmp/integration-body.json
-                id=$(api GET /admin/request-integrations \
-                  | jq -r --arg name "$name" '.items[] | select(.name == $name) | .id')
-                if [ -n "$id" ]; then
-                  api PUT "/admin/request-integrations/$id" -H 'If-Match: *' --data-binary @/tmp/integration-body.json >/dev/null
+                    api_key_ref: ($key | sub("\r?\n$"; "")),
+                    supported_media_types: ["movie", "series"],
+                    enabled: true,
+                    plugin_config: {
+                      tag_titles: true
+                    }
+                  }' > /tmp/scryer-integration.json
+                scryer_id=$(api GET /admin/request-integrations \
+                  | jq -r '.items[] | select(.name == "scryer") | .id')
+                if [ -n "$scryer_id" ]; then
+                  api PUT "/admin/request-integrations/$scryer_id" -H 'If-Match: *' --data-binary @/tmp/scryer-integration.json >/dev/null
                 else
-                  api POST /admin/request-integrations --data-binary @/tmp/integration-body.json >/dev/null
+                  api POST /admin/request-integrations --data-binary @/tmp/scryer-integration.json >/dev/null
                 fi
-                echo "synced request integration $name"
-              }
-              ${lib.concatStringsSep "\n" (
-                lib.mapAttrsToList (
-                  name: integration:
-                  "integration ${name} http://127.0.0.1:${toString integration.port} ${integration.mediaType} ${lib.escapeShellArg integration.qualityProfile} ${lib.escapeShellArg (builtins.toJSON integration.config)}"
-                ) requestIntegrations
-              )}
+                echo "synced request integration scryer"
 
-              api GET /admin/request-settings \
-                | jq -c '. + {requests_enabled: true, global_auto_approval_enabled: true}' \
-                | api PUT /admin/request-settings -H 'If-Match: *' --data-binary @- >/dev/null
-              echo "enabled requests"
+                # disable any leftover sonarr/radarr request integrations when those services are off
+                for legacy in ${
+                  lib.concatStringsSep " " (
+                    lib.filter (n: !config.services.${n}.enable) [
+                      "sonarr"
+                      "radarr"
+                    ]
+                  )
+                }; do
+                  legacy_item=$(api GET /admin/request-integrations \
+                    | jq -c --arg name "$legacy" '.items[] | select(.name == $name and .enabled == true)')
+                  if [ -n "$legacy_item" ]; then
+                    legacy_id=$(jq -r .id <<<"$legacy_item")
+                    jq -c '.enabled = false' <<<"$legacy_item" \
+                      | api PUT "/admin/request-integrations/$legacy_id" -H 'If-Match: *' --data-binary @- >/dev/null
+                    echo "disabled legacy request integration $legacy"
+                  fi
+                done
+              ''}
 
-              # autoscan reads sonarr and radarr through the request
-              # integrations' credentials
-              autoscan() {
-                name=$1
-                connection=$(api GET /admin/autoscan/connections \
-                  | jq -r --arg name "$name" '.items[] | select(.name == $name) | .id')
-                if [ -z "$connection" ]; then
-                  connection=$(api GET /admin/request-integrations \
-                    | jq -ce --arg name "$name" '.items[] | select(.name == $name)
-                        | {name: $name, kind: $name, request_integration_id: .id}' \
-                    | api POST /admin/autoscan/connections --data-binary @- | jq -re .id)
-                fi
-                source=$(jq -nc --arg name "$name" --arg connection "$connection" '{
-                  label: $name,
-                  connection_id: $connection,
-                  delivery_mode: "poll",
-                  poll_interval_seconds: 60,
-                  enabled: true,
-                  path_rewrites: []
-                }')
-                id=$(api GET /admin/autoscan/sources \
-                  | jq -r --arg name "$name" '.items[] | select(.label == $name) | .id')
-                if [ -n "$id" ]; then
-                  api PUT "/admin/autoscan/sources/$id" -H 'If-Match: *' --data-binary "$source" >/dev/null
-                else
-                  jq -c '. + {plugin_id: "${autoscanPlugin}", capability_id: "arr"}' <<<"$source" \
-                    | api POST /admin/autoscan/sources --data-binary @- >/dev/null
-                fi
-                echo "synced autoscan source $name"
-              }
-              ${lib.concatMapStringsSep "\n" (name: "autoscan ${name}") (lib.attrNames requestIntegrations)}
-              api GET /admin/autoscan/settings | jq -c '.enabled = true' \
-                | api PUT /admin/autoscan/settings -H 'If-Match: *' --data-binary @- >/dev/null
-              echo "enabled autoscan"
+              ${lib.optionalString (requestIntegrations != { } || scryerEnabled) ''
+                api GET /admin/request-settings \
+                  | jq -c '. + {requests_enabled: true, global_auto_approval_enabled: true}' \
+                  | api PUT /admin/request-settings -H 'If-Match: *' --data-binary @- >/dev/null
+                echo "enabled requests"
+              ''}
 
               # an audiobook or ebook library created before its metadata plugin
               # has no provider chain, and an install only appends to chains that exist
