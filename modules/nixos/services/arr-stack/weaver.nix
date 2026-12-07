@@ -72,6 +72,7 @@
           priority = ${toString s.priority}
           EOF
         '') usenetServers}
+        umask 0002
         exec ${lib.getExe pkgs.local.weaver} --config "$cfg" serve --port ${toString listenPort}
       '';
     in
