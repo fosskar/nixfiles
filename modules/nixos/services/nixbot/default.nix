@@ -103,7 +103,7 @@
           );
           # instance-wide: emulated systems here build every repo's aarch64 checks under qemu
           evalSystems = [ pkgs.stdenv.hostPlatform.system ];
-          buildConcurrency = 4;
+          buildConcurrency = 8;
           # buildGoModule buffers verbose output until Go finishes; large builds can be silent for over 20 minutes
           buildMaxSilentTime = 3600;
           # 16 cores / 92G; nixos evals eat 2-5G each, 12x4G leaves headroom

@@ -62,7 +62,7 @@
 
               build_systems = [ pkgs.stdenv.hostPlatform.system ] ++ config.boot.binfmt.emulatedSystems;
               eval_systems = [ pkgs.stdenv.hostPlatform.system ];
-              build_concurrency = 4;
+              build_concurrency = 8;
               eval_worker_count = 12;
               eval_max_memory_size = 4096;
               eval_command = [
