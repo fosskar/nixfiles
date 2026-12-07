@@ -116,6 +116,7 @@
             DESTINATION_AUDIOBOOK = "${mediaRoot}/books/audiobooks";
             FILE_ORGANIZATION_AUDIOBOOK = "organize";
 
+            PROWLARR_ENABLED = "false";
             NEWZNAB_ENABLED = "true";
             NEWZNAB_URL = "http://127.0.0.1:8092/newznab/api";
             PROWLARR_USENET_CLIENT = "nzbget";
