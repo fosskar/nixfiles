@@ -239,7 +239,7 @@
 
         BEGIN_INSTALL_PLUGIN = """
         mutation BeginInstallPlugin($pluginId: ID!) {
-          beginInstallPlugin(pluginId: $pluginId) { pluginId status }
+          beginInstallPlugin(pluginId: $pluginId) { pluginId state }
         }
         """
 
