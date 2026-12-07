@@ -1,0 +1,115 @@
+{
+  flake.modules.nixos.arrStack =
+    {
+      flake-self,
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      mediaRoot = "/tank/media";
+      serviceName = "weaver";
+      localHost = "${serviceName}.${flake-self.domains.local}";
+      listenAddress = "127.0.0.1";
+      listenPort = 8093;
+      listenUrl = "http://${listenAddress}:${toString listenPort}";
+      stateDir = "/var/lib/private/${serviceName}";
+    in
+    {
+      config = {
+        # --- service ---
+
+        systemd.services.weaver = {
+          description = "Weaver Usenet and torrent downloader";
+          wantedBy = [ "multi-user.target" ];
+          after = [ "network-online.target" ];
+          wants = [ "network-online.target" ];
+          unitConfig.RequiresMountsFor = [ mediaRoot ];
+          environment = {
+            HOME = stateDir;
+            WEAVER_HTTP_BIND_ADDRESS = listenAddress;
+            TZ = "Europe/Berlin";
+          };
+          serviceConfig = {
+            ExecStart = "${lib.getExe pkgs.local.weaver} --config ${stateDir} serve --port ${toString listenPort}";
+            DynamicUser = true;
+            SupplementaryGroups = [ "media" ];
+            # DynamicUser implies ProtectSystem=strict
+            ReadWritePaths = [
+              "${mediaRoot}/downloads"
+            ];
+            StateDirectory = serviceName;
+            WorkingDirectory = stateDir;
+            UMask = "0002";
+            TimeoutStopSec = 60;
+            Restart = "on-failure";
+          };
+        };
+
+        # --- tinyauth ---
+
+        services.tinyauth.settings = lib.mkIf config.services.tinyauth.enable {
+          APPS_WEAVER_CONFIG_DOMAIN = localHost;
+          APPS_WEAVER_OAUTH_GROUPS = "admin";
+          APPS_WEAVER_PATH_ALLOW = "^/(graphql|jsonrpc|api|health).*";
+        };
+
+        # --- homepage ---
+
+        services.homepage-dashboard.services = [
+          {
+            "arr-stack" = [
+              {
+                "Weaver" = {
+                  href = "https://${localHost}";
+                  icon = "https://${localHost}/icon-192.png";
+                  description = "usenet downloads";
+                  siteMonitor = listenUrl;
+                };
+              }
+            ];
+          }
+        ];
+
+        # --- gatus ---
+
+        services.gatus.settings.endpoints = [
+          {
+            name = "Weaver";
+            # backend check on purpose: the edge is forward-auth, tinyauth answers 302 without reaching the service
+            url = listenUrl;
+            enabled = true;
+            alerts = [ { type = "matrix"; } ];
+            interval = "5m";
+            conditions = [ "[STATUS] == 200" ];
+          }
+        ];
+
+        # --- caddy ---
+
+        services.caddy.virtualHosts.${localHost}.extraConfig = ''
+          ${lib.optionalString config.services.tinyauth.enable "import tinyauth"}
+          reverse_proxy ${listenUrl}
+        '';
+
+        # --- backup ---
+
+        clan.core.state.weaver = {
+          folders = [ "/var/backup/weaver" ];
+          preBackupScript = ''
+            export PATH=${
+              lib.makeBinPath [
+                pkgs.sqlite
+                pkgs.coreutils
+              ]
+            }
+            mkdir -p /var/backup/weaver
+            if [ -f ${stateDir}/weaver.db ]; then
+              sqlite3 -nofollow ${stateDir}/weaver.db ".timeout 120000" ".backup '/var/backup/weaver/weaver.db'"
+            fi
+          '';
+        };
+      };
+    };
+}
