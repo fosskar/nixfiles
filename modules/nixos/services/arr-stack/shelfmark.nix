@@ -51,6 +51,15 @@
           files.api-key.restartUnits = [ "shelfmark.service" ];
         };
 
+        clan.core.vars.generators.shelfmark-newznab = {
+          prompts.api-key = {
+            description = "scryer newznab client api key (https://scryer.${flake-self.domains.local}, Indexers -> Client management)";
+            type = "hidden";
+            persist = true;
+          };
+          files.api-key.restartUnits = [ "shelfmark.service" ];
+        };
+
         clan.core.vars.generators.audiobookshelf-api.files.api-key.restartUnits = [ "shelfmark.service" ];
 
         # shelfmark reads groups from the id_token and fetches userinfo only
@@ -107,8 +116,8 @@
             DESTINATION_AUDIOBOOK = "${mediaRoot}/books/audiobooks";
             FILE_ORGANIZATION_AUDIOBOOK = "organize";
 
-            PROWLARR_ENABLED = "true";
-            PROWLARR_URL = "http://127.0.0.1:${toString config.services.prowlarr.settings.server.port}";
+            NEWZNAB_ENABLED = "true";
+            NEWZNAB_URL = "http://127.0.0.1:8092/newznab/api";
             PROWLARR_USENET_CLIENT = "sabnzbd";
             # sabnzbd host_whitelist rejects unknown Host headers; localhost passes
             SABNZBD_URL = "http://localhost:${toString config.services.sabnzbd.settings.misc.port}";
@@ -133,12 +142,14 @@
 
         systemd.services.shelfmark = {
           after = [
-            "prowlarr-api.service"
+            "scryer.service"
             "sabnzbd-api.service"
           ];
           requires = [
-            "prowlarr-api.service"
             "sabnzbd-api.service"
+          ];
+          wants = [
+            "scryer.service"
           ];
           unitConfig.RequiresMountsFor = [ mediaRoot ];
           serviceConfig = {
@@ -146,12 +157,12 @@
             ExecStart = lib.mkForce (
               pkgs.writeShellScript "shelfmark-start" ''
                 set -eu
-                PROWLARR_API_KEY=$(< /run/arr-api-keys/prowlarr/api-key)
+                NEWZNAB_API_KEY=$(< "$CREDENTIALS_DIRECTORY/newznab-api-key")
                 SABNZBD_API_KEY=$(< /run/arr-api-keys/sabnzbd/api-key)
                 OIDC_CLIENT_SECRET=$(< "$CREDENTIALS_DIRECTORY/oauth-client-secret")
                 HARDCOVER_API_KEY=$(< "$CREDENTIALS_DIRECTORY/hardcover-api-key")
                 AUDIOBOOKSHELF_TOKEN=$(< "$CREDENTIALS_DIRECTORY/audiobookshelf-api-key")
-                export PROWLARR_API_KEY SABNZBD_API_KEY OIDC_CLIENT_SECRET HARDCOVER_API_KEY AUDIOBOOKSHELF_TOKEN
+                export NEWZNAB_API_KEY SABNZBD_API_KEY OIDC_CLIENT_SECRET HARDCOVER_API_KEY AUDIOBOOKSHELF_TOKEN
                 # the smtp server for email output; each user picks email
                 # output and their recipient, such as a kindle, in the ui
                 export EMAIL_SMTP_HOST="$SMTP_HOST" EMAIL_SMTP_PORT="$SMTP_PORT" \
@@ -164,7 +175,6 @@
             );
             SupplementaryGroups = [
               "media"
-              "prowlarr-api"
               "sabnzbd-api"
             ];
             ReadWritePaths = [
@@ -176,6 +186,7 @@
               "oauth-client-secret:${generator.files."oauth-client-secret".path}"
               "audiobookshelf-api-key:${config.clan.core.vars.generators.audiobookshelf-api.files.api-key.path}"
               "hardcover-api-key:${config.clan.core.vars.generators.shelfmark-hardcover.files.api-key.path}"
+              "newznab-api-key:${config.clan.core.vars.generators.shelfmark-newznab.files.api-key.path}"
             ];
             UMask = lib.mkForce "0002";
           };
