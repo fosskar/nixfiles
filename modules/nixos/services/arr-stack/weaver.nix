@@ -29,6 +29,13 @@
           environment = {
             HOME = stateDir;
             WEAVER_HTTP_BIND_ADDRESS = listenAddress;
+            WEAVER_HTTP_ALLOWED_HOSTS = "${localHost},localhost,127.0.0.1";
+            WEAVER_TRUSTED_PROXIES = "127.0.0.1,::1";
+            WEAVER_PASSWORD_REQUIRED = "false";
+            WEAVER_COMPLETE_DIR = "${mediaRoot}/downloads/complete";
+            WEAVER_INTERMEDIATE_DIR = "${mediaRoot}/downloads/incomplete";
+            WEAVER_DISABLE_SELF_UPGRADE = "true";
+            WEAVER_UPDATE_CHECK = "false";
             TZ = "Europe/Berlin";
           };
           serviceConfig = {
