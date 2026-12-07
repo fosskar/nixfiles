@@ -682,9 +682,19 @@ in
                 if [ -n "$scryer_id" ]; then
                   api PUT "/admin/request-integrations/$scryer_id" -H 'If-Match: *' --data-binary @/tmp/scryer-integration.json >/dev/null
                 else
-                  api POST /admin/request-integrations --data-binary @/tmp/scryer-integration.json >/dev/null
+                  scryer_id=$(api POST /admin/request-integrations --data-binary @/tmp/scryer-integration.json | jq -re .id)
                 fi
                 echo "synced request integration scryer"
+
+                # route movie and series requests to scryer
+                jq -nc --arg id "$scryer_id" '{
+                  mode: "standard",
+                  standard: [
+                    { media_type: "movie", hd_integration_id: $id },
+                    { media_type: "series", hd_integration_id: $id }
+                  ]
+                }' | api PUT /admin/request-routing -H 'If-Match: *' --data-binary @- >/dev/null
+                echo "routed movie and series requests to scryer"
 
                 # disable any leftover sonarr/radarr request integrations and
                 # autoscan sources when those services are off
