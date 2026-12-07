@@ -15,6 +15,49 @@
       listenPort = 8093;
       listenUrl = "http://${listenAddress}:${toString listenPort}";
       stateDir = "/var/lib/private/${serviceName}";
+      sabnzbdVars = config.clan.core.vars.generators.sabnzbd.files;
+      usenetServers = [
+        {
+          name = "primary";
+          id = 1;
+          priority = 0;
+        }
+        {
+          name = "secondary";
+          id = 2;
+          priority = 1;
+        }
+      ];
+      startScript = pkgs.writeShellScript "weaver-start" ''
+        set -eu
+        export PATH=${lib.makeBinPath [ pkgs.coreutils ]}
+        umask 077
+        cfg="/run/weaver/weaver.toml"
+        cat > "$cfg" <<'EOF'
+        data_dir = "${stateDir}"
+        complete_dir = "${mediaRoot}/downloads/complete"
+        intermediate_dir = "${mediaRoot}/downloads/incomplete"
+        EOF
+        ${lib.concatMapStringsSep "\n" (s: ''
+          host=$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/${s.name}-host")
+          user=$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/${s.name}-username")
+          pass=$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/${s.name}-password")
+          cat >> "$cfg" <<EOF
+
+          [[servers]]
+          id = ${toString s.id}
+          host = "$host"
+          port = 563
+          tls = true
+          username = "$user"
+          password = "$pass"
+          connections = 25
+          active = true
+          priority = ${toString s.priority}
+          EOF
+        '') usenetServers}
+        exec ${lib.getExe pkgs.local.weaver} --config "$cfg" serve --port ${toString listenPort}
+      '';
     in
     {
       config = {
@@ -39,15 +82,25 @@
             TZ = "Europe/Berlin";
           };
           serviceConfig = {
-            ExecStart = "${lib.getExe pkgs.local.weaver} --config ${stateDir} serve --port ${toString listenPort}";
+            ExecStart = startScript;
             DynamicUser = true;
             SupplementaryGroups = [ "media" ];
             # DynamicUser implies ProtectSystem=strict
             ReadWritePaths = [
               "${mediaRoot}/downloads"
             ];
+            RuntimeDirectory = serviceName;
+            RuntimeDirectoryMode = "0700";
             StateDirectory = serviceName;
             WorkingDirectory = stateDir;
+            LoadCredential = lib.concatMap (
+              s:
+              map (field: "${s.name}-${field}:${sabnzbdVars."${s.name}-${field}".path}") [
+                "host"
+                "username"
+                "password"
+              ]
+            ) usenetServers;
             UMask = "0002";
             TimeoutStopSec = 60;
             Restart = "on-failure";
