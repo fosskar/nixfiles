@@ -427,24 +427,41 @@ in
           '';
         };
 
-        services.authelia.instances.main.settings.identity_providers.oidc.clients = [
-          {
-            client_id = "silo";
-            client_name = "Silo";
-            client_secret = "{{ secret \"${generators.silo-oidc.files."oauth-client-secret-hash".path}\" }}";
-            consent_mode = "implicit";
-            authorization_policy = "users";
-            require_pkce = true;
-            pkce_challenge_method = "S256";
-            redirect_uris = [ "https://${localHost}/api/v2/auth/oauth/callback" ];
-            scopes = [
-              "openid"
-              "profile"
-              "email"
-              "groups"
+        # silo serves both video and books/audiobooks, so either group grants access
+        services.authelia.instances.main.settings.identity_providers.oidc = {
+          authorization_policies.silo = {
+            default_policy = "deny";
+            rules = [
+              {
+                policy = "two_factor";
+                subject = [
+                  "group:media"
+                  "group:books"
+                  "group:admin"
+                ];
+              }
             ];
-          }
-        ];
+          };
+
+          clients = [
+            {
+              client_id = "silo";
+              client_name = "Silo";
+              client_secret = "{{ secret \"${generators.silo-oidc.files."oauth-client-secret-hash".path}\" }}";
+              consent_mode = "implicit";
+              authorization_policy = "silo";
+              require_pkce = true;
+              pkce_challenge_method = "S256";
+              redirect_uris = [ "https://${localHost}/api/v2/auth/oauth/callback" ];
+              scopes = [
+                "openid"
+                "profile"
+                "email"
+                "groups"
+              ];
+            }
+          ];
+        };
 
         # silo keeps its settings in the database; only the fields sent here
         # are forced, anything else set in the admin ui survives

@@ -54,7 +54,7 @@
             config.clan.core.vars.generators.miniflux.files."oauth-client-secret-hash".path
           }\" }}";
           consent_mode = "implicit";
-          authorization_policy = "users";
+          authorization_policy = "feeds";
           require_pkce = true;
           pkce_challenge_method = "S256";
           redirect_uris = [ "https://${localHost}/oauth2/oidc/callback" ];

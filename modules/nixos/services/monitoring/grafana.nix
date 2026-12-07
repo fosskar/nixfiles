@@ -84,7 +84,7 @@
               config.clan.core.vars.generators.grafana.files."oauth-client-secret-hash".path
             }\" }}";
             consent_mode = "implicit";
-            authorization_policy = "admins";
+            authorization_policy = "monitoring";
             require_pkce = true;
             pkce_challenge_method = "S256";
             redirect_uris = [
@@ -185,6 +185,7 @@
               groups_attribute_path = "groups";
               role_attribute_path = builtins.concatStringsSep " || " [
                 "contains(groups, 'admin') && 'GrafanaAdmin'"
+                "contains(groups, 'monitoring') && 'Viewer'"
                 "'None'"
               ];
               role_attribute_strict = true;

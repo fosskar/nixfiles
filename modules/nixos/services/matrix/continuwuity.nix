@@ -60,7 +60,7 @@
               config.clan.core.vars.generators.continuwuity-oidc.files."oauth-client-secret-hash".path
             }\" }}";
             consent_mode = "implicit";
-            authorization_policy = "users";
+            authorization_policy = "chat";
             claims_policy = "continuwuity";
             # continuwuity always sends an S256 PKCE challenge (oidc/mod.rs begin_session)
             require_pkce = true;

@@ -73,7 +73,7 @@
             config.clan.core.vars.generators.nextcloud.files."oauth-client-secret-hash".path
           }\" }}";
           consent_mode = "implicit";
-          authorization_policy = "users";
+          authorization_policy = "files";
           redirect_uris = [
             "https://${publicHost}/apps/user_oidc/code"
             "https://${localHost}/apps/user_oidc/code"

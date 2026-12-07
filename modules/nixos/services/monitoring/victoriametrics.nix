@@ -121,7 +121,7 @@
 
         services.tinyauth.settings = lib.mkIf config.services.tinyauth.enable {
           APPS_VM_CONFIG_DOMAIN = localHost;
-          APPS_VM_OAUTH_GROUPS = "admin";
+          APPS_VM_OAUTH_GROUPS = "monitoring,admin";
         };
       };
     };

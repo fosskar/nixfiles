@@ -55,7 +55,7 @@
             config.clan.core.vars.generators.papra.files."oauth-client-secret-hash".path
           }\" }}";
           consent_mode = "implicit";
-          authorization_policy = "users";
+          authorization_policy = "docs";
           redirect_uris = [ "https://${localHost}/api/auth/oauth2/callback/authelia" ];
           scopes = [
             "openid"

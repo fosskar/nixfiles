@@ -61,7 +61,7 @@
             client_name = "Shelfmark";
             client_secret = "{{ secret \"${generator.files."oauth-client-secret-hash".path}\" }}";
             consent_mode = "implicit";
-            authorization_policy = "users";
+            authorization_policy = "books";
             require_pkce = true;
             pkce_challenge_method = "S256";
             redirect_uris = [ "https://${localHost}/api/auth/oidc/callback" ];

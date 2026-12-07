@@ -54,7 +54,7 @@
               config.clan.core.vars.generators.droppedneedle.files."oidc-client-secret-hash".path
             }\" }}";
             consent_mode = "implicit";
-            authorization_policy = "users";
+            authorization_policy = "music";
             require_pkce = true;
             pkce_challenge_method = "S256";
             redirect_uris = [ oidcRedirectUri ];

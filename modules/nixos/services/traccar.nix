@@ -44,7 +44,7 @@
             config.clan.core.vars.generators.traccar.files."oauth-client-secret-hash".path
           }\" }}";
           consent_mode = "implicit";
-          authorization_policy = "users";
+          authorization_policy = "tracking";
           claims_policy = "groups_in_id_token";
           redirect_uris = [ "https://${localHost}/api/session/openid/callback" ];
           scopes = [

@@ -57,7 +57,7 @@
             config.clan.core.vars.generators.netbox.files."oauth-client-secret-hash".path
           }\" }}";
           consent_mode = "implicit";
-          authorization_policy = "users";
+          authorization_policy = "infra";
           redirect_uris = [ "https://${localHost}/oauth/complete/oidc/" ];
           scopes = [
             "openid"

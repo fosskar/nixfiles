@@ -43,7 +43,7 @@
               config.clan.core.vars.generators.nixbot-oidc.files."oauth-client-secret-hash".path
             }\" }}";
             consent_mode = "implicit";
-            authorization_policy = "users";
+            authorization_policy = "dev";
             # nixbot sends no PKCE (auth.py has no code_challenge)
             redirect_uris = [ "https://${publicHost}/auth/oidc/callback" ];
             scopes = [
