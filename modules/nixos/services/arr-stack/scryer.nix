@@ -177,7 +177,7 @@
 
         SYNC_INDEXER = """
         mutation SyncIndexer($id: ID!) {
-          syncIndexerConfig(id: $id) { indexerId }
+          syncIndexerConfig(id: $id) { parentConfigId }
         }
         """
 
