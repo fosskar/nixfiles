@@ -15,6 +15,274 @@
       listenPort = 8092;
       listenUrl = "http://${listenAddress}:${toString listenPort}";
       stateDir = "/var/lib/private/${serviceName}";
+      jsonFormat = pkgs.formats.json { };
+
+      syncSabnzbd = config.services.sabnzbd.enable;
+      syncProwlarr = config.services.prowlarr.enable;
+      syncEnabled = syncSabnzbd || syncProwlarr;
+
+      syncSpec = jsonFormat.generate "scryer-sync.json" {
+        graphqlUrl = "${listenUrl}/graphql";
+        healthUrl = "${listenUrl}/health";
+        sabnzbd = lib.optionalAttrs syncSabnzbd {
+          host = "localhost";
+          port = toString config.services.sabnzbd.settings.misc.port;
+          apiKeyFile = "/run/arr-api-keys/sabnzbd/api-key";
+        };
+        prowlarr = lib.optionalAttrs syncProwlarr {
+          baseUrl = "http://127.0.0.1:${toString config.services.prowlarr.settings.server.port}";
+          apiKeyFile = "/run/arr-api-keys/prowlarr/api-key";
+        };
+      };
+
+      syncScript = pkgs.writeText "scryer-sync.py" ''
+        import json
+        import os
+        import pathlib
+        import sys
+        import time
+        import urllib.error
+        import urllib.request
+
+
+        def read_secret(path):
+            return pathlib.Path(path).read_text().strip()
+
+
+        def wait_ready(url):
+            last_err = None
+            for _ in range(60):
+                try:
+                    with urllib.request.urlopen(url, timeout=10) as resp:
+                        if resp.status == 200:
+                            return
+                except Exception as err:
+                    last_err = err
+                time.sleep(2)
+            raise SystemExit(f"scryer not ready at {url}: {last_err}")
+
+
+        def graphql(url, api_key, query, variables=None):
+            payload = {"query": query}
+            if variables is not None:
+                payload["variables"] = variables
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode(),
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                },
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    body = json.loads(resp.read())
+            except urllib.error.HTTPError as err:
+                detail = err.read().decode(errors="replace").strip()
+                raise SystemExit(f"POST {url} -> HTTP {err.code}: {detail}") from err
+            if body.get("errors"):
+                raise SystemExit(f"GraphQL errors: {json.dumps(body['errors'])}")
+            return body["data"]
+
+
+        def existing_non_secret_config(entries):
+            out = []
+            for item in entries or []:
+                val = item.get("value") or {}
+                typename = val.get("__typename")
+                if typename == "StringConfigValuePayload" and val.get("stringValue") is not None:
+                    out.append({"key": item["key"], "stringValue": val["stringValue"]})
+                elif typename == "BoolConfigValuePayload" and val.get("boolValue") is not None:
+                    out.append({"key": item["key"], "boolValue": val["boolValue"]})
+                elif typename == "IntConfigValuePayload" and val.get("intValue") is not None:
+                    out.append({"key": item["key"], "intValue": val["intValue"]})
+                elif typename == "FloatConfigValuePayload" and val.get("floatValue") is not None:
+                    out.append({"key": item["key"], "floatValue": val["floatValue"]})
+            return out
+
+
+        def merge_config(base, overrides):
+            override_keys = {entry["key"] for entry in overrides}
+            return [entry for entry in base if entry["key"] not in override_keys] + overrides
+
+
+        LIST_CLIENTS = """
+        query ListDownloadClients {
+          downloadClientConfigs {
+            id
+            name
+            clientType
+            isEnabled
+            config {
+              key
+              role
+              value {
+                __typename
+                ... on StringConfigValuePayload { stringValue: value }
+                ... on BoolConfigValuePayload { boolValue: value }
+                ... on IntConfigValuePayload { intValue: value }
+                ... on FloatConfigValuePayload { floatValue: value }
+              }
+            }
+          }
+        }
+        """
+
+        CREATE_CLIENT = """
+        mutation CreateDownloadClient($input: CreateDownloadClientConfigInput!) {
+          createDownloadClientConfig(input: $input) { id name }
+        }
+        """
+
+        UPDATE_CLIENT = """
+        mutation UpdateDownloadClient($input: UpdateDownloadClientConfigInput!) {
+          updateDownloadClientConfig(input: $input) { id name }
+        }
+        """
+
+        LIST_INDEXERS = """
+        query ListIndexers($providerType: String) {
+          indexers(providerType: $providerType) {
+            id
+            name
+            providerType
+            isEnabled
+            config {
+              key
+              role
+              value {
+                __typename
+                ... on StringConfigValuePayload { stringValue: value }
+                ... on BoolConfigValuePayload { boolValue: value }
+                ... on IntConfigValuePayload { intValue: value }
+                ... on FloatConfigValuePayload { floatValue: value }
+              }
+            }
+          }
+        }
+        """
+
+        CREATE_INDEXER = """
+        mutation CreateIndexer($input: CreateIndexerConfigInput!) {
+          createIndexerConfig(input: $input) { id name }
+        }
+        """
+
+        UPDATE_INDEXER = """
+        mutation UpdateIndexer($input: UpdateIndexerConfigInput!) {
+          updateIndexerConfig(input: $input) { id name }
+        }
+        """
+
+        SYNC_INDEXER = """
+        mutation SyncIndexer($id: ID!) {
+          syncIndexerConfig(id: $id) { indexerId }
+        }
+        """
+
+
+        def sync_sabnzbd(url, api_key, cfg):
+            clients = graphql(url, api_key, LIST_CLIENTS)["downloadClientConfigs"]
+            existing = next((c for c in clients if c["clientType"] == "sabnzbd"), None)
+            base_cfg = existing_non_secret_config(existing["config"]) if existing else []
+            merged = merge_config(
+                base_cfg,
+                [
+                    {"key": "host", "stringValue": cfg["host"]},
+                    {"key": "port", "stringValue": cfg["port"]},
+                    {"key": "use_ssl", "boolValue": False},
+                    {"key": "api_key", "secretValue": read_secret(cfg["apiKeyFile"])},
+                ],
+            )
+            if existing:
+                graphql(
+                    url,
+                    api_key,
+                    UPDATE_CLIENT,
+                    {"input": {"id": existing["id"], "isEnabled": True, "config": merged}},
+                )
+                print(f"updated download client {existing['name']} ({existing['id']})")
+            else:
+                res = graphql(
+                    url,
+                    api_key,
+                    CREATE_CLIENT,
+                    {
+                        "input": {
+                            "name": "SABnzbd",
+                            "clientType": "sabnzbd",
+                            "isEnabled": True,
+                            "config": merged,
+                        }
+                    },
+                )["createDownloadClientConfig"]
+                print(f"created download client {res['name']} ({res['id']})")
+
+
+        def sync_prowlarr(url, api_key, cfg):
+            indexers = graphql(url, api_key, LIST_INDEXERS, {"providerType": "prowlarr"})["indexers"]
+            existing = next((i for i in indexers if i["providerType"] == "prowlarr"), None)
+            base_cfg = existing_non_secret_config(existing["config"]) if existing else []
+            url_key = "base_url"
+            if existing:
+                for item in existing.get("config") or []:
+                    if item.get("role") == "CONNECTION_URL":
+                        url_key = item["key"]
+                        break
+            merged = merge_config(
+                base_cfg,
+                [
+                    {"key": url_key, "stringValue": cfg["baseUrl"]},
+                    {"key": "api_key", "secretValue": read_secret(cfg["apiKeyFile"])},
+                ],
+            )
+            if existing:
+                indexer_id = existing["id"]
+                graphql(
+                    url,
+                    api_key,
+                    UPDATE_INDEXER,
+                    {"input": {"id": indexer_id, "isEnabled": True, "config": merged}},
+                )
+                print(f"updated indexer {existing['name']} ({indexer_id})")
+            else:
+                res = graphql(
+                    url,
+                    api_key,
+                    CREATE_INDEXER,
+                    {
+                        "input": {
+                            "name": "Prowlarr",
+                            "providerType": "prowlarr",
+                            "isEnabled": True,
+                            "config": merged,
+                        }
+                    },
+                )["createIndexerConfig"]
+                indexer_id = res["id"]
+                print(f"created indexer {res['name']} ({indexer_id})")
+
+            graphql(url, api_key, SYNC_INDEXER, {"id": indexer_id})
+            print(f"synced prowlarr indexers ({indexer_id})")
+
+
+        def main():
+            spec = json.loads(pathlib.Path(sys.argv[1]).read_text())
+            cred_dir = pathlib.Path(os.environ["CREDENTIALS_DIRECTORY"])
+            scryer_key = read_secret(cred_dir / "api-key")
+
+            wait_ready(spec["healthUrl"])
+
+            if spec.get("sabnzbd"):
+                sync_sabnzbd(spec["graphqlUrl"], scryer_key, spec["sabnzbd"])
+            if spec.get("prowlarr"):
+                sync_prowlarr(spec["graphqlUrl"], scryer_key, spec["prowlarr"])
+
+
+        if __name__ == "__main__":
+            main()
+      '';
     in
     {
       config = {
@@ -53,9 +321,57 @@
           };
         };
 
+        # --- sync ---
+
+        clan.core.vars.generators.scryer-api = lib.mkIf syncEnabled {
+          prompts.api-key = {
+            description = "scryer admin api key (https://${localHost}, Settings -> Profile -> API keys, never expires)";
+            type = "hidden";
+            persist = true;
+          };
+          files.api-key.restartUnits = [ "scryer-sync.service" ];
+        };
+
+        systemd.services.scryer-sync = lib.mkIf syncEnabled {
+          description = "sync download clients and indexers into scryer";
+          after = [
+            "scryer.service"
+          ]
+          ++ lib.optional syncSabnzbd "sabnzbd-api.service"
+          ++ lib.optional syncProwlarr "prowlarr-api.service";
+          requires = [
+            "scryer.service"
+          ]
+          ++ lib.optional syncSabnzbd "sabnzbd-api.service"
+          ++ lib.optional syncProwlarr "prowlarr-api.service";
+          wantedBy = [ "multi-user.target" ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            Restart = "on-failure";
+            RestartSec = 10;
+            DynamicUser = true;
+            SupplementaryGroups =
+              lib.optional syncSabnzbd "sabnzbd-api" ++ lib.optional syncProwlarr "prowlarr-api";
+            LoadCredential = [
+              "api-key:${config.clan.core.vars.generators.scryer-api.files.api-key.path}"
+            ];
+            ProtectSystem = "strict";
+            ProtectHome = true;
+            PrivateDevices = true;
+            NoNewPrivileges = true;
+            RestrictAddressFamilies = [
+              "AF_INET"
+              "AF_INET6"
+            ];
+            CapabilityBoundingSet = "";
+            ExecStart = "${lib.getExe pkgs.python3} -B ${syncScript} ${syncSpec}";
+          };
+        };
+
         # separate sabnzbd categories so parallel testing never collides with
         # sonarr/radarr queues
-        services.sabnzbd.settings.categories = lib.mkIf config.services.sabnzbd.enable (
+        services.sabnzbd.settings.categories = lib.mkIf syncSabnzbd (
           lib.genAttrs
             [
               "scryer-movies"
