@@ -42,14 +42,7 @@
         };
         silo = lib.optionalAttrs syncSilo {
           baseUrl = "http://127.0.0.1:8097";
-          events = [
-            "import_complete"
-            "upgrade"
-            "rename"
-            "file_deleted"
-            "file_deleted_for_upgrade"
-            "title_moved"
-          ];
+          externalUrl = "https://media.${flake-self.domains.local}";
         };
       };
 
@@ -243,44 +236,27 @@
         }
         """
 
-        LIST_NOTIFICATION_CHANNELS = """
-        query ListNotificationChannels {
-          notificationChannels {
+        LIST_MEDIA_SERVERS = """
+        query ListMediaServers {
+          mediaServerConnections {
             id
-            name
-            channelType
-            isEnabled
+            provider
+            displayName
+            baseUrl
+            enabled
           }
         }
         """
 
-        CREATE_NOTIFICATION_CHANNEL = """
-        mutation CreateNotificationChannel($input: CreateNotificationChannelInput!) {
-          createNotificationChannel(input: $input) { id name }
+        CREATE_MEDIA_SERVER = """
+        mutation CreateMediaServer($input: CreateMediaServerConnectionInput!) {
+          createMediaServerConnection(input: $input) { id displayName }
         }
         """
 
-        UPDATE_NOTIFICATION_CHANNEL = """
-        mutation UpdateNotificationChannel($input: UpdateNotificationChannelInput!) {
-          updateNotificationChannel(input: $input) { id name }
-        }
-        """
-
-        LIST_NOTIFICATION_SUBSCRIPTIONS = """
-        query ListNotificationSubscriptions {
-          notificationSubscriptions {
-            id
-            channelId
-            eventType
-            scope
-            isEnabled
-          }
-        }
-        """
-
-        CREATE_NOTIFICATION_SUBSCRIPTION = """
-        mutation CreateNotificationSubscription($input: CreateNotificationSubscriptionInput!) {
-          createNotificationSubscription(input: $input) { id eventType }
+        UPDATE_MEDIA_SERVER = """
+        mutation UpdateMediaServer($input: UpdateMediaServerConnectionInput!) {
+          updateMediaServerConnection(input: $input) { id displayName }
         }
         """
 
@@ -416,61 +392,44 @@
                     raise SystemExit("timed out waiting for jellyfin plugin install")
                 print("installed jellyfin/silo notification plugin")
 
-            channels = graphql(url, api_key, LIST_NOTIFICATION_CHANNELS)["notificationChannels"]
+            servers = graphql(url, api_key, LIST_MEDIA_SERVERS)["mediaServerConnections"]
             existing = next(
-                (c for c in channels if c["channelType"] == "jellyfin" and c["name"] == "Silo"),
+                (s for s in servers if s["provider"] == "JELLYFIN" and s["displayName"] == "Silo"),
                 None,
             )
-            channel_cfg = [
-                {"key": "base_url", "stringValue": cfg["baseUrl"]},
-                {"key": "api_key", "secretValue": silo_api_key},
-            ]
             if existing:
-                channel_id = existing["id"]
                 graphql(
                     url,
                     api_key,
-                    UPDATE_NOTIFICATION_CHANNEL,
-                    {"input": {"id": channel_id, "isEnabled": True, "config": channel_cfg}},
+                    UPDATE_MEDIA_SERVER,
+                    {
+                        "input": {
+                            "id": existing["id"],
+                            "baseUrl": cfg["baseUrl"],
+                            "externalUrl": cfg["externalUrl"],
+                            "apiKey": silo_api_key,
+                            "enabled": True,
+                        }
+                    },
                 )
-                print(f"updated notification channel Silo ({channel_id})")
+                print(f"updated media server Silo ({existing['id']})")
             else:
                 res = graphql(
                     url,
                     api_key,
-                    CREATE_NOTIFICATION_CHANNEL,
+                    CREATE_MEDIA_SERVER,
                     {
                         "input": {
-                            "name": "Silo",
-                            "channelType": "jellyfin",
-                            "isEnabled": True,
-                            "config": channel_cfg,
+                            "provider": "JELLYFIN",
+                            "displayName": "Silo",
+                            "baseUrl": cfg["baseUrl"],
+                            "externalUrl": cfg["externalUrl"],
+                            "apiKey": silo_api_key,
+                            "enabled": True,
                         }
                     },
-                )["createNotificationChannel"]
-                channel_id = res["id"]
-                print(f"created notification channel Silo ({channel_id})")
-
-            subs = graphql(url, api_key, LIST_NOTIFICATION_SUBSCRIPTIONS)["notificationSubscriptions"]
-            existing_events = {
-                s["eventType"] for s in subs if s.get("channelId") == channel_id and s.get("scope") == "global"
-            }
-            for event_type in cfg["events"]:
-                if event_type not in existing_events:
-                    graphql(
-                        url,
-                        api_key,
-                        CREATE_NOTIFICATION_SUBSCRIPTION,
-                        {
-                            "input": {
-                                "channelId": channel_id,
-                                "eventType": event_type,
-                                "scope": "global",
-                                "isEnabled": True,
-                            }
-                        },
-                    )
-                    print(f"subscribed Silo channel to {event_type}")
+                )["createMediaServerConnection"]
+                print(f"created media server Silo ({res['id']})")
 
 
         def main():
