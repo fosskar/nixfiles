@@ -1151,6 +1151,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-go": {
+      "locked": {
+        "lastModified": 1796087880,
+        "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nixpkgs-small": {
       "locked": {
         "lastModified": 1796635970,
@@ -1637,6 +1653,7 @@
         "nixpkgs": [
           "nixpkgs"
         ],
+        "nixpkgs-go": "nixpkgs-go",
         "nixpkgs-pds": [
           "nixpkgs"
         ],
@@ -1644,10 +1661,10 @@
         "timeless-fonts-src": "timeless-fonts-src"
       },
       "locked": {
-        "lastModified": 1796644504,
-        "narHash": "sha256-akXxBIEreHREg78idedHlq51mzrYFGhaWlNKjWlB/MY=",
+        "lastModified": 1796679956,
+        "narHash": "sha256-EqO6BGK0/croTH0afNE4kWi6yTSh3dguIetauY6AV9k=",
         "ref": "refs/heads/master",
-        "rev": "050c62badf03f16e72026064a4bcf005bb088309",
+        "rev": "9af8e8f67c12e74b9e81e1cb622bdbb8769893ee",
         "shallow": true,
         "type": "git",
         "url": "https://tangled.org/@tangled.org/core"
