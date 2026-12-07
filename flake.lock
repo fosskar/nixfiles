@@ -834,11 +834,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796582325,
-        "narHash": "sha256-JeEnUHPqUaLVmppO3c0//mUNSz5+M0oKi1cgXU/JqWQ=",
+        "lastModified": 1796659607,
+        "narHash": "sha256-TAhmg/WiFJJkyuunS8+KojiuU+8foAXAk9gMB3jIrBA=",
         "owner": "noctalia-dev",
         "repo": "luciole",
-        "rev": "07b00135b994afc5010757ef77dd487d2078fa31",
+        "rev": "c77b56544f083f783dc72e7fe204a988965cea3e",
         "type": "github"
       },
       "original": {
