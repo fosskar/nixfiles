@@ -28,6 +28,12 @@
           priority = 1;
         }
       ];
+      categories = [
+        "movies"
+        "tv"
+        "music"
+        "shelfmark"
+      ];
       startScript = pkgs.writeShellScript "weaver-start" ''
         set -eu
         export PATH=${lib.makeBinPath [ pkgs.coreutils ]}
@@ -37,6 +43,13 @@
         data_dir = "${stateDir}"
         complete_dir = "${mediaRoot}/downloads/complete"
         intermediate_dir = "${mediaRoot}/downloads/incomplete"
+        ${lib.concatStringsSep "\n" (
+          lib.imap1 (id: name: ''
+
+            [[categories]]
+            id = ${toString id}
+            name = "${name}"'') categories
+        )}
         EOF
         ${lib.concatMapStringsSep "\n" (s: ''
           host=$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/${s.name}-host")
