@@ -686,14 +686,9 @@ in
                 fi
                 echo "synced request integration scryer"
 
-                # route movie and series requests to scryer
-                jq -nc --arg id "$scryer_id" '{
-                  mode: "standard",
-                  standard: [
-                    { media_type: "movie", hd_integration_id: $id },
-                    { media_type: "series", hd_integration_id: $id }
-                  ]
-                }' | api PUT /admin/request-routing -H 'If-Match: *' --data-binary @- >/dev/null
+                # route movie and series requests to scryer (standard mode picks the enabled integration)
+                api PUT /admin/request-routing -H 'If-Match: *' \
+                  --data-binary '{"mode": "standard"}' >/dev/null
                 echo "routed movie and series requests to scryer"
 
                 # disable any leftover sonarr/radarr request integrations and
