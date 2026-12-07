@@ -24,10 +24,15 @@
       syncSpec = jsonFormat.generate "scryer-sync.json" {
         graphqlUrl = "${listenUrl}/graphql";
         healthUrl = "${listenUrl}/health";
+        disabledFacets = [ "ANIME" ];
         sabnzbd = lib.optionalAttrs syncSabnzbd {
           host = "localhost";
           port = toString config.services.sabnzbd.settings.misc.port;
           apiKeyFile = "/run/arr-api-keys/sabnzbd/api-key";
+          categories = {
+            MOVIE = "movies";
+            SERIES = "tv";
+          };
         };
         prowlarr = lib.optionalAttrs syncProwlarr {
           baseUrl = "http://127.0.0.1:${toString config.services.prowlarr.settings.server.port}";
@@ -181,6 +186,32 @@
         }
         """
 
+        GET_ROUTING = """
+        query GetRouting($scope: ContentScopeValue!) {
+          downloadClientRouting(scope: $scope) {
+            clientId
+            enabled
+            category
+            recentQueuePriority
+            olderQueuePriority
+            removeCompleted
+            removeFailed
+          }
+        }
+        """
+
+        UPDATE_ROUTING = """
+        mutation UpdateRouting($input: UpdateDownloadClientRoutingInput!) {
+          updateDownloadClientRouting(input: $input) { clientId category }
+        }
+        """
+
+        UPDATE_GENERAL = """
+        mutation UpdateGeneralSettings($input: UpdateGeneralSettingsInput!) {
+          updateGeneralSettings(input: $input) { disabledFacets }
+        }
+        """
+
 
         def sync_sabnzbd(url, api_key, cfg):
             clients = graphql(url, api_key, LIST_CLIENTS)["downloadClientConfigs"]
@@ -196,13 +227,14 @@
                 ],
             )
             if existing:
+                client_id = existing["id"]
                 graphql(
                     url,
                     api_key,
                     UPDATE_CLIENT,
-                    {"input": {"id": existing["id"], "isEnabled": True, "config": merged}},
+                    {"input": {"id": client_id, "isEnabled": True, "config": merged}},
                 )
-                print(f"updated download client {existing['name']} ({existing['id']})")
+                print(f"updated download client {existing['name']} ({client_id})")
             else:
                 res = graphql(
                     url,
@@ -217,7 +249,37 @@
                         }
                     },
                 )["createDownloadClientConfig"]
-                print(f"created download client {res['name']} ({res['id']})")
+                client_id = res["id"]
+                print(f"created download client {res['name']} ({client_id})")
+
+            for scope, category in (cfg.get("categories") or {}).items():
+                entries = graphql(url, api_key, GET_ROUTING, {"scope": scope})["downloadClientRouting"]
+                updated = []
+                found = False
+                for entry in entries:
+                    if entry["clientId"] == client_id:
+                        entry = {**entry, "enabled": True, "category": category}
+                        found = True
+                    updated.append(entry)
+                if not found:
+                    updated.append(
+                        {
+                            "clientId": client_id,
+                            "enabled": True,
+                            "category": category,
+                            "recentQueuePriority": None,
+                            "olderQueuePriority": None,
+                            "removeCompleted": True,
+                            "removeFailed": True,
+                        }
+                    )
+                graphql(
+                    url,
+                    api_key,
+                    UPDATE_ROUTING,
+                    {"input": {"scope": scope, "entries": updated}},
+                )
+                print(f"set {scope} routing category to {category}")
 
 
         def sync_prowlarr(url, api_key, cfg):
@@ -274,6 +336,14 @@
 
             wait_ready(spec["healthUrl"])
 
+            if "disabledFacets" in spec:
+                graphql(
+                    spec["graphqlUrl"],
+                    scryer_key,
+                    UPDATE_GENERAL,
+                    {"input": {"disabledFacets": spec["disabledFacets"]}},
+                )
+                print(f"synced disabledFacets={spec['disabledFacets']}")
             if spec.get("sabnzbd"):
                 sync_sabnzbd(spec["graphqlUrl"], scryer_key, spec["sabnzbd"])
             if spec.get("prowlarr"):
@@ -368,19 +438,6 @@
             ExecStart = "${lib.getExe pkgs.python3} -B ${syncScript} ${syncSpec}";
           };
         };
-
-        # separate sabnzbd categories so parallel testing never collides with
-        # sonarr/radarr queues
-        services.sabnzbd.settings.categories = lib.mkIf syncSabnzbd (
-          lib.genAttrs
-            [
-              "scryer-movies"
-              "scryer-tv"
-            ]
-            (name: {
-              inherit name;
-            })
-        );
 
         # --- tinyauth ---
 
