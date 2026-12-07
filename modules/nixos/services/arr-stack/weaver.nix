@@ -40,9 +40,12 @@
       startScript = pkgs.writeShellScript "weaver-start" ''
         set -eu
         export PATH=${lib.makeBinPath [ pkgs.coreutils ]}
-        umask 077
-        cfg="/run/weaver/weaver.toml"
-        cat > "$cfg" <<'EOF'
+        # seed weaver.toml only on a blank state dir; weaver migrates it into
+        # ${stateDir}/weaver.db and renames it to weaver.toml.migrated
+        if [ ! -f "${stateDir}/weaver.db" ]; then
+          umask 077
+          cfg="${stateDir}/weaver.toml"
+          cat > "$cfg" <<'EOF'
         data_dir = "${stateDir}"
         complete_dir = "${mediaRoot}/downloads/complete"
         intermediate_dir = "${mediaRoot}/downloads/incomplete"
@@ -54,26 +57,27 @@
             name = "${name}"'') categories
         )}
         EOF
-        ${lib.concatMapStringsSep "\n" (s: ''
-          host=$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/${s.name}-host")
-          user=$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/${s.name}-username")
-          pass=$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/${s.name}-password")
-          cat >> "$cfg" <<EOF
+          ${lib.concatMapStringsSep "\n" (s: ''
+            host=$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/${s.name}-host")
+            user=$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/${s.name}-username")
+            pass=$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/${s.name}-password")
+            cat >> "$cfg" <<EOF
 
-          [[servers]]
-          id = ${toString s.id}
-          host = "$host"
-          port = 563
-          tls = true
-          username = "$user"
-          password = "$pass"
-          connections = 25
-          active = true
-          priority = ${toString s.priority}
-          EOF
-        '') usenetServers}
+            [[servers]]
+            id = ${toString s.id}
+            host = "$host"
+            port = 563
+            tls = true
+            username = "$user"
+            password = "$pass"
+            connections = 25
+            active = true
+            priority = ${toString s.priority}
+            EOF
+          '') usenetServers}
+        fi
         umask 0002
-        exec ${lib.getExe pkgs.local.weaver} --config "$cfg" serve --port ${toString listenPort}
+        exec ${lib.getExe pkgs.local.weaver} --config "${stateDir}" serve --port ${toString listenPort}
       '';
     in
     {
@@ -120,8 +124,6 @@
             ReadWritePaths = [
               "${mediaRoot}/downloads"
             ];
-            RuntimeDirectory = serviceName;
-            RuntimeDirectoryMode = "0700";
             StateDirectory = serviceName;
             WorkingDirectory = stateDir;
             LoadCredential = lib.concatMap (
