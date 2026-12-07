@@ -1,5 +1,5 @@
-github.com/cs3org/go-cs3apis v0.0.0-20261117082545-c5d786421d26 h1:gGNlLbvApUpbkD+U1OJlk9TuRqPGT7VjZf0/5mqkJ3o=
-github.com/cs3org/go-cs3apis v0.0.0-20261117082545-c5d786421d26/go.mod h1:DedpcqXl193qF/08Y04IO0PpxyyMu8+GrkD6kWK2MEQ=
+github.com/cs3org/go-cs3apis v0.0.0-20261207170944-f5c14b75d68b h1:FeWdNtb6H5eIKLqG/+9p0W0UY7ctSECQkGtAxFH1ZjI=
+github.com/cs3org/go-cs3apis v0.0.0-20261207170944-f5c14b75d68b/go.mod h1:DedpcqXl193qF/08Y04IO0PpxyyMu8+GrkD6kWK2MEQ=
 github.com/golang/protobuf v1.5.4 h1:i7eJL8qZTpSEXOPTxNKhASYpMn+8e5Q6AdndVa1dWek=
 github.com/golang/protobuf v1.5.4/go.mod h1:lnTiLA8Wa4RWRcIUkrtSVa5nRhsEGBg48fD6rSs7xps=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
