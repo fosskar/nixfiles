@@ -26,7 +26,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   nativeBuildInputs = [
     trunk
-    storytold.wasm-bindgen-cli
+    storytold.wasm-bindgen-cli_0_2_130
     binaryen
     llvmPackages.bintools-unwrapped
   ];
