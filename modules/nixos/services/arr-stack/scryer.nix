@@ -82,7 +82,7 @@
               {
                 "Scryer" = {
                   href = "https://${localHost}";
-                  icon = "https://${localHost}/favicon.ico";
+                  icon = "sh-scryer";
                   description = "movies, series, anime";
                   siteMonitor = "${listenUrl}/health";
                 };
