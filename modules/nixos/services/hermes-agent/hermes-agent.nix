@@ -627,10 +627,13 @@ in
           extraDependencyGroups = [ "piper" ];
 
           # symlinked into HERMES_HOME/plugins and gated by plugins.enabled
-          # above; both halves are required or the hook silently never registers
+          # above; both halves are required or the hook silently never registers.
+          # model-provider plugins (opencodeGoReasoningPlugin) cannot be symlinked
+          # from the read-only store because providers.plugin_reload snapshots
+          # them with shutil.copytree + os.rename, which fails with EACCES on
+          # mode-0555 directories; they are installed as writable copies below.
           extraPlugins = [
             rtkPlugin
-            opencodeGoReasoningPlugin
             webLocalExtractPlugin
           ]
           ++ map (plugin: plugin.package) catalogPlugins;
@@ -843,6 +846,26 @@ in
               ${pkgs.findutils}/bin/find ${stateDir}/.hermes/desktop-plugins -maxdepth 1 -name '.*.staging-*' \
                 -exec ${pkgs.coreutils}/bin/chmod -R u+w {} + \
                 -exec ${pkgs.coreutils}/bin/rm -rf {} +
+            ''}"
+            # providers.plugin_reload snapshots user model-provider plugins with
+            # shutil.copytree (preserving mode 0555 from /nix/store) and then
+            # os.rename, which fails with EACCES on a read-only directory. keep
+            # a writable copy in plugins/model-providers/ and unstick any
+            # read-only staging dirs leaked by earlier symlinked loads.
+            "+${pkgs.writeShellScript "hermes-model-provider-plugins" ''
+              dst=${stateDir}/.hermes/plugins/model-providers/opencode-go-reasoning
+              ${pkgs.coreutils}/bin/rm -rf "$dst"
+              ${pkgs.coreutils}/bin/install -d -m 0750 -o ${cfg.user} -g ${cfg.group} \
+                ${stateDir}/.hermes/plugins/model-providers "$dst"
+              ${pkgs.coreutils}/bin/install -m 0640 -o ${cfg.user} -g ${cfg.group} \
+                ${opencodeGoReasoningPlugin}/plugin.yaml \
+                ${opencodeGoReasoningPlugin}/__init__.py \
+                "$dst/"
+              if [ -d ${stateDir}/.hermes/runtime/provider-plugins ]; then
+                ${pkgs.coreutils}/bin/chmod -R u+w ${stateDir}/.hermes/runtime/provider-plugins
+                ${pkgs.findutils}/bin/find ${stateDir}/.hermes/runtime/provider-plugins -name '.copy-*' \
+                  -exec ${pkgs.coreutils}/bin/rm -rf {} +
+              fi
             ''}"
           ];
           environment = {
