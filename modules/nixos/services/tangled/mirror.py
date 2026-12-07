@@ -221,9 +221,14 @@ def fetch(name):
 def push(atp, path, repo_did):
     token = atp.service_auth("org.tangled.git.receivePack")
     # Mirrors skip CI; --prune deletes branches/tags that are gone on GitHub.
-    git("-c", f"http.extraHeader=Authorization: Bearer {token}",
-        "push", "--quiet", "--prune", "-o", "skip-ci",
-        f"https://{KNOT}/{repo_did}", "refs/heads/*:refs/heads/*", "refs/tags/*:refs/tags/*", cwd=path)
+    res = subprocess.run(
+        ["git", "-c", f"http.extraHeader=Authorization: Bearer {token}",
+         "push", "--quiet", "--prune", "-o", "skip-ci",
+         f"https://{KNOT}/{repo_did}", *REFSPECS],
+        cwd=path,
+    )
+    if res.returncode:
+        raise RuntimeError(f"git push to {repo_did} failed with exit status {res.returncode}")
 
 
 # --- main ---------------------------------------------------------------------
