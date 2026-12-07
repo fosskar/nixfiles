@@ -13,20 +13,20 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "photocraft-web";
-  version = "0.23.1";
+  version = "0.24.2";
 
   src = fetchFromGitHub {
     owner = "storytold";
     repo = "photocraft";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-EhyYkRRQBvVX6CbSJX8gk4UOi/zHlE/jgC8wYUfm0ew=";
+    hash = "sha256-1r969AFHATy0sTjewUwcA0Bt51Xmo/9HVpGWEjy8DZA=";
   };
 
-  cargoHash = "sha256-1L3JH41lUlbGF+Jq+XKb9t32EfvTdSpgd0GkkVPMg5E=";
+  cargoHash = "sha256-2zSsHiGb261PiWfwgYhhemaWrGW6T22jbnqtX1teu78=";
 
   nativeBuildInputs = [
     trunk
-    storytold.wasm-bindgen-cli
+    storytold.wasm-bindgen-cli_0_2_130
     binaryen
     llvmPackages.bintools-unwrapped
   ];
