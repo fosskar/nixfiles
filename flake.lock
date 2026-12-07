@@ -735,11 +735,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796563407,
-        "narHash": "sha256-cLv4T2i2oJCmwzrdHKiAMxlKy5K9DFnFPIHi8PYB2nE=",
+        "lastModified": 1796680019,
+        "narHash": "sha256-gQHIHZxoizORUTYmjSx1qNbtbYYfgECtjtLSRTaFW+8=",
         "owner": "numtide",
         "repo": "iets",
-        "rev": "d13ab7b07a396c0c35021a44e601deb13693ebde",
+        "rev": "72b60f37e17b654d80c8d7d0032ebee40f9eb9db",
         "type": "github"
       },
       "original": {
