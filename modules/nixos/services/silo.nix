@@ -695,7 +695,15 @@ in
                     | jq -c --arg name "$legacy" '.items[] | select(.name == $name and .enabled == true)')
                   if [ -n "$legacy_item" ]; then
                     legacy_id=$(jq -r .id <<<"$legacy_item")
-                    jq -c '.enabled = false' <<<"$legacy_item" \
+                    jq -c '{
+                      installation_id,
+                      capability_id,
+                      name,
+                      base_url,
+                      supported_media_types,
+                      plugin_config,
+                      enabled: false
+                    }' <<<"$legacy_item" \
                       | api PUT "/admin/request-integrations/$legacy_id" -H 'If-Match: *' --data-binary @- >/dev/null
                     echo "disabled legacy request integration $legacy"
                   fi
