@@ -32,6 +32,9 @@
         "movies"
         "tv"
         "music"
+        "audiobooks"
+        "ebooks"
+        "podcasts"
         "shelfmark"
       ];
       startScript = pkgs.writeShellScript "weaver-start" ''
