@@ -682,7 +682,8 @@ in
                 fi
                 echo "synced request integration scryer"
 
-                # disable any leftover sonarr/radarr request integrations when those services are off
+                # disable any leftover sonarr/radarr request integrations and
+                # autoscan sources when those services are off
                 for legacy in ${
                   lib.concatStringsSep " " (
                     lib.filter (n: !config.services.${n}.enable) [
@@ -706,6 +707,22 @@ in
                     }' <<<"$legacy_item" \
                       | api PUT "/admin/request-integrations/$legacy_id" -H 'If-Match: *' --data-binary @- >/dev/null
                     echo "disabled legacy request integration $legacy"
+                  fi
+                  legacy_source=$(api GET /admin/autoscan/sources \
+                    | jq -c --arg name "$legacy" '.items[] | select(.label == $name and .enabled == true)')
+                  if [ -n "$legacy_source" ]; then
+                    legacy_src_id=$(jq -r .id <<<"$legacy_source")
+                    jq -c '{
+                      connection_id,
+                      enabled: false,
+                      delivery_mode,
+                      poll_interval_seconds,
+                      path_rewrites: (.path_rewrites // []),
+                      source_config,
+                      label
+                    }' <<<"$legacy_source" \
+                      | api PUT "/admin/autoscan/sources/$legacy_src_id" -H 'If-Match: *' --data-binary @- >/dev/null
+                    echo "disabled legacy autoscan source $legacy"
                   fi
                 done
               ''}
