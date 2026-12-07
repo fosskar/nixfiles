@@ -229,6 +229,21 @@
     },
     "crane_4": {
       "locked": {
+        "lastModified": 1796168165,
+        "narHash": "sha256-YWX0RjFUUEPLpV0YAtHc9YNWkcR8Y7RDJ97E5Dmo5gE=",
+        "owner": "ipetkov",
+        "repo": "crane",
+        "rev": "5b11710bb76ad7a97764dc630775a89d34d8c019",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ipetkov",
+        "repo": "crane",
+        "type": "github"
+      }
+    },
+    "crane_5": {
+      "locked": {
         "lastModified": 1794962885,
         "narHash": "sha256-zrweT2tXbcWiJMACOhOr2eYFJKVa6g59ouRaZ3BS5Do=",
         "owner": "ipetkov",
@@ -1436,6 +1451,7 @@
         "preservation": "preservation",
         "radicle-mirror": "radicle-mirror",
         "sand": "sand",
+        "secret-bunker-iroh": "secret-bunker-iroh",
         "sofka": "sofka",
         "sops-nix": "sops-nix",
         "srvos": "srvos",
@@ -1529,9 +1545,34 @@
         "type": "github"
       }
     },
-    "sofka": {
+    "secret-bunker-iroh": {
       "inputs": {
         "crane": "crane_4",
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "systems": [
+          "systems"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796743173,
+        "narHash": "sha256-yew+7+mcUS94Uz/mVhm8TM5Ax9ykJN7kXT4N51Ow3jg=",
+        "owner": "Mic92",
+        "repo": "secret-bunker-iroh",
+        "rev": "7dcf0266f7390be306b93004b633ee665e3618c7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Mic92",
+        "repo": "secret-bunker-iroh",
+        "rev": "7dcf0266f7390be306b93004b633ee665e3618c7",
+        "type": "github"
+      }
+    },
+    "sofka": {
+      "inputs": {
+        "crane": "crane_5",
         "home-manager": [
           "home-manager"
         ],

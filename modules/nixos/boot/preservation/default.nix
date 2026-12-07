@@ -219,6 +219,13 @@ in
                 directory = "/etc/secret-vars";
                 how = "bindmount";
                 inInitrd = true;
+              }
+              # clan's secret-bunker store (sealed host identity.cred and offline mirror.sqlite)
+              ++ lib.optional (config.clan.core.vars.settings.secretStore == "secret-bunker") {
+                directory = "/var/lib/bunker-creds";
+                mode = "0700";
+                how = "bindmount";
+                inInitrd = true;
               };
 
             # clan machine-id is store-provided + kernel cmdline, no persistence needed
