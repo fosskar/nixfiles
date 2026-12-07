@@ -119,7 +119,7 @@
           serviceConfig = {
             ExecStart = startScript;
             DynamicUser = true;
-            SupplementaryGroups = [ "media" ];
+            Group = "media";
             # DynamicUser implies ProtectSystem=strict
             ReadWritePaths = [
               "${mediaRoot}/downloads"
