@@ -3,7 +3,7 @@ module opencloud-ocr
 go 1.26.7
 
 require (
-	github.com/cs3org/go-cs3apis v0.0.0-20261117082545-c5d786421d26
+	github.com/cs3org/go-cs3apis v0.0.0-20261207170944-f5c14b75d68b
 	github.com/nats-io/nats.go v1.56.0
 	google.golang.org/grpc v1.85.0
 )
