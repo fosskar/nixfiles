@@ -53,7 +53,7 @@
             config.clan.core.vars.generators.netbird-oidc.files."client-secret-hash".path
           }\" }}";
           consent_mode = "implicit";
-          authorization_policy = "users";
+          authorization_policy = "vpn";
           require_pkce = true;
           pkce_challenge_method = "S256";
           redirect_uris = [

@@ -20,6 +20,40 @@
         restartUnits = [ "authelia-main.service" ];
       };
       smtpEnabled = config.clan.core.vars.generators ? smtp;
+
+      # capability-based groups so swapping apps (e.g. jellyfin -> silo) never
+      # requires changing lldap groups or user memberships
+      categoryGroups = [
+        "arr"
+        "books"
+        "chat"
+        "dev"
+        "docs"
+        "feeds"
+        "files"
+        "infra"
+        "media"
+        "monitoring"
+        "music"
+        "photos"
+        "smarthome"
+        "tracking"
+        "vault"
+        "vpn"
+      ];
+
+      mkCategoryPolicy = group: {
+        default_policy = "deny";
+        rules = [
+          {
+            policy = "two_factor";
+            subject = [
+              "group:${group}"
+              "group:admin"
+            ];
+          }
+        ];
+      };
     in
     {
       config = {
@@ -168,7 +202,7 @@
 
               claims_policies.groups_in_id_token.id_token = [ "groups" ];
 
-              authorization_policies = {
+              authorization_policies = lib.genAttrs categoryGroups mkCategoryPolicy // {
                 users = {
                   default_policy = "deny";
                   rules = [

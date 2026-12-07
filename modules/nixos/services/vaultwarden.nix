@@ -72,7 +72,7 @@
             config.clan.core.vars.generators.vaultwarden.files."oauth-client-secret-hash".path
           }\" }}";
           consent_mode = "implicit";
-          authorization_policy = "users";
+          authorization_policy = "vault";
           require_pkce = true;
           pkce_challenge_method = "S256";
           redirect_uris = [ "https://${localHost}/identity/connect/oidc-signin" ];

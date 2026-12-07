@@ -792,7 +792,7 @@ in
             pkce_challenge_method = "S256";
             token_endpoint_auth_method = "none";
             consent_mode = "implicit";
-            authorization_policy = "users";
+            authorization_policy = "smarthome";
             claims_policy = "home_assistant";
             redirect_uris = [
               "https://${localHost}/auth/oidc/callback"

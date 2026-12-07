@@ -462,7 +462,7 @@
                       config.clan.core.vars.generators.beszel-oidc.files."oauth-client-secret-hash".path
                     }\" }}";
                     consent_mode = "implicit";
-                    authorization_policy = "admins";
+                    authorization_policy = "monitoring";
                     require_pkce = true;
                     pkce_challenge_method = "S256";
                     redirect_uris = [ "https://${beszelDomain}/api/oauth2-redirect" ];

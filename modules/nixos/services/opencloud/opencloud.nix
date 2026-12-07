@@ -30,7 +30,7 @@
         # extend refresh-token lifespan (default 90m) so idle native clients keep
         # their session; scoped to opencloud via the custom lifespan profile below.
         lifespan = "opencloud";
-        authorization_policy = "users";
+        authorization_policy = "files";
         claims_policy = "groups_in_id_token";
         require_pkce = true;
         pkce_challenge_method = "S256";

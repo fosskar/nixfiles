@@ -44,7 +44,7 @@
             config.clan.core.vars.generators.dawarich.files."oauth-client-secret-hash".path
           }\" }}";
           consent_mode = "implicit";
-          authorization_policy = "users";
+          authorization_policy = "tracking";
           require_pkce = true;
           pkce_challenge_method = "S256";
           redirect_uris = [ "https://${localHost}/users/auth/openid_connect/callback" ];

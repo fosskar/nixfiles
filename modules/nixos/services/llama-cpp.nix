@@ -299,7 +299,7 @@ in
 
       services.tinyauth.settings = lib.mkIf config.services.tinyauth.enable {
         APPS_LLAMACPP_CONFIG_DOMAIN = localHost;
-        APPS_LLAMACPP_OAUTH_GROUPS = "admin";
+        APPS_LLAMACPP_OAUTH_GROUPS = "dev,admin";
       };
     };
 

@@ -60,7 +60,7 @@ in
               config.clan.core.vars.generators.immich.files."oauth-client-secret-hash".path
             }\" }}";
             consent_mode = "implicit";
-            authorization_policy = "users";
+            authorization_policy = "photos";
             require_pkce = true;
             pkce_challenge_method = "S256";
             token_endpoint_auth_method = "client_secret_post";
