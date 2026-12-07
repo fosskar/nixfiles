@@ -41,8 +41,11 @@ in
       legacyHost = "${serviceName}.${flake-self.domains.local}";
       # silo binds every port to all interfaces; the firewall stays closed
       listenPort = 8190;
+      jellyfinPort = 8097;
       metricsPort = 8191;
       listenUrl = "http://127.0.0.1:${toString listenPort}";
+      jellyfinHost = "jellyfin.${flake-self.domains.local}";
+      jellyfinListenUrl = "http://127.0.0.1:${toString jellyfinPort}";
       dataDir = "/var/lib/silo";
       mediaRoot = "/tank/media";
       redis = config.services.redis.servers.silo;
@@ -272,9 +275,10 @@ in
             # silo sits behind caddy on loopback; keep kernel tcp send-buffer
             # autotuning instead of warning about missing CAP_NET_ADMIN
             SILO_NET_TCP_SEND_BUFFER = "off";
-            # the silo apps use the native api; nothing here uses the
-            # jellyfin or audiobookshelf compatible listeners
-            SILO_JELLYFIN_ENABLED = "false";
+            # scryer's jellyfin/silo notification plugin refreshes silo over
+            # the jellyfin-compatible api on :8097
+            SILO_JELLYFIN_ENABLED = "true";
+            SILO_JELLYFIN_PUBLIC_URL = "https://${jellyfinHost}";
             SILO_AUDIOBOOKSHELF_ENABLED = "false";
             SILO_SMTP_ENABLED = "true";
             # port 587 is starttls
@@ -872,6 +876,12 @@ in
             }
           '';
         };
+
+        services.caddy.virtualHosts.${jellyfinHost}.extraConfig = ''
+          reverse_proxy ${jellyfinListenUrl} {
+            flush_interval -1
+          }
+        '';
       }
       // lib.optionalAttrs (options ? preservation) {
         preservation.preserveAt."/persist".directories = [

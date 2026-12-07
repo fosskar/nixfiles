@@ -19,12 +19,14 @@
 
       syncSabnzbd = config.services.sabnzbd.enable;
       syncProwlarr = config.services.prowlarr.enable;
-      syncEnabled = syncSabnzbd || syncProwlarr;
+      syncSilo = (config.systemd.services ? silo) && (config.clan.core.vars.generators ? silo-api);
+      syncEnabled = syncSabnzbd || syncProwlarr || syncSilo;
 
       syncSpec = jsonFormat.generate "scryer-sync.json" {
         graphqlUrl = "${listenUrl}/graphql";
         healthUrl = "${listenUrl}/health";
         disabledFacets = [ "ANIME" ];
+        autoUpdatePluginPatches = true;
         sabnzbd = lib.optionalAttrs syncSabnzbd {
           host = "localhost";
           port = toString config.services.sabnzbd.settings.misc.port;
@@ -37,6 +39,17 @@
         prowlarr = lib.optionalAttrs syncProwlarr {
           baseUrl = "http://127.0.0.1:${toString config.services.prowlarr.settings.server.port}";
           apiKeyFile = "/run/arr-api-keys/prowlarr/api-key";
+        };
+        silo = lib.optionalAttrs syncSilo {
+          baseUrl = "http://127.0.0.1:8097";
+          events = [
+            "import_complete"
+            "upgrade"
+            "rename"
+            "file_deleted"
+            "file_deleted_for_upgrade"
+            "title_moved"
+          ];
         };
       };
 
@@ -212,6 +225,65 @@
         }
         """
 
+        UPDATE_PLUGIN_AUTO_UPDATE = """
+        mutation UpdatePluginAutoUpdate($input: UpdatePluginAutoUpdateSettingsInput!) {
+          updatePluginAutoUpdateSettings(input: $input) { enabled }
+        }
+        """
+
+        LIST_PLUGINS = """
+        query ListPlugins {
+          plugins { id isInstalled isEnabled }
+        }
+        """
+
+        BEGIN_INSTALL_PLUGIN = """
+        mutation BeginInstallPlugin($pluginId: ID!) {
+          beginInstallPlugin(pluginId: $pluginId) { pluginId status }
+        }
+        """
+
+        LIST_NOTIFICATION_CHANNELS = """
+        query ListNotificationChannels {
+          notificationChannels {
+            id
+            name
+            channelType
+            isEnabled
+          }
+        }
+        """
+
+        CREATE_NOTIFICATION_CHANNEL = """
+        mutation CreateNotificationChannel($input: CreateNotificationChannelInput!) {
+          createNotificationChannel(input: $input) { id name }
+        }
+        """
+
+        UPDATE_NOTIFICATION_CHANNEL = """
+        mutation UpdateNotificationChannel($input: UpdateNotificationChannelInput!) {
+          updateNotificationChannel(input: $input) { id name }
+        }
+        """
+
+        LIST_NOTIFICATION_SUBSCRIPTIONS = """
+        query ListNotificationSubscriptions {
+          notificationSubscriptions {
+            id
+            channelId
+            eventType
+            scope
+            isEnabled
+          }
+        }
+        """
+
+        CREATE_NOTIFICATION_SUBSCRIPTION = """
+        mutation CreateNotificationSubscription($input: CreateNotificationSubscriptionInput!) {
+          createNotificationSubscription(input: $input) { id eventType }
+        }
+        """
+
 
         def sync_sabnzbd(url, api_key, cfg):
             clients = graphql(url, api_key, LIST_CLIENTS)["downloadClientConfigs"]
@@ -329,6 +401,78 @@
             print(f"synced prowlarr indexers ({indexer_id})")
 
 
+        def sync_silo(url, api_key, cfg, silo_api_key):
+            plugins = graphql(url, api_key, LIST_PLUGINS)["plugins"]
+            jf = next((p for p in plugins if p["id"] == "jellyfin"), None)
+            if not jf or not jf["isInstalled"]:
+                graphql(url, api_key, BEGIN_INSTALL_PLUGIN, {"pluginId": "jellyfin"})
+                for _ in range(60):
+                    time.sleep(2)
+                    plugins = graphql(url, api_key, LIST_PLUGINS)["plugins"]
+                    jf = next((p for p in plugins if p["id"] == "jellyfin"), None)
+                    if jf and jf["isInstalled"]:
+                        break
+                else:
+                    raise SystemExit("timed out waiting for jellyfin plugin install")
+                print("installed jellyfin/silo notification plugin")
+
+            channels = graphql(url, api_key, LIST_NOTIFICATION_CHANNELS)["notificationChannels"]
+            existing = next(
+                (c for c in channels if c["channelType"] == "jellyfin" and c["name"] == "Silo"),
+                None,
+            )
+            channel_cfg = [
+                {"key": "base_url", "stringValue": cfg["baseUrl"]},
+                {"key": "api_key", "secretValue": silo_api_key},
+            ]
+            if existing:
+                channel_id = existing["id"]
+                graphql(
+                    url,
+                    api_key,
+                    UPDATE_NOTIFICATION_CHANNEL,
+                    {"input": {"id": channel_id, "isEnabled": True, "config": channel_cfg}},
+                )
+                print(f"updated notification channel Silo ({channel_id})")
+            else:
+                res = graphql(
+                    url,
+                    api_key,
+                    CREATE_NOTIFICATION_CHANNEL,
+                    {
+                        "input": {
+                            "name": "Silo",
+                            "channelType": "jellyfin",
+                            "isEnabled": True,
+                            "config": channel_cfg,
+                        }
+                    },
+                )["createNotificationChannel"]
+                channel_id = res["id"]
+                print(f"created notification channel Silo ({channel_id})")
+
+            subs = graphql(url, api_key, LIST_NOTIFICATION_SUBSCRIPTIONS)["notificationSubscriptions"]
+            existing_events = {
+                s["eventType"] for s in subs if s.get("channelId") == channel_id and s.get("scope") == "global"
+            }
+            for event_type in cfg["events"]:
+                if event_type not in existing_events:
+                    graphql(
+                        url,
+                        api_key,
+                        CREATE_NOTIFICATION_SUBSCRIPTION,
+                        {
+                            "input": {
+                                "channelId": channel_id,
+                                "eventType": event_type,
+                                "scope": "global",
+                                "isEnabled": True,
+                            }
+                        },
+                    )
+                    print(f"subscribed Silo channel to {event_type}")
+
+
         def main():
             spec = json.loads(pathlib.Path(sys.argv[1]).read_text())
             cred_dir = pathlib.Path(os.environ["CREDENTIALS_DIRECTORY"])
@@ -344,10 +488,21 @@
                     {"input": {"disabledFacets": spec["disabledFacets"]}},
                 )
                 print(f"synced disabledFacets={spec['disabledFacets']}")
+            if "autoUpdatePluginPatches" in spec:
+                graphql(
+                    spec["graphqlUrl"],
+                    scryer_key,
+                    UPDATE_PLUGIN_AUTO_UPDATE,
+                    {"input": {"enabled": spec["autoUpdatePluginPatches"]}},
+                )
+                print(f"synced autoUpdatePluginPatches={spec['autoUpdatePluginPatches']}")
             if spec.get("sabnzbd"):
                 sync_sabnzbd(spec["graphqlUrl"], scryer_key, spec["sabnzbd"])
             if spec.get("prowlarr"):
                 sync_prowlarr(spec["graphqlUrl"], scryer_key, spec["prowlarr"])
+            if spec.get("silo"):
+                silo_key = read_secret(cred_dir / "silo-api-key")
+                sync_silo(spec["graphqlUrl"], scryer_key, spec["silo"], silo_key)
 
 
         if __name__ == "__main__":
@@ -425,7 +580,8 @@
               lib.optional syncSabnzbd "sabnzbd-api" ++ lib.optional syncProwlarr "prowlarr-api";
             LoadCredential = [
               "api-key:${config.clan.core.vars.generators.scryer-api.files.api-key.path}"
-            ];
+            ]
+            ++ lib.optional syncSilo "silo-api-key:${config.clan.core.vars.generators.silo-api.files.api-key.path}";
             ProtectSystem = "strict";
             ProtectHome = true;
             PrivateDevices = true;
