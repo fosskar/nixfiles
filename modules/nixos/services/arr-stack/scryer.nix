@@ -41,7 +41,7 @@
           apiKeyFile = "/run/arr-api-keys/prowlarr/api-key";
         };
         silo = lib.optionalAttrs syncSilo {
-          baseUrl = "http://127.0.0.1:8097";
+          baseUrl = "http://127.0.0.1:8096";
           externalUrl = "https://media.${flake-self.domains.local}";
         };
       };

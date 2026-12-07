@@ -41,7 +41,7 @@ in
       legacyHost = "${serviceName}.${flake-self.domains.local}";
       # silo binds every port to all interfaces; the firewall stays closed
       listenPort = 8190;
-      jellyfinPort = 8097;
+      jellyfinPort = 8096;
       metricsPort = 8191;
       listenUrl = "http://127.0.0.1:${toString listenPort}";
       jellyfinHost = "jellyfin.${flake-self.domains.local}";
@@ -276,7 +276,7 @@ in
             # autotuning instead of warning about missing CAP_NET_ADMIN
             SILO_NET_TCP_SEND_BUFFER = "off";
             # scryer's jellyfin/silo notification plugin refreshes silo over
-            # the jellyfin-compatible api on :8097
+            # the jellyfin-compatible api on :8096
             SILO_JELLYFIN_ENABLED = "true";
             SILO_JELLYFIN_PUBLIC_URL = "https://${jellyfinHost}";
             SILO_AUDIOBOOKSHELF_ENABLED = "false";
