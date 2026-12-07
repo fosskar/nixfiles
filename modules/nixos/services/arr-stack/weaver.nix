@@ -34,8 +34,8 @@
         "music"
         "audiobooks"
         "ebooks"
+        "books"
         "podcasts"
-        "shelfmark"
       ];
       startScript = pkgs.writeShellScript "weaver-start" ''
         set -eu

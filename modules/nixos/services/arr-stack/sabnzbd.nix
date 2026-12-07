@@ -128,7 +128,7 @@
                   "music"
                   "audiobooks"
                   "ebooks"
-                  "shelfmark"
+                  "books"
                 ]
                 (name: {
                   inherit name;

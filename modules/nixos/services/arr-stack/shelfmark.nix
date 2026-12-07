@@ -121,8 +121,9 @@
             PROWLARR_USENET_CLIENT = "sabnzbd";
             # sabnzbd host_whitelist rejects unknown Host headers; localhost passes
             SABNZBD_URL = "http://localhost:${toString config.services.sabnzbd.settings.misc.port}";
-            # own category keeps shelfmark's jobs out of the arr categories
-            SABNZBD_CATEGORY = "shelfmark";
+            # content-based category for both ebooks and audiobooks; shelfmark
+            # sorts finished files into /tank/media/books/{ebooks,audiobooks}
+            SABNZBD_CATEGORY = "books";
 
             # authelia's admin group maps to shelfmark admins, everyone else
             # the users policy lets in becomes a normal user. without local
