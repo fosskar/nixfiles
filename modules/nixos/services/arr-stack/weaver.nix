@@ -77,6 +77,20 @@
     in
     {
       config = {
+        # --- secrets ---
+
+        clan.core.vars.generators.weaver-api = {
+          prompts.api-key = {
+            description = "weaver api key (https://${localHost}, Settings -> API keys)";
+            type = "hidden";
+            persist = true;
+          };
+          files.api-key.restartUnits = [
+            "scryer-sync.service"
+          ]
+          ++ lib.optional config.services.shelfmark.enable "shelfmark.service";
+        };
+
         # --- service ---
 
         systemd.services.weaver = {

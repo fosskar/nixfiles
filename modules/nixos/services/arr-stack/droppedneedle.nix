@@ -93,7 +93,7 @@
             # DynamicUser implies ProtectSystem=strict
             ReadWritePaths = [
               musicDir
-              config.services.sabnzbd.settings.misc.complete_dir
+              "/tank/media/downloads/complete"
             ];
             StateDirectory = serviceName;
             WorkingDirectory = stateDir;

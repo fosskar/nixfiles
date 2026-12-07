@@ -18,9 +18,10 @@
       jsonFormat = pkgs.formats.json { };
 
       syncSabnzbd = config.services.sabnzbd.enable;
+      syncWeaver = config.clan.core.vars.generators ? weaver-api;
       syncProwlarr = config.services.prowlarr.enable;
-      syncSilo = (config.systemd.services ? silo) && (config.clan.core.vars.generators ? silo-api);
-      syncEnabled = syncSabnzbd || syncProwlarr || syncSilo;
+      syncSilo = config.clan.core.vars.generators ? silo-api;
+      syncEnabled = syncSabnzbd || syncWeaver || syncProwlarr || syncSilo;
 
       syncSpec = jsonFormat.generate "scryer-sync.json" {
         graphqlUrl = "${listenUrl}/graphql";
@@ -36,6 +37,15 @@
             SERIES = "tv";
           };
         };
+        weaver = lib.optionalAttrs syncWeaver {
+          host = "127.0.0.1";
+          port = "8093";
+          categories = {
+            MOVIE = "movies";
+            SERIES = "tv";
+          };
+        };
+        disableSabnzbd = syncWeaver && !syncSabnzbd;
         prowlarr = lib.optionalAttrs syncProwlarr {
           baseUrl = "http://127.0.0.1:${toString config.services.prowlarr.settings.server.port}";
           apiKeyFile = "/run/arr-api-keys/prowlarr/api-key";
@@ -261,17 +271,17 @@
         """
 
 
-        def sync_sabnzbd(url, api_key, cfg):
+        def sync_download_client(url, api_key, client_type, display_name, host, port, client_api_key, categories):
             clients = graphql(url, api_key, LIST_CLIENTS)["downloadClientConfigs"]
-            existing = next((c for c in clients if c["clientType"] == "sabnzbd"), None)
+            existing = next((c for c in clients if c["clientType"] == client_type), None)
             base_cfg = existing_non_secret_config(existing["config"]) if existing else []
             merged = merge_config(
                 base_cfg,
                 [
-                    {"key": "host", "stringValue": cfg["host"]},
-                    {"key": "port", "stringValue": cfg["port"]},
+                    {"key": "host", "stringValue": host},
+                    {"key": "port", "stringValue": port},
                     {"key": "use_ssl", "boolValue": False},
-                    {"key": "api_key", "secretValue": read_secret(cfg["apiKeyFile"])},
+                    {"key": "api_key", "secretValue": client_api_key},
                 ],
             )
             if existing:
@@ -290,8 +300,8 @@
                     CREATE_CLIENT,
                     {
                         "input": {
-                            "name": "SABnzbd",
-                            "clientType": "sabnzbd",
+                            "name": display_name,
+                            "clientType": client_type,
                             "isEnabled": True,
                             "config": merged,
                         }
@@ -300,7 +310,7 @@
                 client_id = res["id"]
                 print(f"created download client {res['name']} ({client_id})")
 
-            for scope, category in (cfg.get("categories") or {}).items():
+            for scope, category in (categories or {}).items():
                 entries = graphql(url, api_key, GET_ROUTING, {"scope": scope})["downloadClientRouting"]
                 updated = []
                 found = False
@@ -327,7 +337,20 @@
                     UPDATE_ROUTING,
                     {"input": {"scope": scope, "entries": updated}},
                 )
-                print(f"set {scope} routing category to {category}")
+                print(f"set {scope} routing category to {category} ({display_name})")
+
+
+        def disable_download_client(url, api_key, client_type):
+            clients = graphql(url, api_key, LIST_CLIENTS)["downloadClientConfigs"]
+            for c in clients:
+                if c["clientType"] == client_type and c.get("isEnabled"):
+                    graphql(
+                        url,
+                        api_key,
+                        UPDATE_CLIENT,
+                        {"input": {"id": c["id"], "isEnabled": False}},
+                    )
+                    print(f"disabled download client {c['name']} ({c['id']})")
 
 
         def sync_prowlarr(url, api_key, cfg):
@@ -456,7 +479,31 @@
                 )
                 print(f"synced autoUpdatePluginPatches={spec['autoUpdatePluginPatches']}")
             if spec.get("sabnzbd"):
-                sync_sabnzbd(spec["graphqlUrl"], scryer_key, spec["sabnzbd"])
+                cfg = spec["sabnzbd"]
+                sync_download_client(
+                    spec["graphqlUrl"],
+                    scryer_key,
+                    "sabnzbd",
+                    "SABnzbd",
+                    cfg["host"],
+                    cfg["port"],
+                    read_secret(cfg["apiKeyFile"]),
+                    cfg.get("categories"),
+                )
+            if spec.get("weaver"):
+                cfg = spec["weaver"]
+                sync_download_client(
+                    spec["graphqlUrl"],
+                    scryer_key,
+                    "weaver",
+                    "Weaver",
+                    cfg["host"],
+                    cfg["port"],
+                    read_secret(cred_dir / "weaver-api-key"),
+                    cfg.get("categories"),
+                )
+            if spec.get("disableSabnzbd"):
+                disable_download_client(spec["graphqlUrl"], scryer_key, "sabnzbd")
             if spec.get("prowlarr"):
                 sync_prowlarr(spec["graphqlUrl"], scryer_key, spec["prowlarr"])
             if spec.get("silo"):
@@ -507,7 +554,7 @@
 
         # --- sync ---
 
-        clan.core.vars.generators.scryer-api = lib.mkIf syncEnabled {
+        clan.core.vars.generators.scryer-api = {
           prompts.api-key = {
             description = "scryer admin api key (https://${localHost}, Settings -> Profile -> API keys, never expires)";
             type = "hidden";
@@ -522,11 +569,13 @@
             "scryer.service"
           ]
           ++ lib.optional syncSabnzbd "sabnzbd-api.service"
+          ++ lib.optional syncWeaver "weaver.service"
           ++ lib.optional syncProwlarr "prowlarr-api.service";
           requires = [
             "scryer.service"
           ]
           ++ lib.optional syncSabnzbd "sabnzbd-api.service"
+          ++ lib.optional syncWeaver "weaver.service"
           ++ lib.optional syncProwlarr "prowlarr-api.service";
           wantedBy = [ "multi-user.target" ];
           serviceConfig = {
@@ -540,6 +589,7 @@
             LoadCredential = [
               "api-key:${config.clan.core.vars.generators.scryer-api.files.api-key.path}"
             ]
+            ++ lib.optional syncWeaver "weaver-api-key:${config.clan.core.vars.generators.weaver-api.files.api-key.path}"
             ++ lib.optional syncSilo "silo-api-key:${config.clan.core.vars.generators.silo-api.files.api-key.path}";
             ProtectSystem = "strict";
             ProtectHome = true;

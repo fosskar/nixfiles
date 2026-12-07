@@ -38,28 +38,6 @@
       config = {
         # --- service ---
 
-        # persist stores each prompt as a file of the same name, so clan reuses
-        # the value on later runs instead of asking again, and no script is needed
-        clan.core.vars.generators.sabnzbd = {
-          files = lib.genAttrs secretNames (_: {
-            owner = "sabnzbd";
-            restartUnits = [ "sabnzbd.service" ];
-          });
-          prompts = lib.listToAttrs (
-            lib.concatMap (
-              server:
-              lib.mapAttrsToList (
-                field: hint:
-                lib.nameValuePair "${server}-${field}" {
-                  persist = true;
-                  type = if field == "password" then "hidden" else "line";
-                  description = "${server} usenet provider ${hint}";
-                }
-              ) serverFields
-            ) (lib.attrNames servers)
-          );
-        };
-
         services.sabnzbd = {
           enable = true;
           openFirewall = false;

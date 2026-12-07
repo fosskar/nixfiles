@@ -16,9 +16,47 @@
         "bazarr"
         "lidarr"
       ];
+
+      # shared usenet provider credentials (kept under generator name "sabnzbd"
+      # to reuse existing persisted clan vars across sabnzbd and weaver)
+      usenetServers = [
+        "primary"
+        "secondary"
+      ];
+      usenetServerFields = {
+        host = "hostname, e.g. news.example.com";
+        username = "login username";
+        password = "login password";
+      };
+      usenetSecretNames = lib.concatMap (
+        server: map (field: "${server}-${field}") (lib.attrNames usenetServerFields)
+      ) usenetServers;
     in
     {
       config = {
+        clan.core.vars.generators.sabnzbd = {
+          files = lib.genAttrs usenetSecretNames (_: {
+            owner = lib.mkIf config.services.sabnzbd.enable "sabnzbd";
+            restartUnits = [
+              "weaver.service"
+            ]
+            ++ lib.optional config.services.sabnzbd.enable "sabnzbd.service";
+          });
+          prompts = lib.listToAttrs (
+            lib.concatMap (
+              server:
+              lib.mapAttrsToList (
+                field: hint:
+                lib.nameValuePair "${server}-${field}" {
+                  persist = true;
+                  type = if field == "password" then "hidden" else "line";
+                  description = "${server} usenet provider ${hint}";
+                }
+              ) usenetServerFields
+            ) usenetServers
+          );
+        };
+
         users.groups.media = { };
 
         # setgid: subdirs the apps create inherit group media, so UMask 0002

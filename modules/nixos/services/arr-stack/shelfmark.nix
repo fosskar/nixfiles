@@ -118,12 +118,13 @@
 
             NEWZNAB_ENABLED = "true";
             NEWZNAB_URL = "http://127.0.0.1:8092/newznab/api";
-            PROWLARR_USENET_CLIENT = "sabnzbd";
-            # sabnzbd host_whitelist rejects unknown Host headers; localhost passes
-            SABNZBD_URL = "http://localhost:${toString config.services.sabnzbd.settings.misc.port}";
+            PROWLARR_USENET_CLIENT = "nzbget";
+            # weaver exposes an nzbget-compatible api on :8093
+            NZBGET_URL = "http://127.0.0.1:8093";
+            NZBGET_USERNAME = "weaver";
             # content-based category for both ebooks and audiobooks; shelfmark
             # sorts finished files into /tank/media/books/{ebooks,audiobooks}
-            SABNZBD_CATEGORY = "books";
+            NZBGET_CATEGORY = "books";
 
             # authelia's admin group maps to shelfmark admins, everyone else
             # the users policy lets in becomes a normal user. without local
@@ -144,13 +145,11 @@
         systemd.services.shelfmark = {
           after = [
             "scryer.service"
-            "sabnzbd-api.service"
-          ];
-          requires = [
-            "sabnzbd-api.service"
+            "weaver.service"
           ];
           wants = [
             "scryer.service"
+            "weaver.service"
           ];
           unitConfig.RequiresMountsFor = [ mediaRoot ];
           serviceConfig = {
@@ -159,11 +158,11 @@
               pkgs.writeShellScript "shelfmark-start" ''
                 set -eu
                 NEWZNAB_API_KEY=$(< "$CREDENTIALS_DIRECTORY/newznab-api-key")
-                SABNZBD_API_KEY=$(< /run/arr-api-keys/sabnzbd/api-key)
+                NZBGET_PASSWORD=$(< "$CREDENTIALS_DIRECTORY/weaver-api-key")
                 OIDC_CLIENT_SECRET=$(< "$CREDENTIALS_DIRECTORY/oauth-client-secret")
                 HARDCOVER_API_KEY=$(< "$CREDENTIALS_DIRECTORY/hardcover-api-key")
                 AUDIOBOOKSHELF_TOKEN=$(< "$CREDENTIALS_DIRECTORY/audiobookshelf-api-key")
-                export NEWZNAB_API_KEY SABNZBD_API_KEY OIDC_CLIENT_SECRET HARDCOVER_API_KEY AUDIOBOOKSHELF_TOKEN
+                export NEWZNAB_API_KEY NZBGET_PASSWORD OIDC_CLIENT_SECRET HARDCOVER_API_KEY AUDIOBOOKSHELF_TOKEN
                 # the smtp server for email output; each user picks email
                 # output and their recipient, such as a kindle, in the ui
                 export EMAIL_SMTP_HOST="$SMTP_HOST" EMAIL_SMTP_PORT="$SMTP_PORT" \
@@ -176,7 +175,6 @@
             );
             SupplementaryGroups = [
               "media"
-              "sabnzbd-api"
             ];
             ReadWritePaths = [
               "${mediaRoot}/books"
@@ -188,6 +186,7 @@
               "audiobookshelf-api-key:${config.clan.core.vars.generators.audiobookshelf-api.files.api-key.path}"
               "hardcover-api-key:${config.clan.core.vars.generators.shelfmark-hardcover.files.api-key.path}"
               "newznab-api-key:${config.clan.core.vars.generators.shelfmark-newznab.files.api-key.path}"
+              "weaver-api-key:${config.clan.core.vars.generators.weaver-api.files.api-key.path}"
             ];
             UMask = lib.mkForce "0002";
           };
