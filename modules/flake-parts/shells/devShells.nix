@@ -21,14 +21,13 @@
           ./_clan-cli-iets-plugin-files.patch
           ./_clan-cli-iets-builder.patch
         ];
-        # iets classic shadows the bundled nix, so clan evaluates with iets
-        # and its tracing cache; unsupported subcommands run the real nix
+        # put iets on PATH for nix_eval and CLAN_IETS_BUILDER without shadowing
+        # nix for flake/config/shell/copy subcommands
         makeWrapperArgs = old.makeWrapperArgs ++ [
           "--prefix"
           "PATH"
           ":"
           (lib.makeBinPath [
-            inputs'.iets.packages.classic
             inputs'.iets.packages.default
           ])
         ];
