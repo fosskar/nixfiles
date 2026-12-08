@@ -15,7 +15,10 @@
     in
     {
       clan.core.vars.generators.searxng = {
-        files."secret-key" = { };
+        files."secret-key".restartUnits = [
+          "searx-init.service"
+          "searx.service"
+        ];
         runtimeInputs = [ pkgs.openssl ];
         script = ''
           printf 'SEARXNG_SECRET_KEY=' > "$out/secret-key"

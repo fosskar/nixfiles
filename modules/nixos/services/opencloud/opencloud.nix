@@ -97,7 +97,10 @@
             "envfile" = {
               owner = "opencloud";
               group = "opencloud";
-              restartUnits = [ "opencloud.service" ];
+              restartUnits = [
+                "opencloud-init-config.service"
+                "opencloud.service"
+              ];
             };
           };
           runtimeInputs = [

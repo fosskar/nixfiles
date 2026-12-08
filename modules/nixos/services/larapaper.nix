@@ -88,7 +88,15 @@
     {
       config = {
         clan.core.vars.generators.larapaper = {
-          files."secret.env".owner = user;
+          files."secret.env" = {
+            owner = user;
+            restartUnits = [
+              "larapaper-setup.service"
+              "larapaper-queue.service"
+              "larapaper-scheduler.service"
+              "phpfpm-larapaper.service"
+            ];
+          };
           runtimeInputs = [ pkgs.openssl ];
           script = ''
             echo "APP_KEY=base64:$(openssl rand -base64 32)" > "$out/secret.env"
