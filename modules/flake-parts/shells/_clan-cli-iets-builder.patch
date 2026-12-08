@@ -1,0 +1,167 @@
+--- a/clan_lib/machines/update.py
++++ b/clan_lib/machines/update.py
+@@ -3,9 +3,14 @@
+ import os
+ import re
+ import shlex
++import shutil
++import socket
+ import uuid
+ from contextlib import ExitStack
++from pathlib import Path
++from tempfile import TemporaryDirectory
+ from typing import TYPE_CHECKING, Any, Literal, cast
++from urllib.parse import urlsplit
+ 
+ from clan_cli.hyperlink import hyperlink_same_text_and_url
+ from clan_cli.vars.upload import upload_secret_vars
+@@ -354,6 +359,78 @@
+     return config_path
+ 
+ 
++IETS_BUILDER_ENV = "CLAN_IETS_BUILDER"
++
++
++def _iets_builder() -> str | None:
++    """Return the iets builder URL from ``CLAN_IETS_BUILDER``, if usable.
++
++    Unset or empty keeps the upstream pipeline. A ``grpc://`` builder that
++    does not accept a TCP connection within two seconds also keeps it, with
++    a warning, so an offline build machine does not block deploys.
++    """
++    url = os.environ.get(IETS_BUILDER_ENV, "").strip()
++    if not url:
++        return None
++    if shutil.which("iets") is None:
++        msg = f"{IETS_BUILDER_ENV} is set but iets is not on PATH"
++        raise ClanError(msg)
++    parts = urlsplit(url)
++    if parts.scheme == "grpc":
++        if parts.hostname is None or parts.port is None:
++            msg = f"{IETS_BUILDER_ENV}: expected grpc://host:port, got {url!r}"
++            raise ClanError(msg)
++        try:
++            socket.create_connection((parts.hostname, parts.port), timeout=2).close()
++        except OSError as e:
++            log.warning(
++                f"{IETS_BUILDER_ENV}: {parts.hostname}:{parts.port} unreachable "
++                f"({e}), using the default build path"
++            )
++            return None
++    return url
++
++
++def _iets_build(
++    machine: Machine,
++    flake_store_path: str,
++    builder: str,
++    out_link: Path,
++) -> str:
++    """Evaluate the toplevel locally with iets and build it on ``builder``.
++
++    ``--out-link`` brings the closure into the local store, so the regular
++    local-to-target ``nix copy`` can follow.
++    """
++    attr = f'{flake_store_path}#nixosConfigurations."{machine.name}".config.system.build.toplevel'
++    cmd = [
++        "iets",
++        "build",
++        "--builder",
++        builder,
++        "--keep-going",
++        "--show-trace",
++        "--out-link",
++        str(out_link),
++        *(machine.flake.nix_options or []),
++        attr,
++    ]
++    run(
++        cmd,
++        RunOpts(
++            log=Log.BOTH,
++            msg_color=MsgColor(stderr=AnsiColor.DEFAULT),
++            needs_user_terminal=True,
++            prefix=machine.name,
++            error_msg=f"iets build failed for '{machine.name}'",
++        ),
++    )
++    if is_async_cancelled():
++        msg = "Build cancelled"
++        raise ClanError(msg)
++    return str(out_link.readlink())
++
++
+ def _copy_closure(
+     config_path: str,
+     build_host: "Host",
+@@ -611,10 +688,27 @@
+         # Upload secrets to the target host using root
+         upload_secret_vars(machine, target_host_root)
+ 
++        # An explicit build host wins over CLAN_IETS_BUILDER.
++        iets_builder = (
++            _iets_builder()
++            if build_host is None and machine._class_ == "nixos"
++            else None
++        )
++        config_path: str | None = None
++
+         # Upload the flake's source to the build host.  When building
+         # locally the sources are already present, so we only need the
+         # flake store path for the --flake argument.
+-        if isinstance(_build_host, Remote):
++        if iets_builder is not None:
++            # iets evaluates here and uploads only what the builder lacks;
++            # the closure then goes local -> target as with --build-host localhost.
++            _build_host = LocalHost()
++            flake_store_path = _flake_store_path(machine.flake)
++            out_dir = stack.enter_context(TemporaryDirectory(prefix="clan-iets-"))
++            config_path = _iets_build(
++                machine, flake_store_path, iets_builder, Path(out_dir) / "result"
++            )
++        elif isinstance(_build_host, Remote):
+             flake_store_path = upload_sources(machine, _build_host, upload_inputs)
+         else:
+             flake_store_path = _flake_store_path(machine.flake)
+@@ -627,6 +721,7 @@
+                 target_host=_target_host,
+                 target_host_root=target_host_root,
+                 specialisation=specialisation,
++                config_path=config_path,
+             )
+         elif machine._class_ == "darwin":
+             _update_darwin(
+@@ -648,8 +743,12 @@
+     target_host: "Host",
+     target_host_root: "Host",
+     specialisation: str | None,
++    config_path: str | None = None,
+ ) -> None:
+-    """Build → copy → profile → activate pipeline for NixOS machines."""
++    """Build → copy → profile → activate pipeline for NixOS machines.
++
++    A given ``config_path`` was already built and skips the build step.
++    """
+     nix_options = _nix_options_from_machine(machine)
+ 
+     # If we build on the target host, we need to become root for building.
+@@ -659,12 +758,13 @@
+         build_host = target_host_root
+ 
+     # 1. Build — no NIX_SSHOPTS needed, nix build doesn't SSH anywhere.
+-    config_path = _nixos_build(
+-        machine=machine,
+-        flake_store_path=flake_store_path,
+-        build_host=build_host,
+-        nix_options=nix_options,
+-    )
++    if config_path is None:
++        config_path = _nixos_build(
++            machine=machine,
++            flake_store_path=flake_store_path,
++            build_host=build_host,
++            nix_options=nix_options,
++        )
+ 
+     if is_async_cancelled():
+         return
