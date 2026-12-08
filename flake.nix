@@ -95,9 +95,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # pin systemd branch rev until merged into main
+    # track systemd branch until merged into main
     secret-bunker-iroh = {
-      url = "github:Mic92/secret-bunker-iroh/7dcf0266f7390be306b93004b633ee665e3618c7";
+      url = "github:Mic92/secret-bunker-iroh/systemd";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.systems.follows = "systems";
     };

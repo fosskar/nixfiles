@@ -52,6 +52,7 @@ class _SharedBunkerCache:
     identities: dict[str, tuple[str, bool]] | None = None
     acls: dict[str, dict[str, str]] = field(default_factory=dict)
     admins_pruned: bool = False
+    server_bootstrap_pending: bool = False
 
 
 _STORE_LOCK = threading.RLock()
@@ -644,33 +645,47 @@ class SecretStore(StoreBase):
         file_name: str | None = None,
     ) -> str | None:
         try:
-            self._read_nix_settings()
+            server_host, _, _, _ = self._read_nix_settings()
         except ClanError as exc:
             return str(exc)
 
         if file_name is None or not self._is_initialized():
             return None
 
-        for gen in generators:
-            kind, key = placement_parts(gen.key)
-            for file in gen.files:
-                if file.name != file_name or not file.secret:
-                    continue
-                if (
-                    self._locate_in_bunker(gen.key, file.name) is None
-                    and self._legacy_sops_file(gen.key, file.name) is not None
-                ):
-                    return (
-                        f"legacy sops var {gen.name}/{file.name} is not migrated to "
-                        "secret-bunker yet; run 'clan vars fix'"
-                    )
-                if not file.deploy or file.needed_for not in ("users", "services"):
-                    continue
-                coord = deployed_coord(kind, key, gen.name, file.name)
-                if coord.group in self._groups():
-                    acl = self._group_acl(coord.group)
-                    if "r" not in acl.get(machine, ""):
-                        return f"machine '{machine}' lacks read grant on group '{coord.group}'"
+        cache = self._cache()
+        if machine == server_host and cache.server_bootstrap_pending:
+            return None
+
+        try:
+            for gen in generators:
+                kind, key = placement_parts(gen.key)
+                for file in gen.files:
+                    if file.name != file_name or not file.secret:
+                        continue
+                    if (
+                        self._locate_in_bunker(gen.key, file.name) is None
+                        and self._legacy_sops_file(gen.key, file.name) is not None
+                    ):
+                        return (
+                            f"legacy sops var {gen.name}/{file.name} is not migrated to "
+                            "secret-bunker yet; run 'clan vars fix'"
+                        )
+                    if not file.deploy or file.needed_for not in ("users", "services"):
+                        continue
+                    coord = deployed_coord(kind, key, gen.name, file.name)
+                    if coord.group in self._groups():
+                        acl = self._group_acl(coord.group)
+                        if "r" not in acl.get(machine, ""):
+                            return f"machine '{machine}' lacks read grant on group '{coord.group}'"
+        except ClanError as exc:
+            if machine == server_host and "connecting to bunker" in str(exc):
+                cache.server_bootstrap_pending = True
+                log.info(
+                    f"bunker.service is not reachable on {machine} yet; "
+                    "skipping health check until switch starts it",
+                )
+                return None
+            raise
         return None
 
     @override
@@ -680,8 +695,21 @@ class SecretStore(StoreBase):
         generators: Sequence[GeneratorStore],
         file_name: str | None = None,
     ) -> None:
-        self._ensure_bootstrapped()
-        self.ensure_machine_identity(machine)
+        cfg = self._ensure_bootstrapped()
+        cache = self._cache()
+        if machine == cfg.server_host and cache.server_bootstrap_pending:
+            return
+        try:
+            self.ensure_machine_identity(machine)
+        except ClanError as exc:
+            if machine == cfg.server_host and "connecting to bunker" in str(exc):
+                cache.server_bootstrap_pending = True
+                log.info(
+                    f"bunker.service is not reachable on {machine} yet; "
+                    "skipping vars fix until switch starts it",
+                )
+                return
+            raise
 
         unmigrated: list[tuple[GeneratorId, str]] = []
         for gen in generators:
