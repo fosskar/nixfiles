@@ -30,7 +30,6 @@
       self.modules.homeManager.gtk
       self.modules.homeManager.hex
       self.modules.homeManager.hunk
-      self.modules.homeManager.iets
       self.modules.homeManager.jujutsu
       self.modules.homeManager.llm
       self.modules.homeManager.k8s
