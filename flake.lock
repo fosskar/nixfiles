@@ -1700,10 +1700,10 @@
         "timeless-fonts-src": "timeless-fonts-src"
       },
       "locked": {
-        "lastModified": 1796679956,
-        "narHash": "sha256-EqO6BGK0/croTH0afNE4kWi6yTSh3dguIetauY6AV9k=",
+        "lastModified": 1796765611,
+        "narHash": "sha256-Tt94orcTl3Czt4/5v/L28xiQ05DyFcFn93zCL4bxhQ0=",
         "ref": "refs/heads/master",
-        "rev": "9af8e8f67c12e74b9e81e1cb622bdbb8769893ee",
+        "rev": "e3e832b36385dcd1922f59a2ebeefcc5a4fa7d41",
         "shallow": true,
         "type": "git",
         "url": "https://tangled.org/@tangled.org/core"
