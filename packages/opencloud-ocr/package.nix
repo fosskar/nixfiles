@@ -10,7 +10,7 @@ buildGoModule {
 
   src = ./opencloud-ocr;
 
-  vendorHash = "sha256-XvFWv0jnhh8opE9RaMKtinmyZNCigb6PPwIoBwg/7gA=";
+  vendorHash = "sha256-hkzbAPco5zsOHUt05SR/aNuDy6Dy+AwKNvdysgGCJx8=";
 
   env.CGO_ENABLED = 0;
 
