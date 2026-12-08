@@ -2,7 +2,6 @@ import json
 import logging
 import os
 import shlex
-import subprocess
 import threading
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
@@ -57,14 +56,12 @@ class _SharedBunkerCache:
 
 _STORE_LOCK = threading.RLock()
 _BOOTSTRAP_LOCK = threading.RLock()
-_SOPS_ENV_CACHE: dict[tuple[Path, int], dict[str, str]] = {}
 _SHARED_CACHES: dict[tuple[Path, str], _SharedBunkerCache] = {}
 _SSH_CONNECTION_FAILURE = 255
 
 
 def clear_process_caches() -> None:
     with _STORE_LOCK, _BOOTSTRAP_LOCK:
-        _SOPS_ENV_CACHE.clear()
         _SHARED_CACHES.clear()
 
 
@@ -80,57 +77,16 @@ def placement_parts(generator: GeneratorId) -> tuple[str, str]:
     raise ClanError(msg)
 
 
-def _sops_decrypt(secret_file: Path, env: dict[str, str]) -> bytes:
-    proc = subprocess.run(
-        ["sops", "--decrypt", str(secret_file)],
-        capture_output=True,
-        env=env,
-        check=False,
-    )
-    if proc.returncode != 0:
-        stderr = proc.stderr.decode(errors="replace").strip()
-        msg = f"sops failed to decrypt {secret_file}: {stderr}"
-        raise ClanError(msg)
-    return proc.stdout
-
-
-def _build_migration_sops_env(clan_dir: Path, decrypt_fn: Any) -> dict[str, str]:
-    cache_key = (clan_dir.resolve(), id(decrypt_fn))
-    with _BOOTSTRAP_LOCK:
-        cached = _SOPS_ENV_CACHE.get(cache_key)
-        if cached is not None:
-            return dict(cached)
-
-        env = dict(os.environ)
-        sops_secrets = clan_dir / "sops" / "secrets"
-        if sops_secrets.is_dir():
-            keys: list[str] = []
-            for entry in sorted(sops_secrets.iterdir()):
-                sec = entry / "secret"
-                if entry.name.endswith("-age.key") and sec.is_file():
-                    raw = decrypt_fn(sec, env).decode().strip()
-                    if raw:
-                        keys.append(raw)
-            if keys:
-                existing = env.get("SOPS_AGE_KEY", "").strip()
-                combined = [*([existing] if existing else []), *keys]
-                env["SOPS_AGE_KEY"] = "\n".join(combined)
-        _SOPS_ENV_CACHE[cache_key] = dict(env)
-        return env
-
-
 class SecretStore(StoreBase):
     def __init__(
         self,
         flake: Any,
         backend: CliBunkerBackend | None = None,
-        sops_decrypt_fn: Any = _sops_decrypt,
     ) -> None:
         super().__init__(flake)
         self._config: BunkerConfig | None = None
         self._backend_override = backend
         self._backend_instance: CliBunkerBackend | None = None
-        self._sops_decrypt_fn = sops_decrypt_fn
 
     def _cache(self) -> _SharedBunkerCache:
         scope = (
@@ -318,10 +274,6 @@ class SecretStore(StoreBase):
                     raise ClanError(str(exc)) from exc
             return cache.acls[group]
 
-    def _legacy_sops_file(self, generator: GeneratorId, name: str) -> Path | None:
-        sops_secret = self.directory(generator, name) / "secret"
-        return sops_secret if sops_secret.is_file() else None
-
     def _locate_in_bunker(
         self, generator: GeneratorId, name: str
     ) -> SecretCoord | None:
@@ -336,71 +288,24 @@ class SecretStore(StoreBase):
             return undep
         return None
 
-    def _import_legacy_sops_var(
-        self,
-        generator: GeneratorId,
-        name: str,
-        sops_env: dict[str, str],
-    ) -> None:
-        sops_secret = self._legacy_sops_file(generator, name)
-        if sops_secret is None:
-            return
-        plaintext = self._sops_decrypt_fn(sops_secret, sops_env)
-        machines_dir = sops_secret.parent / "machines"
-        deployed = (
-            sorted(p.name for p in machines_dir.iterdir())
-            if machines_dir.is_dir()
-            else []
-        )
-        machines = (
-            [generator.placement.machine]
-            if isinstance(generator.placement, PerMachine)
-            else deployed
-        )
-        policy = StoreRequest(
-            placement=generator.placement,
-            deploy=deployed,
-            machines=machines,
-        )
-        self._set(generator, name, plaintext, policy)
-        log.info(
-            f"Migrated legacy sops var {generator.rel_dir()}/{name} into secret-bunker",
-        )
-
     @override
     def exists(self, generator: GeneratorId, name: str) -> bool:
-        if self._legacy_sops_file(generator, name) is not None:
-            return True
         return self._locate_in_bunker(generator, name) is not None
 
     @override
     def get(self, generator: GeneratorId, name: str) -> bytes:
-        sops_secret = self._legacy_sops_file(generator, name)
-        if self._is_initialized():
+        coord = self._locate_in_bunker(generator, name)
+        if coord is not None:
+            cache_key = Path(coord.group) / coord.name
+            if self._secret_cache is not None and cache_key in self._secret_cache:
+                return self._secret_cache[cache_key]
             try:
-                coord = self._locate_in_bunker(generator, name)
-            except ClanError:
-                if sops_secret is not None:
-                    sops_env = _build_migration_sops_env(
-                        self.clan_dir, self._sops_decrypt_fn
-                    )
-                    return self._sops_decrypt_fn(sops_secret, sops_env)
-                raise
-            if coord is not None:
-                cache_key = Path(coord.group) / coord.name
-                if self._secret_cache is not None and cache_key in self._secret_cache:
-                    return self._secret_cache[cache_key]
-                try:
-                    value = self.backend.get_secret(coord.group, coord.name)
-                except BunkerCliError as exc:
-                    raise ClanError(str(exc)) from exc
-                if self._secret_cache is not None:
-                    self._secret_cache[cache_key] = value
-                return value
-
-        if sops_secret is not None:
-            sops_env = _build_migration_sops_env(self.clan_dir, self._sops_decrypt_fn)
-            return self._sops_decrypt_fn(sops_secret, sops_env)
+                value = self.backend.get_secret(coord.group, coord.name)
+            except BunkerCliError as exc:
+                raise ClanError(str(exc)) from exc
+            if self._secret_cache is not None:
+                self._secret_cache[cache_key] = value
+            return value
 
         msg = f"bunker secret not found for {generator.name}/{name}"
         raise ClanError(msg)
@@ -662,14 +567,6 @@ class SecretStore(StoreBase):
                 for file in gen.files:
                     if file.name != file_name or not file.secret:
                         continue
-                    if (
-                        self._locate_in_bunker(gen.key, file.name) is None
-                        and self._legacy_sops_file(gen.key, file.name) is not None
-                    ):
-                        return (
-                            f"legacy sops var {gen.name}/{file.name} is not migrated to "
-                            "secret-bunker yet; run 'clan vars fix'"
-                        )
                     if not file.deploy or file.needed_for not in ("users", "services"):
                         continue
                     coord = deployed_coord(kind, key, gen.name, file.name)
@@ -710,24 +607,6 @@ class SecretStore(StoreBase):
                 )
                 return
             raise
-
-        unmigrated: list[tuple[GeneratorId, str]] = []
-        for gen in generators:
-            for file in gen.files:
-                if file_name and file.name != file_name:
-                    continue
-                if not file.secret:
-                    continue
-                if (
-                    self._locate_in_bunker(gen.key, file.name) is None
-                    and self._legacy_sops_file(gen.key, file.name) is not None
-                ):
-                    unmigrated.append((gen.key, file.name))
-
-        if unmigrated:
-            sops_env = _build_migration_sops_env(self.clan_dir, self._sops_decrypt_fn)
-            for gen_id, var_name in unmigrated:
-                self._import_legacy_sops_var(gen_id, var_name, sops_env)
 
         for gen in generators:
             kind, key = placement_parts(gen.key)

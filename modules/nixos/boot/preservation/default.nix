@@ -137,16 +137,12 @@ in
         fileSystems.${persistPath}.neededForBoot = true;
 
         # clan uploads the age key and activation secrets here on install and
-        # update; on the live root they would sit in the subvolume the first
-        # boot's rollback moves away, so the first boot would have no secrets
-        clan.core.vars.sops.secretUploadDirectory = "${persistPath}/var/lib/sops-nix";
-
         # mounts made in initrd carry x-initrd.mount, which tells systemd to
         # leave them alone until final shutdown. the marker is lost after
         # switch-root when libmount cannot match the /sysroot utab entry
         # (zfs, bind mounts), so they get regular local-fs ordering. early
-        # units (userborn, sops-install-secrets-for-users) need them, which
-        # forms a stop ordering cycle at shutdown. restore the intent.
+        # units (userborn) need them, which forms a stop ordering cycle at
+        # shutdown. restore the intent.
         systemd.units = lib.listToAttrs (
           map
             (
@@ -207,13 +203,6 @@ in
                   (lib.hasAttrByPath [ "boot" "lanzaboote" "enable" ] options) && config.boot.lanzaboote.enable
                 ) config.boot.lanzaboote.pkiBundle
               )
-              ++ [
-                {
-                  directory = "/var/lib/sops-nix";
-                  how = "bindmount";
-                  inInitrd = true;
-                }
-              ]
               # clan's age secret store; with a read-only /etc the mount point would not exist
               ++ lib.optional (config.clan.core.vars.settings.secretStore == "age") {
                 directory = "/etc/secret-vars";

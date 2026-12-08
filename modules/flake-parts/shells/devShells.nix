@@ -9,16 +9,12 @@
       ...
     }:
     let
-      # sops-age-key-cmd: support SOPS_AGE_KEY_CMD, https://git.clan.lol/clan/clan-core/issues/6799
       # select-cache-lock: fix racy select cache in parallel `clan machines update`, https://git.clan.lol/clan/clan-core/pulls/8103
-      # pq-age-keygen: generate mlkem768x25519 keys via `age-keygen -pq`
       # iets-plugin-files: keep iets classic from falling back to nix on nix-grpc-store clients
       # iets-builder: CLAN_IETS_BUILDER makes `clan machines update` build via `iets build --builder`
       clan-cli-patched = inputs'.clan-core.packages.clan-cli.overridePythonAttrs (old: {
         patches = (old.patches or [ ]) ++ [
-          ./_clan-cli-sops-age-key-cmd.patch
           ./_clan-cli-select-cache-lock.patch
-          ./_clan-cli-pq-age-keygen.patch
           ./_clan-cli-iets-plugin-files.patch
           ./_clan-cli-iets-builder.patch
         ];
@@ -35,12 +31,6 @@
           (lib.makeBinPath [
             inputs'.iets.packages.default
             inputs'.secret-bunker-iroh.packages.secret-bunker-iroh
-            pkgs.age
-            pkgs.age-plugin-yubikey
-            # legacy sops/secrets/*-age.key files carry a pgp recipient
-            pkgs.gnupg
-            pkgs.sops
-            self'.packages.phonetpm
           ])
         ];
       });

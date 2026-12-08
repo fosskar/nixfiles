@@ -162,9 +162,7 @@
         "nixpkgs": [
           "nixpkgs"
         ],
-        "sops-nix": [
-          "sops-nix"
-        ],
+        "sops-nix": "sops-nix",
         "systems": [
           "systems"
         ],
@@ -1453,7 +1451,6 @@
         "sand": "sand",
         "secret-bunker-iroh": "secret-bunker-iroh",
         "sofka": "sofka",
-        "sops-nix": "sops-nix",
         "srvos": "srvos",
         "systems": "systems",
         "tangled": "tangled",
@@ -1597,6 +1594,7 @@
     "sops-nix": {
       "inputs": {
         "nixpkgs": [
+          "clan-core",
           "nixpkgs"
         ]
       },

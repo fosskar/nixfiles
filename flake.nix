@@ -24,7 +24,6 @@
       url = "https://git.clan.lol/clan/clan-core/archive/main.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
-      inputs.sops-nix.follows = "sops-nix";
       inputs.disko.follows = "disko";
       inputs.systems.follows = "systems";
     };
@@ -89,11 +88,6 @@
 
     nixos-hardware.url = "github:NixOS/nixos-hardware";
     nixos-hardware.inputs.nixpkgs.follows = "nixpkgs";
-
-    sops-nix = {
-      url = "github:Mic92/sops-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
 
     # track systemd branch until merged into main
     secret-bunker-iroh = {
