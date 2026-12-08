@@ -41,8 +41,22 @@
         default = pkgs.mkShellNoCC {
           name = defaultShellName;
           NIXBOT_URL = "https://nixbot.${config.flake.domains.public}";
+          # nix-grpc-store machines name their iets builder; a grpc one needs
+          # the wheel-readable client cert
           shellHook = ''
             export name="${defaultShellName}"
+            if [ -z "''${CLAN_IETS_BUILDER-}" ] && [ -r /etc/nix-grpc-store/iets-builder ]; then
+              iets_builder=$(cat /etc/nix-grpc-store/iets-builder)
+              case $iets_builder in
+                grpc://*)
+                  if [ -r /run/nix-grpc-store/ca.crt ] && [ -r /run/nix-grpc-store/client.crt ] && [ -r /run/nix-grpc-store/client.key ]; then
+                    export CLAN_IETS_BUILDER=$iets_builder
+                  fi
+                  ;;
+                *) export CLAN_IETS_BUILDER=$iets_builder ;;
+              esac
+              unset iets_builder
+            fi
           '';
           packages = [
             clan-cli-patched

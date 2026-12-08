@@ -36,6 +36,8 @@
           machineName,
           domain,
           keyOwner,
+          keyGroup ? keyOwner,
+          keyMode ? "0400",
           extraSans ? [ ],
         }:
         let
@@ -54,7 +56,8 @@
             files."key.pem" = {
               secret = true;
               owner = keyOwner;
-              group = keyOwner;
+              group = keyGroup;
+              mode = keyMode;
             };
             runtimeInputs = [ pkgs.openssl ];
             script = ''
@@ -176,6 +179,10 @@
                   }) clientMachines;
                 };
 
+                # the devshell exports this as CLAN_IETS_BUILDER; the builder has
+                # no access rule for itself and builds through its local daemon
+                environment.etc."nix-grpc-store/iets-builder".text = "daemon";
+
                 # ygg traffic is already limited to clan peers by the yggdrasil
                 # service; on the lan only the lan clients get the port
                 networking.firewall.interfaces.ygg.allowedTCPPorts = [ port ];
@@ -233,6 +240,11 @@
                 vars = config.clan.core.vars.generators;
                 # the plugin looks for client.crt/client.key here by default
                 certDir = "/run/nix-grpc-store";
+                builderHost =
+                  builderName:
+                  lib.defaultTo (lib.defaultTo "${builderName}.${config.clan.core.settings.domain}" (
+                    self.netbirdHost clanLib exports builderName
+                  )) (self.lanAddress machine.name builderName);
               in
               {
                 imports = [
@@ -245,6 +257,9 @@
                     machineName = machine.name;
                     domain = config.clan.core.settings.domain;
                     keyOwner = "root";
+                    # wheel users run `iets build` against the builder with this identity
+                    keyGroup = "wheel";
+                    keyMode = "0440";
                   })
                 ];
 
@@ -253,22 +268,27 @@
                   nix.distributedBuilds = lib.mkDefault true;
 
                   systemd.tmpfiles.rules = [
-                    "d ${certDir} 0700 root root -"
+                    "d ${certDir} 0750 root wheel -"
+                    "L+ ${certDir}/ca.crt - - - - ${vars.${caGenerator}.files."ca.crt".path}"
                     "L+ ${certDir}/client.crt - - - - ${vars.${certGenerator}.files."cert.pem".path}"
                     "L+ ${certDir}/client.key - - - - ${vars.${certGenerator}.files."key.pem".path}"
                   ];
+
+                  # the devshell exports this as CLAN_IETS_BUILDER; iets needs only the write role
+                  environment.etc."nix-grpc-store/iets-builder" = lib.mkIf (builderMachines != { }) {
+                    text = "grpc://${builderHost (lib.head (lib.attrNames builderMachines))}:${toString port}?ca-cert=${certDir}/ca.crt&client-cert=${certDir}/client.crt&client-key=${certDir}/client.key";
+                  };
 
                   # nix.buildMachines needs the trusted role
                   nix.buildMachines = lib.mapAttrsToList (
                     builderName: builder:
                     let
                       inherit (builder) settings;
-                      host = lib.defaultTo (lib.defaultTo "${builderName}.${config.clan.core.settings.domain}" (
-                        self.netbirdHost clanLib exports builderName
-                      )) (self.lanAddress machine.name builderName);
                     in
                     {
-                      hostName = "grpc://${host}:${toString port}?ca-cert=${vars.${caGenerator}.files."ca.crt".path}";
+                      hostName = "grpc://${builderHost builderName}:${toString port}?ca-cert=${
+                        vars.${caGenerator}.files."ca.crt".path
+                      }";
                       protocol = null;
                       inherit (settings)
                         systems
