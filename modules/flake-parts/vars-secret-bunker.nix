@@ -127,18 +127,11 @@ let
                     neededFor
                     restartUnits
                     ;
-                  slug =
-                    let
-                      prefix = lib.strings.sanitizeDerivationName "${genName}-${fileName}";
-                      shortPrefix = builtins.substring 0 (lib.min 48 (builtins.stringLength prefix)) prefix;
-                      digest = builtins.substring 0 10 (builtins.hashString "sha256" "${file.rel_dir}/${fileName}");
-                    in
-                    "${shortPrefix}-${digest}";
-                  credentialId =
-                    if gen.share then
-                      "value@clan-shared-${genName}--${fileName}"
-                    else
-                      "${genName}@${fileName}@clan-host-${hostName}";
+                  # Keep unit name short so systemd's abstract AF_UNIX peer name
+                  # (<16hex>/unit/<unit>/<cred>) stays well under Linux's 108-byte sun_path limit.
+                  slug = builtins.substring 0 10 (builtins.hashString "sha256" "${file.rel_dir}/${fileName}");
+                  bunkerGroup = if gen.share then "clan-shared-${genName}--${fileName}" else "clan-host-${hostName}";
+                  credentialName = if gen.share then "value" else "${genName}--${fileName}";
                 }
             ) gen.files
           )
@@ -150,7 +143,15 @@ let
         hasInvalidPart f.genName
         || hasInvalidPart f.fileName
         || hasInvalidPart hostName
-        || (builtins.stringLength f.credentialId > 255)
+        || (builtins.stringLength f.bunkerGroup > 255)
+        || (
+          1
+          + 16
+          + 6
+          + builtins.stringLength "bunker-file-${f.slug}.service"
+          + 1
+          + builtins.stringLength f.credentialName > 107
+        )
       ) deployedSecretFiles;
 
       nonRootUserSecrets = lib.filter (
@@ -202,6 +203,14 @@ let
                 enable = deployedSecretFiles != [ ];
                 bunker = meta.id;
                 addr = bunkerAddrs;
+                units = lib.listToAttrs (
+                  map (
+                    f:
+                    lib.nameValuePair "bunker-file-${f.slug}" {
+                      group = f.bunkerGroup;
+                    }
+                  ) deployedSecretFiles
+                );
                 files = lib.listToAttrs (
                   map (
                     f:
@@ -212,7 +221,7 @@ let
                         group
                         mode
                         ;
-                      credentials = [ f.credentialId ];
+                      credentials = [ f.credentialName ];
                       # neededFor = "users" files are read by userborn in early boot;
                       # adding userborn to restartUnits creates a sysinit/basic.target cycle.
                       restartUnits =

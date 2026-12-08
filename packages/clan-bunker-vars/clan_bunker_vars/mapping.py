@@ -45,7 +45,7 @@ def deployed_coord(
         _validate_part("machine", placement_key)
         coord = SecretCoord(
             group=f"clan-host-{placement_key}",
-            name=f"{generator_name}@{var_name}",
+            name=f"{generator_name}--{var_name}",
         )
     elif placement_kind == "shared":
         coord = SecretCoord(
@@ -56,7 +56,7 @@ def deployed_coord(
         _validate_part("export", placement_key)
         coord = SecretCoord(
             group=f"clan-export-{placement_key}",
-            name=f"{generator_name}@{var_name}",
+            name=f"{generator_name}--{var_name}",
         )
     else:
         msg = f"unknown placement kind: {placement_kind}"
