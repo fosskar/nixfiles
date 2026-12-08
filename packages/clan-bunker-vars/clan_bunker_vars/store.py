@@ -992,13 +992,61 @@ class SecretStore(StoreBase):
             msg = f"failed generating admin key for {username}@{machine}: {res.stderr.strip()}"
             raise ClanError(msg)
         lines = [line.strip() for line in res.stdout.splitlines() if line.strip()]
-        if not lines:
-            log.info(
-                f"secret-bunker-iroh not yet installed on {machine}; "
-                f"re-run 'clan vars upload {machine}' after switch to register admin key",
+        if lines:
+            admin_endpoint_id = lines[-1]
+        else:
+            # First switch on a fresh machine before secret-bunker-iroh is installed:
+            # generate a key and place it directly into ~<user>/.local/share/secret-bunker-iroh/client.key.
+            home_res = host.run(
+                [
+                    "sh",
+                    "-c",
+                    f"getent passwd {quoted_user} | cut -d: -f6",
+                ],
+                RunOpts(check=True),
             )
-            return
-        admin_endpoint_id = lines[-1]
+            user_home = home_res.stdout.strip()
+            if not user_home:
+                msg = f"user {username!r} not found on {machine}"
+                raise ClanError(msg)
+            remote_dir = f"{user_home}/.local/share/secret-bunker-iroh"
+            remote_key = f"{remote_dir}/client.key"
+            exists_probe = host.run(["test", "-f", remote_key], RunOpts(check=False))
+            if exists_probe.returncode == 0:
+                log.info(
+                    f"{remote_key} already exists on {machine} without secret-bunker-iroh on PATH; "
+                    f"re-run 'clan vars upload {machine}' after switch to register it",
+                )
+                return
+            try:
+                key_bytes, admin_endpoint_id = self.backend.keygen_endpoint()
+            except BunkerCliError as exc:
+                raise ClanError(str(exc)) from exc
+            host.run(
+                [
+                    "sh",
+                    "-c",
+                    f"install -d -m 0700 -o {quoted_user} {shlex.quote(remote_dir)}",
+                ],
+                RunOpts(check=True),
+            )
+            with TemporaryDirectory(
+                prefix="bunker-adminkey-",
+                dir=_runtime_base_dir(),
+            ) as tmp:
+                local_key = Path(tmp) / "client.key"
+                local_key.touch(mode=0o600)
+                local_key.write_bytes(key_bytes)
+                local_key.chmod(0o600)
+                ssh_upload(host, local_key, Path(remote_key), file_mode=0o600)
+            host.run(
+                [
+                    "sh",
+                    "-c",
+                    f"chown {quoted_user}: {shlex.quote(remote_key)} && chmod 0600 {shlex.quote(remote_key)}",
+                ],
+                RunOpts(check=True),
+            )
         identity_name = f"clan-admin-{machine}"
         with _STORE_LOCK:
             identities = self._identities()
