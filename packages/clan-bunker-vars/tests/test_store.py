@@ -193,7 +193,7 @@ class SecretStoreTests(unittest.TestCase):
             capture_output=True,
         )
 
-        # 2. StoreBase set/get, sops migration, populate_dir, and delete
+        # 2. StoreBase set/get, populate_dir, and delete
         clan_dir = self.root / "clan"
         (clan_dir / "vars").mkdir(parents=True)
         (clan_dir / "vars" / "secret-bunker.json").write_text(
@@ -203,7 +203,6 @@ class SecretStoreTests(unittest.TestCase):
         store = SecretStore(
             FakeFlake(clan_dir, admin_machines={"laptop": "simon"}),
             backend=bunker,  # type: ignore[arg-type]
-            sops_decrypt_fn=lambda p, _env: p.read_bytes(),
         )
 
         g_tok = GeneratorId("app", PerMachine("desktop"))
@@ -236,12 +235,15 @@ class SecretStoreTests(unittest.TestCase):
         self.assertNotIn("clan-admin-oldbox", bunker.identities)
         self.assertIn("clan-admin-laptop", bunker.identities)
 
-        pw_dir = (
-            clan_dir / "vars" / "per-machine" / "desktop" / "user-password" / "hash"
-        )
-        pw_dir.mkdir(parents=True)
-        (pw_dir / "secret").write_bytes(b"$y$j9T$hash")
         g_pw = GeneratorId("user-password", PerMachine("desktop"))
+        store._set(
+            g_pw,
+            "hash",
+            b"$y$j9T$hash",
+            StoreRequest(
+                PerMachine("desktop"), deploy=["desktop"], machines=["desktop"]
+            ),
+        )
         gens = [
             FakeGenerator(g_tok, [FakeVar("token")], ["desktop"]),
             FakeGenerator(g_pw, [FakeVar("hash", needed_for="users")], ["desktop"]),

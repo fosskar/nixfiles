@@ -52,13 +52,8 @@
           "**/facter.json"
           "result"
           "**/result"
-          "sops/secrets/*"
-          "**/sops/secrets/*"
           "vars/*"
           "**/vars/*"
-          # sops-encrypted; let sops own the layout
-          "secrets.yaml"
-          "**/secrets.yaml"
         ];
 
         programs.ai-tells-lint = {
