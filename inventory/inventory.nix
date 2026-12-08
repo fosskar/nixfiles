@@ -25,6 +25,23 @@
       "${self}#phonetpm"
     ];
 
+    vars.settings = {
+      secretStore = "secret-bunker";
+      secret-bunker = {
+        host = "nixbox";
+        adminName = "simon";
+        adminMachines = {
+          desktop = "simon";
+          laptop = "simon";
+          nixworker = "simon";
+        };
+      };
+      recipients.default = [
+        "age1phone1q06sun56kfwj5fa52jtk4q74y4t0fw4fd7l722xuns06tzngnpfqucq2sdr"
+        "age1yubikey1qv60kmnf4u6r09xxvgu8k4srgt9sq4fyh8vy65s77dce656srgadztwdl2r"
+      ];
+    };
+
     inventory.machines = {
       "nixbox" = {
         tags = [
