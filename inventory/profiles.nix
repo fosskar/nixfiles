@@ -16,6 +16,7 @@
           config.flake.modules.nixos.base
           config.flake.modules.nixos.immutable
           config.flake.modules.nixos.securityFixes
+          config.flake.modules.nixos.iets
         ];
       };
     };

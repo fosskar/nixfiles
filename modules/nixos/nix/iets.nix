@@ -1,12 +1,12 @@
 {
-  flake.modules.homeManager.iets =
+  flake.modules.nixos.iets =
     {
       inputs,
       pkgs,
       ...
     }:
     {
-      home.packages = [
+      environment.systemPackages = [
         inputs.iets.packages.${pkgs.stdenv.hostPlatform.system}.default
       ];
     };
