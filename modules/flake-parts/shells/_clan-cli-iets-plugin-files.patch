@@ -1,0 +1,13 @@
+--- a/clan_lib/nix/__init__.py
++++ b/clan_lib/nix/__init__.py
+@@ -31,6 +31,10 @@
+         "--option",
+         "warn-dirty",
+         "false",
++        # iets classic falls back to the real nix whenever nix.conf sets
++        # plugin-files (nix-grpc-store clients do); no local clan command
++        # needs a client-side plugin; the daemon loads its own.
++        *(["--option", "plugin-files", ""] if local else []),
+         *flags,
+     ]
+     # The test-store override is a local directory; only add it when the
