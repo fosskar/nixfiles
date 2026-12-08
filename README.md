@@ -10,7 +10,7 @@ personal nixos infrastructure managed with [clan-core](https://docs.clan.lol/). 
 
 ## stack
 
-- [clan-core](https://docs.clan.lol/) - machine inventory, secrets (sops-nix/age), disk partitioning (disko), service roles and [clan-services](modules/clan-services/)
+- [clan-core](https://docs.clan.lol/) - machine inventory, secrets ([secret-bunker-iroh](docs/decisions/secret-management.md)), disk partitioning (disko), service roles and [clan-services](modules/clan-services/)
 - [flake-parts](https://flake.parts/) - modular flake framework
 - feature-oriented module structure - feature modules export features through `flake.modules.*`, composed through clan roles and machine imports
 - [home-manager](https://github.com/nix-community/home-manager) - user environments and desktop integration
@@ -96,6 +96,7 @@ notable migrations and tradeoffs get a decision record in [docs/decisions](docs/
 - [opencloud over nextcloud + paperless](docs/decisions/personal-cloud.md)
 - [local llama.cpp model selection](docs/decisions/local-llama-model-selection.md)
 - [zfs: legacy mountpoints for every mounted dataset](docs/decisions/zfs.md)
+- [secret-bunker-iroh over sops-nix and agenix](docs/decisions/secret-management.md)
 
 ## machines
 
