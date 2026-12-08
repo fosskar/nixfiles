@@ -3,13 +3,13 @@
   buildGo127Module,
   fetchFromGitHub,
   fetchPnpmDeps,
-  jellyfin-ffmpeg,
   makeWrapper,
   nix-update-script,
   nodejs_24,
   pkg-config,
   pnpm_10,
   pnpmConfigHook,
+  silo-ffmpeg,
   stdenvNoCC,
   vips,
 }:
@@ -93,7 +93,7 @@ buildGo127Module {
 
   # ffmpeg and ffprobe are looked up on PATH
   postInstall = ''
-    wrapProgram $out/bin/silo --suffix PATH : ${lib.makeBinPath [ jellyfin-ffmpeg ]}
+    wrapProgram $out/bin/silo --suffix PATH : ${lib.makeBinPath [ silo-ffmpeg ]}
   '';
 
   passthru = {
