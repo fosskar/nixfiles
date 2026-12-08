@@ -213,7 +213,10 @@ let
                         mode
                         ;
                       credentials = [ f.credentialId ];
-                      restartUnits = map (lib.removeSuffix ".service") f.restartUnits;
+                      # neededFor = "users" files are read by userborn in early boot;
+                      # adding userborn to restartUnits creates a sysinit/basic.target cycle.
+                      restartUnits =
+                        if f.neededFor == "users" then [ ] else map (lib.removeSuffix ".service") f.restartUnits;
                     }
                   ) deployedSecretFiles
                 );
