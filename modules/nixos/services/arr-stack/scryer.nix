@@ -70,7 +70,7 @@
             return pathlib.Path(path).read_text().strip()
 
 
-        def wait_ready(url):
+        def wait_ready(url, label="scryer"):
             last_err = None
             for _ in range(60):
                 try:
@@ -80,7 +80,7 @@
                 except Exception as err:
                     last_err = err
                 time.sleep(2)
-            raise SystemExit(f"scryer not ready at {url}: {last_err}")
+            raise SystemExit(f"{label} not ready at {url}: {last_err}")
 
 
         def graphql(url, api_key, query, variables=None):
@@ -415,6 +415,10 @@
                     raise SystemExit("timed out waiting for jellyfin plugin install")
                 print("installed jellyfin/silo notification plugin")
 
+            # scryer probes /System/Info/Public when creating or updating a
+            # Jellyfin media server connection; wait for silo to finish starting
+            wait_ready(f"{cfg['baseUrl'].rstrip('/')}/System/Info/Public", label="silo")
+
             servers = graphql(url, api_key, LIST_MEDIA_SERVERS)["mediaServerConnections"]
             existing = next(
                 (s for s in servers if s["provider"] == "JELLYFIN" and s["displayName"] == "Silo"),
@@ -570,7 +574,8 @@
           ]
           ++ lib.optional syncSabnzbd "sabnzbd-api.service"
           ++ lib.optional syncWeaver "weaver.service"
-          ++ lib.optional syncProwlarr "prowlarr-api.service";
+          ++ lib.optional syncProwlarr "prowlarr-api.service"
+          ++ lib.optional syncSilo "silo.service";
           requires = [
             "scryer.service"
           ]
