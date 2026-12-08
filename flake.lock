@@ -137,11 +137,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1796680561,
-        "narHash": "sha256-uwMm3uM9PePV1H0v0SJlICK0k9leeigW8BRw40bzCpg=",
-        "rev": "7541737602b1f9aa6be9d69ef948eefa106f5fe1",
+        "lastModified": 1796688969,
+        "narHash": "sha256-vnhuWGjQhIvFSEMTGPOEHGDhKxnfuITyCqNOc6l8+fE=",
+        "rev": "9c730b664ab45320c12083a2d706569df0b795e2",
         "type": "tarball",
-        "url": "https://git.clan.lol/api/v1/repos/clan/clan-community/archive/7541737602b1f9aa6be9d69ef948eefa106f5fe1.tar.gz"
+        "url": "https://git.clan.lol/api/v1/repos/clan/clan-community/archive/9c730b664ab45320c12083a2d706569df0b795e2.tar.gz"
       },
       "original": {
         "type": "tarball",
@@ -1735,11 +1735,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796276933,
-        "narHash": "sha256-E2C564piKu5af5zZVZh2xQjz/eH45Dj8o8xRGfzT5L0=",
+        "lastModified": 1796678579,
+        "narHash": "sha256-2Q/NnIZQfZPvRPTXRUA0+3CCPJ8MvgqtYmSM3Q+wz0s=",
         "owner": "numtide",
         "repo": "treefmt-nix",
-        "rev": "6a8b297e5511e51b6da5b6c72de8ff85aba1dcaf",
+        "rev": "a6b1779a5e91ce6f4533c1dba3317c5f2d71510a",
         "type": "github"
       },
       "original": {
