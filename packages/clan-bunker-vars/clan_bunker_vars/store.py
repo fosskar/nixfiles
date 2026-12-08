@@ -653,7 +653,7 @@ class SecretStore(StoreBase):
             return None
 
         cache = self._cache()
-        if machine == server_host and cache.server_bootstrap_pending:
+        if cache.server_bootstrap_pending:
             return None
 
         try:
@@ -697,7 +697,7 @@ class SecretStore(StoreBase):
     ) -> None:
         cfg = self._ensure_bootstrapped()
         cache = self._cache()
-        if machine == cfg.server_host and cache.server_bootstrap_pending:
+        if cache.server_bootstrap_pending:
             return
         try:
             self.ensure_machine_identity(machine)
