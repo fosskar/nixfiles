@@ -1,6 +1,6 @@
 # secret-bunker-iroh over sops-nix and agenix
 
-this repo stores all runtime secrets in [secret-bunker-iroh](https://github.com/Mic92/secret-bunker-iroh) hosted on `nixbox`, wired into `clan vars` through a custom `secret-bunker` store backend (`packages/clan-bunker-vars/` and `modules/flake-parts/vars-secret-bunker.nix`). no encrypted secret files or `sops/` metadata live in git.
+this repo stores all runtime secrets in [secret-bunker-iroh](https://github.com/Mic92/secret-bunker-iroh) hosted on `nixbox`, wired into `clan vars` through a custom `secret-bunker` store backend ([`packages/clan-bunker-vars/`](../../packages/clan-bunker-vars/) and [`modules/flake-parts/vars-secret-bunker.nix`](../../modules/flake-parts/vars-secret-bunker.nix)). no encrypted secret files or `sops/` metadata live in git.
 
 scope: how `clan vars` secrets are stored, synced to hosts, rotated, and recovered across the six-host fleet. public `vars/` (`secret = false`: ssh pubkeys, yggdrasil ips, tls certs, machine ids) remain in git because nixbot ci and local builds need them at eval time without bunker access.
 
@@ -25,7 +25,7 @@ the alternative considered alongside `secret-bunker-iroh` was dropping clan alto
 
 ## key model and design choices
 
-- **separate `client.key` per admin workstation (`adminMachines`).** `inventory/inventory.nix` lists `adminMachines = { desktop = "simon"; laptop = "simon"; nixworker = "simon"; }`. on `clan machines update` (or `clan vars upload`), each workstation generates its own `~/.local/share/secret-bunker-iroh/client.key` locally via `secret-bunker-iroh key generate client` (falling back to upload only on a fresh machine before the cli is installed), and only its public `EndpointId` is registered as `clan-admin-<machine>` (`service-admin`). removing a host from `adminMachines` automatically revokes its `clan-admin-<machine>` identity on the next `clan` run.
+- **separate `client.key` per admin workstation (`adminMachines`).** [`inventory/inventory.nix`](../../inventory/inventory.nix) lists `adminMachines = { desktop = "simon"; laptop = "simon"; nixworker = "simon"; }`. on `clan machines update` (or `clan vars upload`), each workstation generates its own `~/.local/share/secret-bunker-iroh/client.key` locally via `secret-bunker-iroh key generate client` (falling back to upload only on a fresh machine before the cli is installed), and only its public `EndpointId` is registered as `clan-admin-<machine>` (`service-admin`). removing a host from `adminMachines` automatically revokes its `clan-admin-<machine>` identity on the next `clan` run.
 - **plain `client.key` for now (no age/yubikey wrapper).** `iroh` requires raw ed25519 private key bytes in memory and cannot delegate signing to `ssh-agent` or a yubikey smartcard. wrapping `client.key` with `age` + yubikey/`phonetpm` was tested first and dropped to keep daily workflow simple and match upstream `secret-bunker-iroh`.
 - **`backup.age` and `server.key` stay offline in proton pass.** generated once during initial `nixbox` bootstrap, saved into proton pass, and deleted from `~/.local/share/secret-bunker-iroh/` on workstations. `server.key` lives on `nixbox` at `/var/lib/bunker-creds/server.key`; `backup.age` is only needed if `nixbox`'s disk dies and `bunker.sqlite` must be recovered.
 - **no overrides on upstream systemd units.** `bunker.service`, `bunker-creds.service`, `bunker-creds.socket`, `bunker-creds-keygen.service`, and `bunker-file-*` run verbatim from upstream `secret-bunker-iroh`.
@@ -58,15 +58,15 @@ the alternative considered alongside `secret-bunker-iroh` was dropping clan alto
 
 ## re-evaluate when
 
-- `secret-bunker-iroh` merges `systemd` into `main` (drop `/systemd` from the flake input url in `flake.nix`).
+- `secret-bunker-iroh` merges `systemd` into `main` (drop `/systemd` from the flake input url in [`flake.nix`](../../flake.nix)).
 - `iroh` or `secret-bunker-iroh` adds hardware-signer / `ssh-agent` support, or agent sandboxing on `nixworker` makes re-introducing yubikey/`phonetpm` protection on `client.key` worth the friction.
-- `clan-core` gains a first-party secret-bunker vars backend that can replace `packages/clan-bunker-vars/`.
+- `clan-core` gains a first-party secret-bunker vars backend that can replace [`packages/clan-bunker-vars/`](../../packages/clan-bunker-vars/).
 
 ## repo wiring
 
-- `modules/flake-parts/vars-secret-bunker.nix`: clan vars store extension, `services.bunker` on `nixbox`, `services.bunker-creds` on all hosts, `VACUUM INTO` borg backup hook, `clan-bunker-vars-tests` check
-- `packages/clan-bunker-vars/`: python `StoreBase` backend (`store.py`, `bunker_cli.py`, `mapping.py`, `tests/test_store.py`)
-- `inventory/inventory.nix`: `secretStore = "secret-bunker"`, `host = "nixbox"`, `adminMachines`
-- `vars/secret-bunker.json`: public bunker metadata (`id`, `adminId`, `backupPubkey`)
-- `modules/nixos/boot/preservation/default.nix`: `/var/lib/bunker-creds` persisted `inInitrd = true`
-- `modules/flake-parts/shells/devShells.nix`: `clan-cli` `PYTHONPATH` + `CLAN_BUNKER_ADDR` direct lan discovery
+- [`modules/flake-parts/vars-secret-bunker.nix`](../../modules/flake-parts/vars-secret-bunker.nix): clan vars store extension, `services.bunker` on `nixbox`, `services.bunker-creds` on all hosts, `VACUUM INTO` borg backup hook, `clan-bunker-vars-tests` check
+- [`packages/clan-bunker-vars/`](../../packages/clan-bunker-vars/): python `StoreBase` backend ([`store.py`](../../packages/clan-bunker-vars/clan_bunker_vars/store.py), [`bunker_cli.py`](../../packages/clan-bunker-vars/clan_bunker_vars/bunker_cli.py), [`mapping.py`](../../packages/clan-bunker-vars/clan_bunker_vars/mapping.py), [`tests/test_store.py`](../../packages/clan-bunker-vars/tests/test_store.py))
+- [`inventory/inventory.nix`](../../inventory/inventory.nix): `secretStore = "secret-bunker"`, `host = "nixbox"`, `adminMachines`
+- [`vars/secret-bunker.json`](../../vars/secret-bunker.json): public bunker metadata (`id`, `adminId`, `backupPubkey`)
+- [`modules/nixos/boot/preservation/default.nix`](../../modules/nixos/boot/preservation/default.nix): `/var/lib/bunker-creds` persisted `inInitrd = true`
+- [`modules/flake-parts/shells/devShells.nix`](../../modules/flake-parts/shells/devShells.nix): `clan-cli` `PYTHONPATH` + `CLAN_BUNKER_ADDR` direct lan discovery
