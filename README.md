@@ -1,4 +1,12 @@
-<p align="center">
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/logo/banner-light.svg">
+    <img src="docs/logo/banner-dark.svg" alt="nixfiles" height="44">
+  </picture>
+</p>
+
+<p>
   <a href="https://nixbot.fosskar.eu/repos/github/fosskar/nixfiles"><img src="https://nixbot.fosskar.eu/badge/a90f69ca-78e7-4d60-b303-b411de630dcc.svg" alt="nixbot"/></a>
 </p>
 

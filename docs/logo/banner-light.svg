@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="196" height="44" viewBox="0 0 196 44" fill="none">
+  <text x="0" y="32" fill="#656d76" font-family="ui-monospace, 'JetBrains Mono', 'Fira Code', SFMono-Regular, Menlo, monospace" font-size="26" font-weight="400">~/</text>
+  <text x="34" y="32" fill="#1f2328" font-family="ui-monospace, 'JetBrains Mono', 'Fira Code', SFMono-Regular, Menlo, monospace" font-size="28" font-weight="600" letter-spacing="-0.03em">nixfiles</text>
+  <rect x="176" y="10" width="9" height="24" rx="1.5" fill="#1a7f37" fill-opacity="0.9"/>
+</svg>
