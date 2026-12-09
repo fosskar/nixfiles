@@ -5,7 +5,7 @@ go 1.26.7
 require (
 	github.com/cs3org/go-cs3apis v0.0.0-20261208143954-8b0b19792b0b
 	github.com/nats-io/nats.go v1.56.0
-	google.golang.org/grpc v1.85.0
+	google.golang.org/grpc v1.85.1
 )
 
 require (
