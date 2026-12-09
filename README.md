@@ -8,7 +8,6 @@ personal nixos infrastructure managed with [clan-core](https://docs.clan.lol/). 
 
 - [clan-core](https://docs.clan.lol/) - machine inventory, secrets ([secret-bunker-iroh](docs/decisions/secret-management.md)), disk partitioning (disko), service roles and [clan-services](modules/clan-services/)
 - [flake-parts](https://flake.parts/) - modular flake framework
-- feature-oriented module structure - feature modules export features through `flake.modules.*`, composed through clan roles and machine imports
 - [home-manager](https://github.com/nix-community/home-manager) - user environments and desktop integration
 - [preservation](https://github.com/nix-community/preservation) - opt-in state persistence with ephemeral roots; see [why preservation over impermanence](docs/decisions/state-persistence.md)
 - openwrt home network declarative router/ap management
