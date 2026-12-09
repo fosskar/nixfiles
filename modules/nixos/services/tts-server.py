@@ -72,8 +72,8 @@ def load_model():
     else:
         kwargs["dtype"] = torch.bfloat16
     loaded = OmniVoice.from_pretrained(repo, **kwargs)
-    # bidirectional diffusion recomputes the full sequence every step, so the
-    # kv cache huggingface allocates per forward is pure overhead
+    # bidirectional diffusion recomputes the full sequence; kv cache is pure
+    # overhead
     if hasattr(loaded, "llm") and hasattr(loaded.llm, "config"):
         loaded.llm.config.use_cache = False
     return loaded
