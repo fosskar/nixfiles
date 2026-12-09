@@ -67,7 +67,7 @@ imports are the enable mechanism. each feature owns its integrations: dashboard 
 
 **desktop**
 
-- niri with [noctalia-shell](https://github.com/noctalia-dev/noctalia-shell)
+- [umbriel](https://github.com/noctalia-dev/umbriel) with [noctalia-shell](https://github.com/noctalia-dev/noctalia-shell)
 - [noctalia v5 plugins](modules/home-manager/desktop/noctalia/plugins/) - luau plugins shipped straight from the repo as a local plugin source
 
 **everything else**
