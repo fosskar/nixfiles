@@ -49,7 +49,7 @@ PAGE = """\
   const defaults = {{
     colorScheme: "system",
     protocol: "https",
-    sort: "updated",
+    sort: "last-pushed",
     filter: "",
     fontSize: 18,
     "hints.enable": true,
@@ -349,7 +349,7 @@ SCRIPT = r"""
   const settingTypes = {
     colorScheme: { enum: ["system", "dark", "light"] },
     protocol: { enum: ["https", "ssh"] },
-    sort: { enum: ["updated", "name", "language"] },
+    sort: { enum: ["last-pushed", "name", "language"] },
     filter: { string: true },
     fontSize: { min: 12, max: 24 },
     "hints.enable": { bool: true },
@@ -357,7 +357,7 @@ SCRIPT = r"""
   const defaults = {
     colorScheme: "system",
     protocol: "https",
-    sort: "updated",
+    sort: "last-pushed",
     filter: "",
     fontSize: 18,
     "hints.enable": true,
@@ -486,6 +486,7 @@ SCRIPT = r"""
       const cmd = cloneCmd(r);
       const lines = [
         `  <span class="k">${esc(nixKey(r.label))}</span> <span class="p">=</span> <span class="p">{</span>`,
+        `<span class="line-row">    <span class="k">clone</span> <span class="p">=</span> <button class="copy path" type="button" data-copy="${esc(cmd)}">${esc(nixStr(cmd))}</button><span class="p">;</span><span class="hint" aria-hidden="true">  # click to copy</span></span>`,
       ];
       if (r.description) {
         lines.push(
@@ -499,14 +500,11 @@ SCRIPT = r"""
       }
       if (r.updated) {
         lines.push(
-          `    <span class="k">updated</span> <span class="p">=</span> <span class="s">${esc(nixStr(r.updated))}</span><span class="p">;</span>`,
+          `    <span class="k">last-pushed</span> <span class="p">=</span> <span class="s">${esc(nixStr(r.updated))}</span><span class="p">;</span>`,
         );
       }
       lines.push(
         `<span class="line-row">    <span class="k">url</span> <span class="p">=</span> <a class="ext" href="${esc(r.url)}">${esc(nixStr(r.url))}<span class="arrow" aria-hidden="true">↗</span></a><span class="p">;</span><span class="hint" aria-hidden="true">  # opens tangled.org</span></span>`,
-      );
-      lines.push(
-        `<span class="line-row">    <span class="k">clone</span> <span class="p">=</span> <button class="copy path" type="button" data-copy="${esc(cmd)}">${esc(nixStr(cmd))}</button><span class="p">;</span><span class="hint" aria-hidden="true">  # click to copy</span></span>`,
       );
       lines.push(`  <span class="p">};</span>`);
       return lines.join("\n");
@@ -749,6 +747,7 @@ def render_static_repos(repos: list[dict[str, Any]]) -> str:
         cmd = f"git clone https://{HOST}/{r['path']}"
         lines = [
             f'  <span class="k">{escape(nix_key(r["label"]))}</span> <span class="p">=</span> <span class="p">{{</span>',
+            f'<span class="line-row">    <span class="k">clone</span> <span class="p">=</span> <button class="copy path" type="button" data-copy="{escape(cmd)}">{escape(nix_str(cmd))}</button><span class="p">;</span><span class="hint" aria-hidden="true">  # click to copy</span></span>',
         ]
         if r["description"]:
             lines.append(
@@ -760,13 +759,10 @@ def render_static_repos(repos: list[dict[str, Any]]) -> str:
             )
         if r["updated"]:
             lines.append(
-                f'    <span class="k">updated</span> <span class="p">=</span> <span class="s">{escape(nix_str(r["updated"]))}</span><span class="p">;</span>'
+                f'    <span class="k">last-pushed</span> <span class="p">=</span> <span class="s">{escape(nix_str(r["updated"]))}</span><span class="p">;</span>'
             )
         lines.append(
             f'<span class="line-row">    <span class="k">url</span> <span class="p">=</span> <a class="ext" href="{escape(r["url"])}">{escape(nix_str(r["url"]))}<span class="arrow" aria-hidden="true">↗</span></a><span class="p">;</span><span class="hint" aria-hidden="true">  # opens tangled.org</span></span>'
-        )
-        lines.append(
-            f'<span class="line-row">    <span class="k">clone</span> <span class="p">=</span> <button class="copy path" type="button" data-copy="{escape(cmd)}">{escape(nix_str(cmd))}</button><span class="p">;</span><span class="hint" aria-hidden="true">  # click to copy</span></span>'
         )
         lines.append('  <span class="p">};</span>')
         blocks.append("\n".join(lines))
@@ -802,7 +798,7 @@ def render(repos: list[dict[str, Any]], indexed: str) -> str:
 
     tangled_url = f"https://tangled.org/{OWNER_HANDLE}"
     count_comment = (
-        f"# repos.nix — {len(normalized)} repositories (https, by updated)"
+        f"# repos.nix — {len(normalized)} repositories (https, by last-pushed)"
         if normalized
         else "# repos.nix — no repositories indexed yet"
     )
@@ -834,7 +830,7 @@ def render(repos: list[dict[str, Any]], indexed: str) -> str:
         '  <span class="k">knot.settings</span> <span class="p">=</span> <span class="p">{</span>',
         '<span class="line-row">    <span class="k">colorScheme</span> <span class="p">=</span> <span class="set">"<button class="v" type="button" data-setting="colorScheme" data-key="knot.settings.colorScheme" aria-label="knot.settings.colorScheme">system</button>"</span><span class="p">;</span><span class="hint" aria-hidden="true"></span></span>',
         '<span class="line-row">    <span class="k">protocol</span> <span class="p">=</span> <span class="set">"<button class="v" type="button" data-setting="protocol" data-key="knot.settings.protocol" aria-label="knot.settings.protocol">https</button>"</span><span class="p">;</span><span class="hint" aria-hidden="true"></span></span>',
-        '<span class="line-row">    <span class="k">sort</span> <span class="p">=</span> <span class="set">"<button class="v" type="button" data-setting="sort" data-key="knot.settings.sort" aria-label="knot.settings.sort">updated</button>"</span><span class="p">;</span><span class="hint" aria-hidden="true"></span></span>',
+        '<span class="line-row">    <span class="k">sort</span> <span class="p">=</span> <span class="set">"<button class="v" type="button" data-setting="sort" data-key="knot.settings.sort" aria-label="knot.settings.sort">last-pushed</button>"</span><span class="p">;</span><span class="hint" aria-hidden="true"></span></span>',
         '<span class="line-row filter-wrap">    <span class="k">filter</span> <span class="p">=</span> <span class="set">"<input class="v" type="text" spellcheck="false" autocomplete="off" data-setting="filter" data-key="knot.settings.filter" aria-label="knot.settings.filter" value="">"</span><span class="p">;</span><span class="hint" aria-hidden="true">  # click and type to filter</span></span>',
         '<span class="line-row">    <span class="k">fontSize</span> <span class="p">=</span> <span class="set"><span class="v" contenteditable="plaintext-only" spellcheck="false" role="textbox" data-setting="fontSize" data-key="knot.settings.fontSize" aria-label="knot.settings.fontSize">18</span></span><span class="p">;</span><span class="hint" aria-hidden="true">  # type a number</span></span>',
         '<span class="err" data-err="knot.settings.fontSize" style="padding-left: 4ch" role="alert" hidden></span><span class="line-row">    <span class="k">hints.enable</span> <span class="p">=</span> <span class="set"><button class="v" type="button" data-setting="hints.enable" data-key="knot.settings.hints.enable" aria-label="knot.settings.hints.enable">true</button></span><span class="p">;</span><span class="hint" aria-hidden="true"></span></span>',
