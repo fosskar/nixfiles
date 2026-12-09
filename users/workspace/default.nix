@@ -89,9 +89,6 @@ in
       # Export in shellInit: non-login herdr panes skip hm-session-vars.
       programs.fish.shellInit = ''
         set -gx EDITOR ${lib.getExe pkgs.micro}
-        # Prefer forwarded YubiKey GPG for sops; fall back to phonetpm "age" key.
-        set -gx SOPS_AGE_KEY_CMD "phonetpm identity age"
-        set -gx SOPS_DECRYPTION_ORDER pgp,age
       '';
 
       programs.git.signing.key = "${phoneSshKey}";

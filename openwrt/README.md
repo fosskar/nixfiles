@@ -166,7 +166,6 @@ openwrt/
     common.nix                  # shared device settings (ssh, beszel, timezone, secrets)
     roaming.nix                 # 802.11r/k + usteer wifi roaming contract
   devices/
-    secrets.yaml                # shared sops secrets (age/yubikey)
     router/
       config.nix                # device config
       files/                    # extra config files pushed to device (plus adguardhome.yaml reference)

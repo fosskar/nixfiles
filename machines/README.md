@@ -8,7 +8,7 @@ machine configs are composition edges: feature modules are exposed through `flak
 
 ### secrets and rollback
 
-rollback wipes root on every boot, so the preservation module sets `clan.core.vars.sops.secretUploadDirectory` to `/persist/var/lib/sops-nix`. `clan machines install` and `clan machines update` upload the age key and activation secrets there, and sops reads the key from there, so a machine can be installed with preservation enabled from the start.
+rollback wipes root on every boot, so `vars-secret-bunker.nix` sets `clan.core.vars.settings.secret-bunker.secretLocation` to `/persist/var/lib/bunker-creds` on preservation hosts (and preservation bind-mounts `/var/lib/bunker-creds` in initrd). `clan machines install` and `clan machines update` upload the host identity key and early-boot user files there, so a machine can be installed with preservation enabled from the start.
 
 ---
 

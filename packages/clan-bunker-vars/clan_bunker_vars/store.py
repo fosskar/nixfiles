@@ -758,7 +758,7 @@ class SecretStore(StoreBase):
                     RunOpts(check=False),
                 )
                 if active.returncode != 0:
-                    # Seed early-boot user files from legacy sops on first bunker-host deploy.
+                    # Seed early-boot user files on first bunker-host deploy before bunker.service starts.
                     if "users" in phases:
                         with TemporaryDirectory(
                             prefix="bunker-users-",
