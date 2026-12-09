@@ -1,13 +1,14 @@
-# open URLs and files sent from the workspace host in the local browser. the
-# workspace host forwards its /run/user/1000/remote-open.sock here via ssh
-# RemoteForward (client.nix); the remote-open shim in host-remote-open.nix
-# writes one URL per connection.
+# handle URL, file, and notification requests sent from the workspace host.
+# the workspace host forwards its /run/user/1000/remote-open.sock here via ssh
+# RemoteForward (client.nix); remote-open serve reads one JSON-framed request
+# from the systemd socket, confirms URLs via xdg-desktop-portal and files via
+# zenity, and replies with ok/error.
 _: {
   flake.modules.homeManager.workspaceClient =
-    { pkgs, ... }:
+    { pkgs, lib, ... }:
     {
       systemd.user.sockets.remote-open = {
-        Unit.Description = "remote xdg-open socket";
+        Unit.Description = "remote-open request socket";
         Socket = {
           ListenStream = "%t/remote-open.sock";
           Accept = true;
@@ -16,35 +17,21 @@ _: {
       };
 
       systemd.user.services."remote-open@" = {
-        Unit.Description = "open remotely requested URL";
+        Unit.Description = "handle remotely requested open or notification";
         Service = {
           StandardInput = "socket";
-          ExecStart = toString (
-            pkgs.writeShellScript "remote-open-handler" ''
-              read -r line || exit 0
-              case "$line" in
-                http://* | https://*) exec ${pkgs.xdg-utils}/bin/xdg-open "$line" ;;
-                "file "*)
-                  # workspace shim streams file content after this header; the
-                  # named file only exists on the remote host, so open a local copy
-                  name=''${line#file }
-                  case "$name" in
-                    */* | .* | "" | *.desktop)
-                      echo "remote-open: refusing file name: $name" >&2
-                      exit 1
-                      ;;
-                  esac
-                  dir=$(${pkgs.coreutils}/bin/mktemp -d -t remote-open.XXXXXX)
-                  ${pkgs.coreutils}/bin/cat > "$dir/$name"
-                  exec ${pkgs.xdg-utils}/bin/xdg-open "$dir/$name"
-                  ;;
-                *)
-                  echo "remote-open: refusing non-http url: $line" >&2
-                  exit 1
-                  ;;
-              esac
-            ''
-          );
+          StandardOutput = "socket";
+          Environment = [
+            "PATH=${
+              lib.makeBinPath [
+                pkgs.systemd
+                pkgs.xdg-utils
+                pkgs.libnotify
+                pkgs.zenity
+              ]
+            }"
+          ];
+          ExecStart = "${lib.getExe pkgs.local.remote-open} serve";
         };
       };
     };
