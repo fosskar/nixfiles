@@ -99,13 +99,14 @@ notable migrations and tradeoffs get a decision record in [docs/decisions](docs/
 
 topology, networks, and per-machine details are in [machines/README.md](machines/README.md).
 
-| machine   | type        | description                | specs                                                                                          |
-| --------- | ----------- | -------------------------- | ---------------------------------------------------------------------------------------------- |
-| desktop   | desktop     | daily driver workstation   | dyi: ryzen 7 7800x3d, rx 7800xt, 32gb ddr5                                                     |
-| laptop    | laptop      | remote work                | framework 13: ryzen ai 5 340, radeon 840m, 32gb                                                |
-| nixbox    | home server | self-hosted services       | dyi: ryzen 7 5700x, 64gb, nvidia rtx pro 4000 backwell sff, 4x6tb + 2x960gb ssd, 2x16gb optane |
-| nixworker | home server | ci, remote builder, cache  | minisforum ms-a2: ryzen 9 9955hx, intel arc pro b50, 96gb ddr5                                 |
-| gateway   | vps         | gw/reverse proxy (netbird) | hetzner cx23: 2vcpu, 4gb ram, 40gb ssd                                                         |
+| machine                          | type        | description                | specs                                                                                           |
+| -------------------------------- | ----------- | -------------------------- | ----------------------------------------------------------------------------------------------- |
+| [desktop](machines/desktop/)     | desktop     | daily driver workstation   | diy: ryzen 7 7800x3d, rx 7800xt, 32gb ddr5                                                      |
+| [laptop](machines/laptop/)       | laptop      | remote work                | framework 13: ryzen ai 5 340, radeon 840m, 32gb                                                 |
+| [nixbox](machines/nixbox/)       | home server | self-hosted services       | diy: ryzen 7 5700x, 64gb, nvidia rtx pro 4000 blackwell sff, 4x6tb + 2x960gb ssd, 2x16gb optane |
+| [nixworker](machines/nixworker/) | home server | ci, remote builder, cache  | minisforum ms-a2: ryzen 9 9955hx, intel arc pro b50, 96gb ddr5                                  |
+| [gateway](machines/gateway/)     | vps         | gw/reverse proxy (netbird) | hetzner cx23: 2vcpu, 4gb ram, 40gb ssd                                                          |
+| [ha-green](machines/ha-green/)   | sbc         | home assistant             | home assistant green: rk3566 (aarch64), 4gb ram, 32gb emmc                                      |
 
 ## credits
 
