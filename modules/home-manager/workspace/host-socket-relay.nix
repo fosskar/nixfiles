@@ -21,7 +21,7 @@ _: {
             agent="''${s%.${name}}.ssh-agent"
             SSH_AUTH_SOCK="$agent" ${pkgs.coreutils}/bin/timeout 2 ${pkgs.openssh}/bin/ssh-add -l >/dev/null 2>&1
             case $? in
-              0 | 1) exec ${pkgs.socat}/bin/socat STDIO UNIX-CONNECT:"$s" ;;
+              0 | 1) exec ${pkgs.socat}/bin/socat -t 60 STDIO UNIX-CONNECT:"$s" ;;
             esac
           done
           ${lib.optionalString (name == "ssh-agent") ''

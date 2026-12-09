@@ -1,6 +1,11 @@
 _: {
   flake.modules.homeManager.workspaceClient =
-    { pkgs, lib, ... }:
+    {
+      config,
+      pkgs,
+      lib,
+      ...
+    }:
     {
       systemd.user.sockets.remote-portal = {
         Unit.Description = "remote-portal request socket";
@@ -24,7 +29,7 @@ _: {
                 pkgs.libnotify
                 pkgs.zenity
               ]
-            }"
+            }:${config.home.profileDirectory}/bin:/etc/profiles/per-user/${config.home.username}/bin:/run/current-system/sw/bin"
           ];
           ExecStart = "${lib.getExe pkgs.local.remote-portal} serve";
         };
