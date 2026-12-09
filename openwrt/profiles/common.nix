@@ -14,7 +14,7 @@
 
     beszelTokenSecret = lib.mkOption {
       type = lib.types.str;
-      description = "sops key holding the beszel-agent token for this device";
+      description = "bunker secret key holding the beszel-agent token for this device";
     };
 
     beszelFingerprint = lib.mkOption {
@@ -38,7 +38,7 @@
     ];
 
     uci = {
-      secrets.sops.files = [ ../devices/secrets.yaml ];
+      secrets.bunker.groups = [ "openwrt" ];
 
       exclusive = [
         "beszel-agent"
