@@ -27,6 +27,7 @@ users/            per-user home-manager composition
 packages/         local packages, exposed as flake packages and pkgs.local.*
 openwrt/          router and access point config, rendered to uci
 templates/        flake templates for new projects, modules, and clan services
+vars/             public clan vars (pubkeys, certs, ips) and secret-bunker metadata
 ```
 
 imports are the enable mechanism. each feature owns its integrations: dashboard tile, health check, reverse proxy route, grafana dashboards, and alerts; homepage and gatus collect them across hosts, so there is no central service registry.
