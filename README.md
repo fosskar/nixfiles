@@ -15,7 +15,10 @@ personal nixos infrastructure managed with [clan-core](https://docs.clan.lol/). 
 ## layout
 
 ```
+docs/             decision records, runbooks, and hardware notes
+images/           installer images, live iso, and vm base image
 inventory/        clan inventory: machines, tags, service instances and role assignment
+lib/              shared nix helpers
 machines/<name>/  host-local composition, hardware, disks
 modules/
   nixos/          nixos features: common roles, services, hardware, filesystems, boot
@@ -23,10 +26,11 @@ modules/
   clan-services/  reusable clan services with roles and vars
   llm/            coding agent configs, skills, souls
   flake-parts/    flake-level wiring: hosts, domains, packages, ci effects, openwrt
-users/            per-user home-manager composition
-packages/         local packages, exposed as flake packages and pkgs.local.*
 openwrt/          router and access point config, rendered to uci
+overlays/         nixpkgs overlays (stable, small, and patched packages)
+packages/         local packages, exposed as flake packages and pkgs.local.*
 templates/        flake templates for new projects, modules, and clan services
+users/            per-user home-manager composition
 vars/             public clan vars (pubkeys, certs, ips) and secret-bunker metadata
 ```
 
