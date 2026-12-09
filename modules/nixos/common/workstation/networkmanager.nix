@@ -10,6 +10,9 @@
       # network-addresses-<if> units that fight it
       hardware.facter.detected.dhcp.enable = false;
 
+      # resolve .local on trusted networks without advertising the workstation on public wifi
+      services.resolved.settings.Resolve.MulticastDNS = "resolve";
+
       networking = {
         useDHCP = lib.mkDefault false;
         useNetworkd = lib.mkForce false;
