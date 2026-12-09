@@ -8,20 +8,20 @@
   nix-update-script,
 }:
 let
-  version = "0.14.0";
+  version = "0.15.0";
 
   src = fetchFromGitHub {
     owner = "Noooste";
     repo = "garage-ui";
     tag = "v${version}";
-    hash = "sha256-XlzNHTSHr8jJUPHmbyxy71hbjHt46fLPk8n8J0oAfLc=";
+    hash = "sha256-a6ObjT3ce/s9vdMHF6I3GWG712nlAVQSJ8l4RlKJX00=";
   };
 
   frontend = buildNpmPackage {
     pname = "garage-ui-frontend";
     inherit version src;
     sourceRoot = "${src.name}/frontend";
-    npmDepsHash = "sha256-5WCijC0b8iXKupE/6n9CqWtD+sfK4pgi4MnOOI1XqJA=";
+    npmDepsHash = "sha256-6E7QR9AvTaJlzkLP+N9n5IXfKI29e4qwypr2biomGV8=";
     installPhase = ''
       runHook preInstall
       cp -r dist $out
