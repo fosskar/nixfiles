@@ -20,8 +20,7 @@ _: {
             tls = true;
             tls_starttls = true;
             inherit (smtp) host port from;
-            # read the username from a runtime secret via msmtp's `eval`
-            # directive so it stays out of the nix store and the repo.
+            # keep username out of /nix/store via msmtp eval
             eval = ''echo user "$(${pkgs.coreutils}/bin/cat ${varsPath.files.username.path})"'';
             passwordeval = "${pkgs.coreutils}/bin/cat ${varsPath.files.password.path}";
           };

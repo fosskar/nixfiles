@@ -27,8 +27,7 @@
         # offline_access requires explicit consent on new authorization, not token refresh.
         consent_mode = "pre-configured";
         pre_configured_consent_duration = "1y";
-        # extend refresh-token lifespan (default 90m) so idle native clients keep
-        # their session; scoped to opencloud via the custom lifespan profile below.
+        # extend refresh-token lifespan (default 90m) for idle native clients
         lifespan = "opencloud";
         authorization_policy = "users";
         claims_policy = "groups_in_id_token";
@@ -49,13 +48,9 @@
         token_endpoint_auth_method = "none";
       };
 
-      # merged into upstream defaults by the proxy (deepMerge, lists concatenated),
-      # so only additions need listing here. stays in this file because
-      # PROXY_CSP_CONFIG_FILE_LOCATION is a single generated file.
+      # merged into upstream CSP defaults (lists concatenated), so only additions are listed
       cspConfig = {
         directives = {
-          # maps app: pmtiles and glyphs from the garage bucket, maplibre web
-          # workers from blob:
           connect-src = oidcOrigins ++ [
             "blob:"
             "https://${mapsHost}/"
@@ -72,8 +67,6 @@
         };
       };
 
-      # web extensions for WEB_ASSET_APPS_PATH; restart to pick up changes.
-      # linkFarm gives every extension its own dir named like its apps.yaml key
       webApps = pkgs.linkFarm "opencloud-web-apps" (
         map
           (app: {
@@ -173,8 +166,6 @@
         services.tika = {
           enable = true;
           enableOcr = true;
-          # tika defaults to language=eng at runtime; include german models for
-          # proper umlaut/ß recognition in scanned documents
           configFile = pkgs.writeText "tika-config.xml" ''
             <properties>
               <parsers>
@@ -192,9 +183,7 @@
           listenAddress = "127.0.0.1";
           port = 9998;
         };
-        # tika is Type=simple and the jvm binds seconds later; opencloud's search
-        # service fails 5 times and takes opencloud down if it starts first.
-        # cap the watchdog + forked server jvm heaps and lock tika to loopback.
+        # wait for tika JVM to bind so opencloud search doesn't crash-loop on startup
         systemd.services.tika = {
           environment.JAVA_TOOL_OPTIONS = "-Xms64m -Xmx512m";
           serviceConfig = {
@@ -251,9 +240,6 @@
             WEB_ASSET_APPS_PATH = "${webApps}";
             # idp: authelia; ocm: no federation partners
             OC_EXCLUDE_RUN_SERVICES = "idp,ocm";
-            # comma-separated, so one definition: collaboration (collabora.nix),
-            # the application audit log (json to the journal) and the
-            # clamav-backed antivirus scanner
             OC_ADD_RUN_SERVICES = lib.concatStringsSep "," (
               [
                 "collaboration"
@@ -296,8 +282,7 @@
             FRONTEND_FULL_TEXT_SEARCH_ENABLED = "true";
           }
           // lib.optionalAttrs config.services.clamav.daemon.enable {
-            # scanner type, clamd socket, 100MB partial scan and delete-on-hit
-            # are the upstream defaults; each worker holds a whole file in ram
+            # each antivirus worker holds a whole file in ram
             POSTPROCESSING_STEPS = "virusscan";
             ANTIVIRUS_WORKERS = "2";
           };
@@ -405,8 +390,7 @@
           "/var/lib/opencloud"
         ];
 
-        # posixfs keeps its metadata in xattrs; larger dnodes hold them without
-        # spill blocks
+        # posixfs stores metadata in xattrs; auto dnodesize avoids spill blocks
         nixfiles.zfs.datasets."tank/apps/opencloud".properties.dnodesize = "auto";
         # sync clients spread deletions and overwrites within minutes
         services.sanoid.datasets."tank/apps/opencloud" = {
@@ -434,8 +418,7 @@
           "-a always,exit -F dir=${dataDir} -F perm=wa -F uid!=opencloud -k opencloud_tamper"
         ];
 
-        # trash items expire after STORAGE_USERS_PURGE_TRASH_BIN_*_DELETE_BEFORE
-        # (upstream default 720h) but nothing purges them unless this cli runs
+        # opencloud does not auto-purge expired trash-bin items (default 720h) without this cli
         systemd.services.opencloud-trash-purge = {
           description = "purge expired opencloud trash-bin items";
           after = [ "opencloud.service" ];
@@ -477,8 +460,7 @@
         };
       }
       // lib.optionalAttrs (options ? preservation) {
-        # only the file `opencloud init` writes: a persisted /etc/opencloud would
-        # hide the etc overlay's generated yaml files
+        # persist only opencloud.yaml so /etc/opencloud overlay files stay visible
         preservation.preserveAt."/persist".files = [
           {
             file = "/etc/opencloud/opencloud.yaml";

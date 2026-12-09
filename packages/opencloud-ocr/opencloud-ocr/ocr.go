@@ -23,17 +23,7 @@ const (
 
 var ocrmypdfMarker = []byte("OCRmyPDF")
 
-// ocr runs ocrmypdf in its default mode, which refuses any pdf that already
-// has text on a page, so born-digital pdfs and this service's own output are
-// never rewritten. skip is non-empty when the file is left alone.
-//
-// tagged pdfs are not refused: scanner apps produce them too, and a tagged
-// office export still stops at the text check.
-//
-// ocrmypdf's output is not forwarded: ghostscript prints a pdf/a notice per
-// overprint operation, up to tens of thousands of lines for one file, which
-// made journald drop this service's own messages. only the last line is kept
-// for the error of a failed run.
+// Runs ocrmypdf (skipping PDFs with text); buffers only the tail to avoid ghostscript log floods.
 func ocr(ctx context.Context, languages, src, dst string) (skip string, err error) {
 	cmd := exec.CommandContext(ctx, "ocrmypdf", "--output-type", "pdfa", "--tagged-pdf-mode", "ignore", "--jobs", ocrJobs, "--language", languages, src, dst)
 	out := &tail{max: 4096}
@@ -55,7 +45,6 @@ func ocr(ctx context.Context, languages, src, dst string) (skip string, err erro
 	return "", fmt.Errorf("ocrmypdf exited with %d: %s", exitErr.ExitCode(), out.lastLine())
 }
 
-// tail keeps the last max bytes written to it.
 type tail struct {
 	buf []byte
 	max int
@@ -74,10 +63,7 @@ func (t *tail) lastLine() string {
 	return s[strings.LastIndexByte(s, '\n')+1:]
 }
 
-// processedByOCRmyPDF reports whether the pdf was written by ocrmypdf, whose
-// output names it as creator in plain text. such a file needs no second run:
-// when ocr found no text on its pages, default mode would otherwise accept it
-// again and every backfill would upload another identical version.
+// Detect prior OCRmyPDF output so textless scans are not re-uploaded on every backfill.
 func processedByOCRmyPDF(path string) (bool, error) {
 	f, err := os.Open(path)
 	if err != nil {

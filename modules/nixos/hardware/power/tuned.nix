@@ -1,5 +1,4 @@
 {
-  # base tuned feature; profile selection lives in the tuned* variants
   flake.modules.nixos.tuned =
     {
       config,
@@ -26,8 +25,7 @@
             rm -rf $out/share/icons
           '';
 
-          # make installs tuned-gui into $out/sbin; the move-sbin fixup hook
-          # relocates it to bin after postInstall, so remove it in postFixup
+          # move-sbin relocates tuned-gui after postInstall, so drop it in postFixup
           postFixup = (old.postFixup or "") + ''
             rm -f $out/bin/tuned-gui $out/bin/.tuned-gui-wrapped
           '';

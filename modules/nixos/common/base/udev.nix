@@ -2,8 +2,7 @@
   flake.modules.nixos.base =
     { config, ... }:
     let
-      # zfs has its own i/o scheduler, so use none for all devices;
-      # non-zfs hdds use mq-deadline
+      # zfs has its own i/o scheduler
       useZfs = config.boot.zfs.enabled or false;
       hddScheduler = if useZfs then "none" else "mq-deadline";
     in

@@ -1,5 +1,3 @@
-# garage S3 cluster: multi-node clustering with replication, declarative layout
-# and bucket bootstrap, and per-node optional garage-ui (`ui.enable`).
 { self, ... }:
 {
   flake.modules."clan.service".garage =
@@ -117,12 +115,10 @@
                 metadataDir = config.services.garage.settings.metadata_dir;
                 hostName = config.networking.hostName;
 
-                # runs as root (`+` prefix) after the dynamic user is allocated:
-                # boot-time tmpfiles can't resolve the DynamicUser `garage`.
+                # boot-time tmpfiles can't resolve DynamicUser; run as root (+) once allocated
                 placeNodeKey = pkgs.writeShellScript "garage-place-node-key" ''
                   set -euo pipefail
-                  # both paths are writable by the garage uid; install would follow a
-                  # symlink planted there and chown its target
+                  # refuse symlinks so root's install can't be steered to chown arbitrary targets
                   for d in ${metadataDir} ${settings.dataPath}; do
                     if [ -L "$d" ]; then
                       echo "garage-place-node-key: $d is a symlink, refusing" >&2
@@ -142,11 +138,7 @@
                   + "-c ${lib.escapeShellArg (nodeSettings name).capacity} ${nodeIdShort name}"
                 ) nodeNames;
 
-                # `garage status` lists previously-seen but unreachable peers under
-                # "FAILED NODES"; metadata writes need full RF quorum, so only the
-                # healthy section (everything before that header) counts. the
-                # output is captured first: the cli aborts with a core dump on
-                # EPIPE when sed or grep close the pipe early.
+                # only peers before "FAILED NODES" count; capture output first to avoid cli SIGPIPE core dump
                 waitForHealthyPeers = lib.concatMapStringsSep "\n" (name: ''
                   healthy=""
                   for _ in $(seq 1 60); do
@@ -208,8 +200,6 @@
                   };
                 };
 
-                # s3 and web endpoints open on lan so other machines can use the
-                # buckets; rpc stays restricted to yggdrasil and peer lan ips
                 networking.firewall = {
                   allowedTCPPorts = [
                     s3Port
@@ -222,11 +212,9 @@
                 };
 
                 systemd.services.garage = {
-                  # don't start (and don't create data on the wrong fs) unless the
-                  # dataPath's backing mount is up; no-op when dataPath sits on /.
+                  # wait for backing mount so garage never initializes on the wrong fs
                   unitConfig.RequiresMountsFor = [ settings.dataPath ];
-                  # s3 and web endpoints face the lan and public buckets; upstream
-                  # only sets DynamicUser, ProtectHome, NoNewPrivileges
+                  # tighten beyond upstream's minimal sandbox
                   serviceConfig = {
                     CapabilityBoundingSet = "";
                     LockPersonality = true;
@@ -268,7 +256,6 @@
                   };
                 };
 
-                # per-node admin/metrics tokens; rpc secret shared cluster-wide.
                 clan.core.vars.generators.garage = {
                   files.admin_token = { };
                   files.metrics_token = { };
@@ -294,9 +281,7 @@
                   '';
                 };
 
-                # pre-seed every peer's node identity (node_key: 64-byte ed25519
-                # seed||pub, node_key.pub: 32-byte pub, node_id: hex pub) so
-                # bootstrap_peers is static and known at eval time.
+                # pre-seed ed25519 node keys so bootstrap_peers is known at eval time
                 clan.core.vars.generators.garage-node = {
                   share = true;
                   files = lib.foldl' (
@@ -328,7 +313,7 @@
                   '';
                 };
 
-                # per-machine copy of only this node's private key (matching niks3-private)
+                # deploy only this node's private key
                 clan.core.vars.generators.garage-node-key = {
                   dependencies = [ "garage-node" ];
                   files.node_key = { };
@@ -349,8 +334,7 @@
                     }
                     export GARAGE_RPC_SECRET_FILE=${config.clan.core.vars.generators.garage-shared.files.rpc_secret.path}
                     ${pkgs.garage_2}/bin/garage meta snapshot
-                    # the garage uid can create entries here: take real directories
-                    # only, NUL-delimited, so no symlink or name steers root's cp and rm
+                    # NUL-delimited real dirs only so garage-owned symlinks/names can't steer root's cp/rm
                     snapshots=${metadataDir}/snapshots
                     mapfile -d "" -t entries < <(
                       find "$snapshots" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %P\0' | sort -z -rn
@@ -368,9 +352,7 @@
                   '';
                 };
 
-                # per-bucket s3 credentials, pre-generated in garage's native
-                # format (GK + 24 hex id, 64-hex secret) so consumers can fetch
-                # them via `clan vars get <machine> garage-buckets/...`.
+                # pre-generate garage-format keys (GK + 24 hex id) for `clan vars get`
                 clan.core.vars.generators.garage-buckets = lib.mkIf (buckets != { }) {
                   share = true;
                   files = lib.foldl' (
@@ -391,12 +373,7 @@
                   '') bucketNames;
                 };
 
-                # cluster layout reconcile + declarative buckets bootstrap on the
-                # elected node: runs on every boot (and after deploys that change
-                # it), stages layout assignments, applies only when garage reports
-                # staged changes, then ensures declared buckets, keys, website
-                # flags, and aliases exist. node removal stays manual
-                # (`garage layout remove`).
+                # reconcile layout and buckets on bootstrapNode; node removal stays manual
                 systemd.services.garage-init = lib.mkIf (hostName == bootstrapNode) {
                   description = "garage cluster layout and buckets reconcile";
                   after = [ "garage.service" ];

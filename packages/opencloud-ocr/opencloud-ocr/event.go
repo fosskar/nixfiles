@@ -8,14 +8,12 @@ import (
 	provider "github.com/cs3org/go-cs3apis/cs3/storage/provider/v1beta1"
 )
 
-// envelope is the go-micro event every opencloud service publishes on
-// main-queue; the reva event type is in Metadata["eventtype"].
+// go-micro envelope on main-queue; Reva event type is in Metadata["eventtype"].
 type envelope struct {
 	Metadata map[string]string
 	Payload  []byte
 }
 
-// uploadReady holds the fields of reva's events.UploadReady this service reads.
 type uploadReady struct {
 	UploadID      string
 	Filename      string
@@ -45,10 +43,7 @@ func parseUploadReady(data []byte) (*uploadReady, error) {
 
 const reasonNotPDF = "not a pdf"
 
-// skipReason returns why an upload is not processed, or "" to process it.
-// events from the posix watcher carry no executing user and events from this
-// service's own uploads carry the service account id; the user type is not
-// part of the event.
+// Skip non-PDFs, posix watcher events (no user), and our own service account uploads.
 func skipReason(ev *uploadReady, serviceAccountID string) string {
 	switch {
 	case ev.Failed:

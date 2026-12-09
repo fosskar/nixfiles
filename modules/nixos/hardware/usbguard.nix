@@ -4,9 +4,7 @@
       enable = true;
       dbus.enable = true;
 
-      # internal keyboard, touchpad, camera and fingerprint reader sit on the
-      # usb bus; blocking them before anyone can authorize would lock the
-      # machine out, so whatever is attached when the daemon starts stays
+      # allow devices attached at boot so internal keyboard/touchpad/fprint aren't locked out
       presentDevicePolicy = "allow";
       presentControllerPolicy = "allow";
 
@@ -15,10 +13,7 @@
 
       IPCAllowedGroups = [ "wheel" ];
 
-      # setting rules moves the policy into the store, so `usbguard
-      # allow-device -p` cannot write drift back to /var/lib/usbguard;
-      # hot-plugged devices outside this list need a per-session
-      # `usbguard allow-device <id>`
+      # store-backed rules prevent persistent drift; hot-plug needs per-session usbguard allow-device
       rules = ''
         allow id 1050:*
       '';

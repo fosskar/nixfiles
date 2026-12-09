@@ -2,8 +2,7 @@
   flake.modules.nixos.base =
     { lib, self, ... }:
     let
-      # login sources that are clan machines; netbird peers are matched by mesh
-      # prefix below since their ips are assigned at runtime
+      # clan machine login sources; netbird peers are matched by mesh prefix below
       knownSources = [
         "127.0.0.1"
         "::1"
@@ -17,8 +16,7 @@
         ) machine.config.clan.core.vars.generators.yggdrasil.files.address.value
       ) (lib.attrValues self.nixosConfigurations);
 
-      # the herdr android app's key (simon on nixworker, inventory/access.nix):
-      # the phone roams between dhcp leases and netbird, so no address fits
+      # herdr android app key (roams between dhcp and netbird)
       exemptKey = "SHA256:cE4/w9PTMKXpuUcUHcuH8HBGm2MZBKiI+anNVHK/wUA";
 
       logRule =
@@ -120,11 +118,8 @@
     {
       services.openssh = {
         enable = true;
-        # socket activation - srvos doesn't set this
         startWhenNeeded = lib.mkDefault true;
 
-        # srvos.common sets X11Forwarding, KbdInteractiveAuthentication,
-        # PasswordAuthentication, UseDns, and StreamLocalBindUnlink
         settings = {
           KexAlgorithms = [
             "mlkem768x25519-sha256"

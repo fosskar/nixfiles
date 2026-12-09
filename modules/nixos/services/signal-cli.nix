@@ -4,10 +4,7 @@
     let
       signalHttpListen = "127.0.0.1:18081";
       stateDir = "/var/lib/signal-cli";
-      # sizing comes from the cgroup (MemoryMax); a hard MaxMetaspaceSize
-      # killed the receive thread with ClassNotFoundException on lazy class
-      # loads (attachment downloads) while systemd still saw a running unit.
-      # ExitOnOutOfMemoryError turns in-JVM OOM into an exit so Restart heals.
+      # size from cgroup (no hard MaxMetaspaceSize); exit on JVM OOM so systemd restarts
       jvmArgs = [
         "-XX:MaxRAMPercentage=50"
         "-XX:+ExitOnOutOfMemoryError"

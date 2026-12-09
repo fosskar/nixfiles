@@ -36,13 +36,9 @@ _: {
               { config, pkgs, ... }:
               let
                 snapshotName = "borg-backup";
-                # zfs unmounts idle .zfs/snapshot automounts (zfs_expire_snapshot), and
-                # the borg job's own mount namespace cannot trigger them again
-                # (openzfs#3512), so snapshots are mounted here explicitly. see README
+                # explicit mount avoids zfs_expire_snapshot automount expiry in borg's mount ns (openzfs#3512)
                 mountRoot = "/run/snapshot-backup";
-                # the hooks run in the backup unit's mount namespace, where a mount is
-                # not visible to the main process; mount in the host namespace, from
-                # which mounts propagate into the unit's namespace
+                # mount in host ns so mounts propagate into the backup unit's mount ns
                 inHostNs = "${pkgs.util-linux}/bin/nsenter --mount=/proc/1/ns/mnt --";
                 foldersArgs = lib.escapeShellArgs settings.folders;
                 zfsBin = "${config.boot.zfs.package}/bin/zfs";
@@ -51,9 +47,6 @@ _: {
                 mountpointBin = "${pkgs.util-linux}/bin/mountpoint";
                 umountBin = "${pkgs.util-linux}/bin/umount";
 
-                # shared helper: unmount staging path (if mounted) and destroy
-                # snapshot `<dataset>@borg-backup` (if present). returns 1 on
-                # failure without aborting early so callers can clean all folders.
                 zfsCleanupHelper = ''
                   cleanup_zfs_snapshot() {
                     local dataset="$1" target="$2"
@@ -88,9 +81,7 @@ _: {
                           datasets="$datasets $dataset"
                         done
                         [ "$fail" -eq 0 ] || exit 1
-                        # borg reads only each dataset's own snapshot, where child
-                        # dataset mountpoints appear empty; refuse to back up a
-                        # dataset whose children are not listed as folders themselves.
+                        # child dataset mountpoints appear empty in parent snapshots; require listing them
                         for dataset in $datasets; do
                           for child in $(${zfsBin} list -H -o name -t filesystem -d 1 "$dataset" | tail -n +2); do
                             case " $datasets " in
@@ -164,10 +155,7 @@ _: {
                     };
               in
               {
-                # folders point at snapshot paths, which are never writable restore
-                # targets (.zfs/snapshot is virtual, btrfs staging may be a ro
-                # snapshot); block clan backups restore before borg extract fails
-                # with a confusing write error.
+                # block clan restore; snapshot paths are read-only/virtual
                 clan.core.state.snapshot-backup = state // {
                   preRestoreScript = ''
                     echo "error: clan backups restore cannot write into snapshot paths" >&2

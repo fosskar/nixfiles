@@ -9,15 +9,13 @@
     let
       theme = self.themes.${self.theme};
 
-      # home-manager's toKDL renders a plain list under a node name as anonymous
-      # `- { }` children, so repeated nodes (rules, matches) go through _children
+      # toKDL renders lists as anonymous nodes; repeated rules need _children.
       matches = map (match: {
         match._props = match;
       });
     in
     {
-      # portals and xwayland-satellite stay with the nixos module, which
-      # already configures both for the whole session
+      # Portals and xwayland-satellite are configured by the NixOS niri module.
       wayland.windowManager.niri = {
         enable = true;
         package = pkgs.niri;
@@ -45,7 +43,6 @@
           };
         };
 
-        # prefer server-side decorations
         prefer-no-csd = lib.mkDefault true;
 
         environment = {
@@ -78,7 +75,6 @@
         overview.backdrop-color = lib.mkDefault theme.dark.bg.elevated;
 
         _children = [
-          # all windows
           {
             window-rule = {
               _children = matches [ { } ];
@@ -92,7 +88,6 @@
               clip-to-geometry = true;
             };
           }
-          # steam notifications float at the bottom right
           {
             window-rule = {
               _children = matches [
@@ -108,14 +103,12 @@
               };
             };
           }
-          # live-ocr overlay
           {
             window-rule = {
               _children = matches [ { app-id = "^live-ocr$"; } ];
               open-floating = true;
             };
           }
-          # floating windows
           {
             window-rule = {
               _children = matches [
@@ -166,7 +159,6 @@
         binds = {
           "Mod+Shift+Slash".show-hotkey-overlay = [ ];
 
-          # program launches
           "Mod+T".spawn = "ghostty";
           "Mod+D".spawn = [
             "focus-or-spawn"
@@ -179,7 +171,6 @@
             "element-desktop"
           ];
 
-          # media controls
           "XF86AudioPlay" = {
             spawn-sh = "playerctl play-pause";
             _props.allow-when-locked = true;
@@ -197,7 +188,6 @@
             _props.allow-when-locked = true;
           };
 
-          # window management
           "Mod+O" = {
             toggle-overview = [ ];
             _props.repeat = false;
@@ -207,7 +197,6 @@
             _props.repeat = false;
           };
 
-          # focus movement
           "Mod+Left".focus-column-left = [ ];
           "Mod+Down".focus-window-down = [ ];
           "Mod+Up".focus-window-up = [ ];
@@ -217,7 +206,6 @@
           "Mod+K".focus-window-up = [ ];
           "Mod+L".focus-column-right = [ ];
 
-          # window movement
           "Mod+Ctrl+Left".move-column-left = [ ];
           "Mod+Ctrl+Down".move-window-down = [ ];
           "Mod+Ctrl+Up".move-window-up = [ ];
@@ -227,19 +215,16 @@
           "Mod+Ctrl+K".move-window-up = [ ];
           "Mod+Ctrl+L".move-column-right = [ ];
 
-          # column focus
           "Mod+Home".focus-column-first = [ ];
           "Mod+End".focus-column-last = [ ];
           "Mod+Ctrl+Home".move-column-to-first = [ ];
           "Mod+Ctrl+End".move-column-to-last = [ ];
 
-          # monitor focus (left/right), workspace switching (up/down)
           "Mod+Shift+Left".focus-monitor-left = [ ];
           "Mod+Shift+Right".focus-monitor-right = [ ];
           "Mod+Shift+Up".focus-workspace-up = [ ];
           "Mod+Shift+Down".focus-workspace-down = [ ];
 
-          # move to monitor
           "Mod+Shift+Ctrl+Left".move-column-to-monitor-left = [ ];
           "Mod+Shift+Ctrl+Down".move-column-to-monitor-down = [ ];
           "Mod+Shift+Ctrl+Up".move-column-to-monitor-up = [ ];
@@ -249,7 +234,6 @@
           "Mod+Shift+Ctrl+K".move-column-to-monitor-up = [ ];
           "Mod+Shift+Ctrl+L".move-column-to-monitor-right = [ ];
 
-          # workspace navigation
           "Mod+Page_Down".focus-workspace-down = [ ];
           "Mod+Page_Up".focus-workspace-up = [ ];
           "Mod+U".focus-workspace-down = [ ];
@@ -263,7 +247,6 @@
           "Mod+Shift+U".move-workspace-down = [ ];
           "Mod+Shift+I".move-workspace-up = [ ];
 
-          # mouse wheel
           "Mod+WheelScrollDown" = {
             focus-column-right = [ ];
             _props.cooldown-ms = 150;
@@ -285,13 +268,11 @@
           "Mod+Ctrl+WheelScrollRight".move-column-right = [ ];
           "Mod+Ctrl+WheelScrollLeft".move-column-left = [ ];
 
-          # window manipulation
           "Mod+BracketLeft".consume-or-expel-window-left = [ ];
           "Mod+BracketRight".consume-or-expel-window-right = [ ];
           "Mod+Comma".consume-window-into-column = [ ];
           "Mod+Period".expel-window-from-column = [ ];
 
-          # sizing
           "Mod+R".switch-preset-column-width = [ ];
           "Mod+Shift+R".switch-preset-window-height = [ ];
           "Mod+Ctrl+R".reset-window-height = [ ];
@@ -303,25 +284,20 @@
           "Mod+Shift+Minus".set-window-height = "-10%";
           "Mod+Shift+Plus".set-window-height = "+10%";
 
-          # centering
           "Mod+C".center-column = [ ];
           "Mod+Ctrl+C".center-visible-columns = [ ];
 
-          # floating
           "Mod+V".toggle-window-floating = [ ];
           "Mod+Shift+V".switch-focus-between-floating-and-tiling = [ ];
 
-          # screenshots
           "Print".screenshot = [ ];
           "Ctrl+Print".screenshot-screen = [ ];
           "Alt+Print".screenshot-window = [ ];
 
-          # live-ocr
           "Mod+Shift+Print".spawn = "live-ocr";
           "Mod+Ctrl+Print".spawn-sh = "live-ocr --fullscreen";
           "Mod+Alt+Print".spawn-sh = "live-ocr --window";
 
-          # system
           "Mod+Escape" = {
             toggle-keyboard-shortcuts-inhibit = [ ];
             _props.allow-inhibiting = false;

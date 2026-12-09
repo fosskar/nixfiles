@@ -1,6 +1,4 @@
-// applies the device configuration in `cfg`, which openwrt-render prepends.
-// cfg.mode "plan" only reports changes; "apply" makes them and arms a
-// rollback that restores every changed file unless the deploy confirms.
+// applies cfg (prepended by openwrt-render); "plan" dry-runs, "apply" arms rollback
 
 let uci = require('uci');
 let fs = require('fs');
@@ -30,8 +28,7 @@ function run(cmd) {
 		die(sprintf('command failed (%d): %s', rc, redact(cmd)));
 }
 
-// device side effects outside the managed files; the flake check sets
-// cfg.no_exec and only logs them
+// side effects outside managed files; cfg.no_exec logs only (flake check)
 function act(cmd) {
 	if (cfg.no_exec)
 		log('$ ' + cmd);
@@ -55,8 +52,7 @@ function mkdirp(path, mode) {
 	}
 }
 
-// rename into place: readers never see a partial file, secrets are never
-// briefly world-readable
+// atomic rename: no partial reads or briefly world-readable secrets
 function write_file(path, content, mode) {
 	mkdirp(fs.dirname(path));
 	let tmp = path + '.nix-uci-tmp';
@@ -75,8 +71,6 @@ function write_file(path, content, mode) {
 		die(sprintf('write %s: %s', path, fs.error()));
 	}
 }
-
-// --- packages and services
 
 function installed(names) {
 	let set = {};
@@ -148,8 +142,7 @@ for (let s in cfg.disable_services) {
 		act('nft flush ruleset');
 }
 
-// --- uci: staged in a copy of /etc/config, which also keeps pending luci
-// changes in /tmp/.uci out of our commits
+// stage uci in a copy of /etc/config to keep pending luci /tmp/.uci out
 
 mkdirp(state, 0700);
 fs.chmod(state, 0700);
@@ -302,9 +295,6 @@ for (let conf in cfg.uci.exclusive) {
 	}
 }
 
-// --- everything below writes whole files: changed uci configs, managed
-// files, /etc/shadow
-
 let writes = [];
 let reload = [];
 let restart = {};
@@ -385,8 +375,7 @@ if (!length(writes)) {
 	exit(0);
 }
 
-// core configs first so network/wireless/firewall/dhcp converge in dependency order;
-// skip reloading services that are already scheduled for a full restart
+// reload core configs in dependency order; skip ones scheduled for restart
 const reload_order = [ 'system', 'network', 'wireless', 'firewall', 'dhcp' ];
 function reload_rank(conf) {
 	let i = index(reload_order, conf);
@@ -410,8 +399,6 @@ if (length(restart))
 
 if (plan)
 	exit(0);
-
-// --- apply with rollback
 
 let dir = state + '/' + trim(fs.readfile('/proc/sys/kernel/random/uuid'));
 mkdirp(dir + '/snapshot', 0700);

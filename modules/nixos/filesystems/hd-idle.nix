@@ -10,10 +10,9 @@
 
         serviceConfig = {
           Type = "simple";
-          ExecStart = "${lib.getExe pkgs.hd-idle} -i 3600 -c ata"; # logs to journald
+          ExecStart = "${lib.getExe pkgs.hd-idle} -i 3600 -c ata";
           Restart = "always";
 
-          # sandboxing
           PrivateTmp = true;
           WorkingDirectory = "/tmp";
           DynamicUser = true;
@@ -47,7 +46,6 @@
           ];
           UMask = "0077";
 
-          # disk access
           AmbientCapabilities = [
             "CAP_SYS_RAWIO"
             "CAP_SYS_ADMIN"

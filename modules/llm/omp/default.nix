@@ -15,17 +15,12 @@ _: {
         name: _: lib.nameValuePair ".omp/agent/extensions/${name}" { source = extensionRoot + "/${name}"; }
       ) extensionFiles;
 
-      # declarative omp settings overlay: non-default values only (schema
-      # defaults omitted). merged on top of existing local config.yml (or
-      # deployed 1:1 if none exists).
       ompSettings = {
         setupVersion = 1;
         statusLine = {
           transparent = true;
-          # thinking level as glyph-only model icon, no " · <level>" tail
           compactThinkingLevel = true;
-          # default preset + usage (sub quota %); custom preset required:
-          # named presets ignore leftSegments/rightSegments
+          # Named presets ignore leftSegments/rightSegments.
           preset = "custom";
           leftSegments = [
             "model"
@@ -44,8 +39,7 @@ _: {
               stripWorkPrefix = true;
             };
             git = {
-              # colocated jj keeps git HEAD detached -> branch renders literal
-              # "detached" (oh-my-pi#3582); hide branch, keep dirty counters
+              # Colocated jj detaches git HEAD -> literal "detached" (oh-my-pi#3582).
               showBranch = false;
               showStaged = true;
               showUnstaged = true;
@@ -80,14 +74,11 @@ _: {
         secrets.enabled = true;
         vault.enabled = true;
       };
-      # json is valid yaml; yq merges it into config.yml
       ompSettingsFile = pkgs.writeText "omp-settings-overlay.json" (builtins.toJSON ompSettings);
 
       omp = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.omp;
 
-      # omp loads pi extensions; rtk.nix generates the same file for pi.
-      # omp resolves the home-manager symlink and picks its parser by the
-      # store path's extension, so the name must end in .ts
+      # Store path must end in .ts: omp picks its parser from the resolved symlink extension.
       rtkExtension =
         pkgs.runCommand "rtk-omp-extension.ts"
           {
@@ -99,10 +90,7 @@ _: {
             cp "$HOME/.pi/agent/extensions/rtk.ts" "$out"
           '';
 
-      # buzz spawns the harness with the args from this definition; without one
-      # it runs bare `omp`, which waits for a prompt on stdin instead of
-      # speaking ACP. the absolute path keeps it resolvable from the desktop
-      # app's environment, which does not inherit the login shell PATH.
+      # Buzz needs explicit `acp` arg and absolute path (desktop app lacks login PATH).
       buzzHarness = {
         id = "omp";
         label = "Oh My Pi";
@@ -123,18 +111,15 @@ _: {
       }
       // extensionEntries;
 
-      # deploy or merge omp config.yml; keep it a real writable file since omp
-      # persists settings changes back to it at runtime
+      # Merge into writable config.yml because omp persists runtime settings there.
       home.activation.ompSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         config="$HOME/.omp/agent/config.yml"
         mkdir -p "$(dirname "$config")"
         if [ -f "$config" ]; then
-          # merge: nix keys win, local-only keys preserved
           ${pkgs.yq-go}/bin/yq eval-all 'select(fileIndex == 0) * select(fileIndex == 1)' \
             "$config" "${ompSettingsFile}" > "$config.tmp"
           mv "$config.tmp" "$config"
         else
-          # no existing file: deploy 1:1
           ${pkgs.yq-go}/bin/yq -P '.' "${ompSettingsFile}" > "$config"
           chmod 644 "$config"
         fi

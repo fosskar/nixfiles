@@ -1,5 +1,3 @@
-// accent switcher (stored per browser behind the palette button in #tabs),
-// search placeholder label, and per-group collapse locking
 (() => {
   const ACCENTS = {
     teal: ["#16a085", "#1abc9c"],
@@ -42,7 +40,6 @@
       search.setAttribute("aria-label", "Web search");
     }
 
-    // lock collapse on non-admin service groups (including keyboard activation)
     for (const btn of document.querySelectorAll(".services-group > button")) {
       const name = btn
         .querySelector(".service-group-name")

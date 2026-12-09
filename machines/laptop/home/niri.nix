@@ -1,9 +1,7 @@
 _: {
-  # laptop-specific niri settings
   wayland.windowManager.niri.settings = {
     # outputs managed by kanshi
 
-    # workspace->output assignments
     _children = [
       {
         workspace = {

@@ -35,7 +35,6 @@
 
       environment.sessionVariables = {
         LIBVA_DRIVER_NAME = "iHD";
-        # fix opencl icd path for nixos
         OCL_ICD_VENDORS = "/run/opengl-driver/etc/OpenCL/vendors";
       };
 

@@ -17,7 +17,6 @@
   };
 
   boot = {
-    # mirror grub install across both ESPs declared below.
     loader.grub.mirroredBoots = [
       {
         devices = [ "nodev" ];
@@ -28,12 +27,7 @@
         path = "/boot-fallback";
       }
     ];
-    # disko manages only the root pool on flash1/flash2. tank (raidz2 on the
-    # four hdds, log mirror on the optane slog partitions below) was created
-    # by hand; its datasets are legacy-mountpoint and declared in
-    # nixfiles.zfs.datasets, so nixos generates zfs-import-tank.service plus
-    # real .mount units;
-    # services depend on them via RequiresMountsFor.
+    # tank is managed outside disko; nixfiles.zfs.datasets creates its mount units
   };
 
   services.sanoid.datasets = {
@@ -43,8 +37,7 @@
       useTemplate = [ "standard" ];
       monthly = 12;
     };
-    # victoriametrics and victorialogs rewrite ~6G a day here, which every
-    # snapshot pins; keep the history short
+    # victoriametrics/victorialogs rewrite ~6G/day here; keep snapshot history short
     "znixos/persist" = {
       useTemplate = [ "standard" ];
       hourly = 24;
@@ -59,18 +52,13 @@
     "tank/backup" = { };
     # only holds the per-app datasets, which set their own snapshot policy
     "tank/apps" = { };
-    # garage blocks are at most 1MiB (block_size) and replicated to nixworker;
-    # snapshots would only pin deleted blocks. capacity in the garage layout
-    # does not limit disk usage, so enforce it here. garage reads "1T" as
-    # 10^12 bytes and zfs as 2^40, which leaves ~10% headroom
+    # garage layout capacity isn't enforced on disk; ZFS TiB vs garage TB leaves ~10% headroom
     "tank/apps/garage".properties = {
       recordsize = "1M";
       refquota = (lib.head config.services.garage.settings.data_dir).capacity;
     };
-    # replaceable media; music is its own dataset with snapshots. the quota
-    # keeps a runaway download queue from filling the pool
+    # replaceable media; quota prevents runaway downloads from filling tank
     "tank/media".properties.refquota = "4T";
-    # own recordings and music that cannot be downloaded again
     "tank/media/music" = { };
     # never mounted; holds space back so a full pool can still be cleaned up
     "tank/reserved" = {
@@ -144,7 +132,6 @@
         };
       };
 
-      # flash ssd 1 (1tb)
       "flash1" = {
         type = "disk";
         device = "/dev/disk/by-id/ata-KINGSTON_SEDC600M960G_50026B768755993B";
@@ -162,7 +149,6 @@
         };
       };
 
-      # flash ssd 2 (1tb) - mirror
       "flash2" = {
         type = "disk";
         device = "/dev/disk/by-id/ata-KINGSTON_SEDC600M960G_50026B7687522C31";

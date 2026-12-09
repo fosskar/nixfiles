@@ -1,10 +1,4 @@
-"""Voice assistant: headset mic -> audio-input chat model with a shell tool -> cloud voice.
-
-The model hears the user's audio directly, so there is no speech-to-text stage;
-a separate text-to-speech model speaks its replies in a cloned voice. pipecat
-supplies turn detection (silero vad + smart turn v3), interruption and sentence
-streaming. SIGUSR1 toggles listening; the process starts deaf.
-"""
+"""Audio-in/TTS-out voice assistant via pipecat and OpenRouter; SIGUSR1 toggles listening."""
 
 import array
 import asyncio

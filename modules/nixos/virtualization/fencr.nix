@@ -11,8 +11,7 @@
       key = "nixfiles.fencr";
       imports = [ flake-self.inputs.fencr.nixosModules.fencr ];
 
-      # whoever is root on the host is root in its vms; the clan sshd
-      # service puts the operator's yubikey keys there
+      # reuse host root ssh keys (operator yubikeys) inside vms
       fencr.adminKeys = config.users.users.root.openssh.authorizedKeys.keys;
 
       # per-vm cpu/rss for the fencr dashboard; the glob needs include_systemd_children
@@ -37,7 +36,6 @@
         }
       ];
 
-      # a fresh checkpoint of every vm's state disk for borg
       clan.core.state.agent-vms = {
         folders = [ "/var/backup/agent-vms" ];
         preBackupScript = ''

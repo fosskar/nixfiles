@@ -16,10 +16,8 @@
         script = "cat $prompts/keys > $out/keys";
       };
 
-      # uhid kernel module for U2F
       boot.kernelModules = [ "uhid" ];
 
-      # U2F PAM
       security.pam.u2f = {
         enable = true;
         control = "sufficient";

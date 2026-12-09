@@ -14,9 +14,7 @@
         enable = true;
         nix-direnv.enable = true;
         silent = true;
-        # direnv loads lib/*.sh (hm-nix-direnv.sh) before direnvrc (stdlib);
-        # keep nix-direnv's use_flake as a fallback for unlocked flakes, extra
-        # flags (--impure), or third-party repos using IFD.
+        # Wrap nix-direnv's use_flake with iets; fall back for unlocked flakes, extra flags, or IFD.
         stdlib = ''
           if declare -F use_flake >/dev/null; then
             eval "$(declare -f use_flake | sed '1s/^use_flake/_nix_direnv_use_flake/')"

@@ -25,7 +25,7 @@ _: {
         command = lib.getExe sand;
         env = clientEnv;
       };
-      # pi and omp read the common mcpServers format; home-manager has no integration for them
+      # HM has no MCP integration for pi/omp.
       mcpJson = (pkgs.formats.json { }).generate "sand-mcp.json" {
         mcpServers.sand = server;
       };
@@ -35,9 +35,7 @@ _: {
           exposure = "direct";
         };
       };
-      # claude-code and codex run this on each prompt; the pi and omp extension calls it too.
-      # the wrapper keeps the command name stable (codex asks to trust a hook again when it
-      # changes) and passes the store target explicitly, because a harness may not inherit env
+      # Stable wrapper name (codex re-prompts trust on change) with explicit store target.
       recallHook = pkgs.writeShellApplication {
         name = "sand-recall-hook";
         runtimeInputs = [ sand ];
@@ -58,7 +56,6 @@ _: {
       recallExtension = pkgs.replaceVars ./sand-recall.ts { recallHook = lib.getExe recallHook; };
       recallCommand = {
         type = "command";
-        # a bare name keeps the hook definition stable; codex asks to trust a hook again when it changes
         command = "sand-recall-hook";
         timeout = 10;
       };
@@ -93,7 +90,6 @@ _: {
         home.file.".pi/agent/mcp.json".source = piMcpJson;
         home.file.".omp/agent/mcp.json".source = mcpJson;
 
-        # recall hooks: the harness runs recall at the start of a session, so recall does not depend on the model
         programs.claude-code.settings.hooks.UserPromptSubmit = [ { hooks = [ recallCommand ]; } ];
         home.file.".codex/hooks.json".source = (pkgs.formats.json { }).generate "codex-hooks.json" {
           hooks.UserPromptSubmit = [ { hooks = [ recallCommand ]; } ];
@@ -106,8 +102,7 @@ _: {
           recallHook
         ];
         home.sessionVariables = clientEnv;
-        # exported in shellInit, not just sessionVariables: herdr panes are
-        # non-login shells and never source hm-session-vars
+        # Export in shellInit: non-login herdr panes skip hm-session-vars.
         programs.fish.shellInit =
           if cfg.url != null then
             ''

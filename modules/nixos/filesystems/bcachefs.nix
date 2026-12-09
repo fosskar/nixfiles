@@ -8,7 +8,6 @@
       ...
     }:
     let
-      # bcachefs boot filesystems
       bcachefsBootFs = lib.filterAttrs (
         _: fs: fs.fsType == "bcachefs" && utils.fsNeededForBoot fs
       ) config.fileSystems;
@@ -27,14 +26,13 @@
         initrdBin = [ pkgs.keyutils ];
 
         services =
-          # first unlock: real unlock + keyctl link
+          # first service unlocks and links key to session keyring; rest are no-ops waiting on it
           {
             ${firstUnlock}.serviceConfig = {
               KeyringMode = "inherit";
               ExecStartPost = "${pkgs.keyutils}/bin/keyctl link @u @s";
             };
           }
-          # rest: no-ops waiting for first
           // lib.genAttrs restUnlocks (_: {
             after = [ "${firstUnlock}.service" ];
             requires = [ "${firstUnlock}.service" ];
@@ -47,7 +45,6 @@
               ];
             };
           })
-          # create-needed-for-boot-dirs: wait for unlock + rollback
           // {
             create-needed-for-boot-dirs = {
               serviceConfig.KeyringMode = "inherit";

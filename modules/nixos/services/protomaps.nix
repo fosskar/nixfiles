@@ -1,8 +1,3 @@
-# protomaps basemap for the grid app and the opencloud maps app: quarterly
-# planet build uploaded into the garage `maps` bucket, served anonymously by
-# the garage web endpoint (:3902)
-# and exposed publicly as maps.<public> via netbird-proxy (mapping lives in the
-# netbird ui, not here).
 {
   flake.modules.nixos.protomaps =
     {
@@ -18,8 +13,6 @@
       localHost = "maps.${flake-self.domains.local}";
       workDir = "/tank/scratch/protomaps";
       keys = config.clan.core.vars.generators.garage-buckets;
-      # glyphs for the protomaps basemap style, served next to the tiles so
-      # the opencloud maps app needs nothing from protomaps.github.io
       basemapAssets = pkgs.fetchFromGitHub {
         owner = "protomaps";
         repo = "basemaps-assets";
@@ -86,8 +79,7 @@
           set -euo pipefail
           cd ${workDir}
 
-          # builds.json lives on build-metadata.protomaps.dev, which the lan
-          # adguardhome blocks; probe the daily YYYYMMDD.pmtiles names instead.
+          # probe daily YYYYMMDD.pmtiles directly; build-metadata.protomaps.dev is blocked by adguardhome
           build=""
           for d in $(seq 0 7); do
             candidate="$(date -u -d "-$d day" +%Y%m%d).pmtiles"
@@ -98,9 +90,7 @@
           done
           [ -n "$build" ]
 
-          # one stream: 8 parallel downloads saturated the wan link and
-          # drowned the router (dns/control plane starved) on 2026-07-18.
-          # ~140GB, resumable
+          # single resumable stream (~140GB); parallel downloads saturated WAN and starved router DNS
           curl -fSL --retry 10 --retry-delay 30 --continue-at - \
             -o planet.pmtiles "https://build.protomaps.com/$build"
 
@@ -115,8 +105,6 @@
         '';
       };
 
-      # browsers on other origins (opencloud maps app) read the pmtiles with
-      # range requests; garage applies the bucket cors rules on the web endpoint
       systemd.services.protomaps-cors = {
         description = "cors rules for the garage ${bucket} bucket";
         wantedBy = [ "multi-user.target" ];
@@ -168,7 +156,6 @@
         '';
       };
 
-      # ~1000 small objects, put once per pinned revision (marker in workDir)
       systemd.services.protomaps-fonts = {
         description = "protomaps basemap fonts -> garage ${bucket} bucket";
         wantedBy = [ "multi-user.target" ];
@@ -218,8 +205,6 @@
         '';
       };
 
-      # first refresh on deploy (garage-init pattern); the quarterly timer
-      # owns every later run, so the marker only gates this kick.
       systemd.services.protomaps-bootstrap = {
         description = "first protomaps refresh after deploy";
         wantedBy = [ "multi-user.target" ];
@@ -241,8 +226,6 @@
         };
       };
 
-      # lan and mesh clients read the bucket without the gateway hop; garage
-      # routes the web endpoint by host, hence the bucket alias in the inventory
       services.caddy.virtualHosts.${localHost}.extraConfig = ''
         reverse_proxy 127.0.0.1:3902
       '';

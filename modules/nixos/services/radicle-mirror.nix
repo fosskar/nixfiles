@@ -11,7 +11,6 @@
       publicHost = "radicle.${flake-self.domains.public}";
       mirrorPort = 4128;
       apiPort = 8080;
-      # the meilisearch feature runs on another host
       searchUrl = flake-self.meilisearch.url;
       searchIndex = "radicle_repos";
       explorerPort = 8090;
@@ -81,8 +80,7 @@
           "did:key:z6Mkqumzp6etEF91c57YnvHkrwq4DkUqVusTSTdychiEDLLJ"
           "did:key:z6MkjNSSqPTQm5AnKdmgVom22nr4ZK57bj7dSm1gZeFX4MxN"
         ];
-        # seed for our own nodes over yggdrasil (nixworker.s); [::] because
-        # radicle dials only the first resolved address, the ygg ipv6 one
+        # [::] so yggdrasil IPv6 connections (nixworker.s) are accepted
         p2pListen = [ "[::]:${toString nodePort}" ];
         explorerUrl = "https://${publicHost}/nodes/${publicHost}/{rid}/commits/{sha}";
       };
@@ -92,14 +90,10 @@
       systemd.services.radicle-mirror = {
         conflicts = [ "radicle-node.service" ];
         after = [ "radicle-node.service" ];
-        # radicle-mirror rewrites config.json non-atomically at every start
-        # (updateNodeConfig in radicle.go) and keeps unknown keys, so pin
-        # before it runs: a postStart hook raced that rewrite and left an
-        # empty file, which then crash-looped every restart
+        # pin repos in preStart: radicle-mirror rewrites config.json non-atomically at start
         preStart = ''
           config="$STATE_DIRECTORY/rad/config.json"
           [ -e "$config" ] || exit 0
-          # jq exits 4 with -e when the input holds no value at all (empty file)
           if ! ${lib.getExe pkgs.jq} -e type "$config" > /dev/null; then
             echo "removing invalid $config so radicle-mirror re-runs rad config init"
             rm "$config"

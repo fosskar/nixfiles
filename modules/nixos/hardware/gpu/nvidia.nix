@@ -19,9 +19,7 @@
         ];
       };
 
-      # plain nixpkgs with cudaSupport and default capabilities so
-      # cache.nixos-cuda.org hits; the host-level cudaCapabilities override
-      # above would otherwise force local rebuilds of torch, faster-whisper, etc.
+      # default cudaCapabilities so cache.nixos-cuda.org hits instead of rebuilding torch/whisper
       _module.args.cudaPkgs = import pkgs.path {
         inherit (pkgs.stdenv.hostPlatform) system;
         config = {
@@ -55,9 +53,7 @@
 
       hardware.nvidia-container-toolkit.enable = true;
 
-      # a live switch would pair new userspace libraries with the still loaded
-      # old kernel module ("Driver/library version mismatch"); clan then only
-      # registers the generation for the next boot
+      # defer switch to reboot to avoid driver/library version mismatch
       system.switch.inhibitors.nvidia-driver = config.hardware.nvidia.package.version;
 
       services.xserver.videoDrivers = [ "nvidia" ];

@@ -90,8 +90,7 @@
 
             totp = {
               issuer = flake-self.domains.public;
-              # default sha1 for new enrollments (broad authenticator compatibility);
-              # keep SHA512 allowed so previously enrolled TOTP secrets keep validating
+              # sha1 for new enrollments; keep SHA512 allowed for existing ones
               algorithm = "sha1";
               allowed_algorithms = [
                 "SHA1"
@@ -120,12 +119,9 @@
               };
               cookies = [
                 {
-                  # scoped to the portal host: forward-auth on *.nx3.eu goes through
-                  # tinyauth as an oidc client, so authelia never needs a second domain
-                  # or second passkey rp id
+                  # scoped to portal host; *.nx3.eu forward-auth goes via tinyauth oidc
                   domain = publicHost;
-                  # non-default name: avoids colliding with any legacy domain-wide
-                  # authelia_session cookie still sitting in a browser
+                  # avoid colliding with legacy domain-wide authelia_session cookies
                   name = "authelia_session_portal";
                   authelia_url = "https://${publicHost}";
                 }
@@ -142,8 +138,7 @@
               ban_time = "15m";
             };
 
-            # forward-auth is handled by tinyauth; authelia requires at least one
-            # rule when default_policy is deny
+            # authelia requires at least one rule when default_policy is deny
             access_control = {
               default_policy = "deny";
               rules = [

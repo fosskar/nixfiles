@@ -1,6 +1,5 @@
 #!/bin/sh
-# rebuild /srv/tftp: netboot.xyz bootloader + nixos stable netboot images.
-# /srv/tftp is NOT preserved across sysupgrades — rerun after every flash.
+# rebuilds /srv/tftp (not preserved across sysupgrades; rerun after flash)
 set -eu
 
 TFTP=/srv/tftp
@@ -21,8 +20,7 @@ echo "fetching nixos initrd..."
 curl -fsSL -o "$TFTP/nixos/initrd.tmp" "$REL/initrd-x86_64-linux"
 mv "$TFTP/nixos/initrd.tmp" "$TFTP/nixos/initrd"
 
-# take kernel cmdline (incl. current init= store path) from the upstream ipxe
-# script; strip the kernel url, upstream initrd= name and ${cmdline} passthrough
+# extract kernel cmdline (with init= path) from upstream ipxe script
 cmdline=$(curl -fsSL "$REL/netboot-x86_64-linux.ipxe" \
   | sed -n 's/^kernel [^ ]* //p' \
   | sed -e 's/ initrd=[^ ]*//' -e 's/ ${cmdline}//')

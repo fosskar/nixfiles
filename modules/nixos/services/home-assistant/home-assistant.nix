@@ -15,9 +15,7 @@ in
       configDir = config.services.home-assistant.configDir;
       yaml = pkgs.formats.yaml { };
       rooms = import ./_rooms.nix;
-      # rooms whose trv schedule is edited through helpers on the climate dashboard
       heatingRooms = builtins.filter (room: room ? thermostat) rooms;
-      # id -> { name, sensor }; feeds the ventilation hint on the climate dashboard
       humidityPlaces = {
         outdoor = {
           name = "Outdoor";
@@ -36,7 +34,6 @@ in
         inherit rooms;
         localDomain = flake-self.domains.local;
       };
-      # url path -> dashboard; contents in ./_dashboards
       dashboards = {
         dashboard-overview = {
           title = "Overview";
@@ -81,22 +78,18 @@ in
       services.home-assistant = {
         enable = true;
 
-        # integrations configured in the ui whose python dependencies default_config
-        # does not already pull in
         extraComponents = [
           "default_config"
           "met"
           "adguard"
           "androidtv_remote"
           "apple_tv"
-          # radicale through the opencloud proxy; log in with an opencloud app token
           "caldav"
           "cast"
-          # usb discovery loads the sky_connect flow for the zbt-1 before checking ignore entries
+          # usb discovery loads sky_connect for zbt-1 before checking ignore entries
           "homeassistant_sky_connect"
-          # zeroconf loads the ipp flow for the lan printer before checking ignore entries
+          # zeroconf loads ipp for lan printer before checking ignore entries
           "ipp"
-          # conversation agent on the llama-cpp server (https://llama-cpp.<local domain>/v1)
           "llama_cpp"
           "mqtt"
           "nina"
@@ -127,10 +120,8 @@ in
 
         config = {
           default_config = { };
-          # the module copies time.timeZone (UTC on servers) here, which also locks the
-          # general settings in the ui; keep the time zone managed in the ui
+          # null keeps timezone UI-managed instead of locking general settings to server UTC
           homeassistant.time_zone = null;
-          # reduce emmc write amplification and skip high-churn entities with no history value
           recorder = {
             commit_interval = 30;
             purge_keep_days = 10;
@@ -150,12 +141,11 @@ in
               ];
             };
           };
-          # client registered with authelia in homeAssistantProxy
           auth_oidc = {
             client_id = "home-assistant";
             discovery_url = "https://auth.${flake-self.domains.public}/.well-known/openid-configuration";
             display_name = "Authelia";
-            # the component defaults to the authentik group "admins"
+            # auth_oidc defaults admin role to "admins"
             roles = {
               admin = "admin";
               user = "user";
@@ -171,7 +161,7 @@ in
           ) dashboards;
           template = [
             {
-              # magnus formula: water vapour in g/m³ from temperature and relative humidity
+              # magnus formula for absolute humidity (g/m³)
               sensor = lib.mapAttrsToList (id: place: {
                 name = "${place.name} Absolute Humidity";
                 unique_id = "${id}_absolute_humidity";
@@ -186,7 +176,6 @@ in
                   {{ (6.112 * e ** (17.67 * t / (t + 243.5)) * rh * 2.1674 / (273.15 + t)) | round(1) }}
                 '';
               }) humidityPlaces;
-              # opening the windows dries a room when the outdoor air holds at least 1 g/m³ less water
               binary_sensor = map (room: {
                 name = "${room.name} Ventilate";
                 unique_id = "${room.id}_ventilate";
@@ -197,7 +186,7 @@ in
               }) rooms;
             }
             {
-              # forecasts are no longer state attributes; fetch them for the weather dashboard
+              # forecasts are no longer state attributes
               triggers = [
                 {
                   trigger = "time_pattern";
@@ -266,7 +255,7 @@ in
               ];
             }
           ];
-          # no initial: an initial value would reset the dashboard edits on every restart
+          # omit initial so restarts don't reset dashboard edits
           input_datetime = lib.mergeAttrsList (
             map (room: {
               "heating_${room.id}_day_start" = {
@@ -297,12 +286,10 @@ in
               })
             ) heatingRooms
           );
-          # room switcher of the climate dashboard on narrow screens; every climate room has a trv
           input_select.climate_room = {
             name = "Climate room";
             options = map (room: room.id) heatingRooms ++ [ "house" ];
           };
-          # restart-safe timers so pausing adguard or heating never leaves them stuck off across a restart
           timer = {
             pause_adguard = {
               name = "Pause AdGuard";
@@ -320,7 +307,6 @@ in
               };
             }) heatingRooms
           );
-          # quick actions on the overview dashboard
           script = {
             leaving = {
               alias = "Leaving";
@@ -339,7 +325,6 @@ in
             pause_adguard = {
               alias = "Pause AdGuard for 10 minutes";
               icon = "mdi:timer-pause-outline";
-              # a second tap restarts the 10-minute timer
               mode = "restart";
               sequence = [
                 {
@@ -355,7 +340,6 @@ in
             pause_heating = {
               alias = "Pause heating for 5 minutes";
               icon = "mdi:window-open-variant";
-              # one run per thermostat; a second tap reads the paused "off" and stops at the condition
               mode = "parallel";
               fields.thermostat = {
                 description = "climate entity to pause";
@@ -472,7 +456,7 @@ in
                 id = "ventilation_notify";
                 alias = "ventilation - let some fresh air in";
                 description = "push to all phones when a room's ventilate sensor turns on; quiet 22:00-08:00";
-                # the 08:00 trigger reports rooms that turned on during the quiet hours
+                # 08:00 trigger catches rooms that turned on during quiet hours
                 triggers =
                   map (entity_id: {
                     trigger = "state";
@@ -497,7 +481,7 @@ in
                     condition = "template";
                     value_template = "{{ rooms | count > 0 }}";
                   }
-                  # at most one push per 3 hours when a sensor flaps around the 1 g/m³ threshold
+                  # 3h cooldown against flapping
                   {
                     condition = "template";
                     value_template = "{{ this.attributes.last_triggered is none or now() - this.attributes.last_triggered > timedelta(hours=3) }}";
@@ -541,13 +525,13 @@ in
                     "unknown"
                   ];
                 }
-                # the aqara only reports on change; resend when stale so the valve does not fall back to remote_source_offline
+                # resend when stale so valve doesn't fall back to remote_source_offline
                 {
                   id = "keepalive";
                   trigger = "time_pattern";
                   minutes = "/30";
                 }
-                # the valve resets to local_temperature after an ota update
+                # valve resets to local_temperature after ota
                 {
                   trigger = "state";
                   entity_id = source;
@@ -572,7 +556,7 @@ in
                 {
                   action = "number.set_value";
                   target.entity_id = extInput;
-                  # trvzb rounds external_temperature_input to 0.1 °C; match precision to avoid redundant zigbee/mqtt echoes
+                  # trvzb rounds to 0.1 °C; match precision to avoid redundant mqtt echoes
                   data.value = "{{ states('${sensor}') | float | round(1) }}";
                 }
                 {
@@ -648,7 +632,7 @@ in
                       target.entity_id = map (day: "text.${room.thermostat}_weekly_schedule_${day}") days;
                       data.value = schedule;
                     }
-                    # the valve applies a changed schedule only at its next transition or when it enters auto
+                    # valve applies schedule changes only on next transition or entering auto
                     {
                       "if" = [
                         {
@@ -704,13 +688,11 @@ in
               ]
             ) heatingRooms
           );
-          # no http: home assistant migrates it to .storage/http once and ignores yaml
-          # afterwards; trusted proxies (caddy on nixbox, the netbird proxy) live there
+          # http is migrated to .storage/http once and yaml is ignored afterwards
         };
       };
 
-      # start after the local mqtt broker so mqtt discovery and entities come up cleanly on boot;
-      # keep serial devices closed even with homeassistant_sky_connect in extraComponents (z2m owns the zbt-1)
+      # keep serial devices closed even with sky_connect in extraComponents (z2m owns zbt-1)
       systemd.services.home-assistant = {
         after = lib.optional config.services.mosquitto.enable "mosquitto.service";
         wants = lib.optional config.services.mosquitto.enable "mosquitto.service";
@@ -728,8 +710,7 @@ in
         "L+ ${configDir}/dashboards/${name}.yaml - - - - ${yaml.generate "${name}.yaml" (renderDashboard dashboard.file)}"
       ) dashboards;
 
-      # lan clients and the srv network (router rule srv_homeassistant) reach the frontend directly;
-      # ssdp (1900) and mdns/zeroconf (5353) allow lan discovery for cast, apple tv, and android tv
+      # 1900 (ssdp) and 5353 (mdns) for lan media discovery
       networking.firewall = {
         allowedTCPPorts = [ port ];
         allowedUDPPorts = [
@@ -765,7 +746,6 @@ in
       ];
     };
 
-  # caddy and authelia run on nixbox; the router lets the srv network reach home assistant (srv_homeassistant)
   flake.modules.nixos.homeAssistantProxy =
     { flake-self, ... }:
     let

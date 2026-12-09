@@ -1,9 +1,6 @@
-# adguard home: reference config (not auto-deployed)
-# restore options/keys manually
-# web UI
+# reference config (not auto-deployed; restore manually)
 http:
   address: 192.168.10.1:8080
-# dns: clients → adguard (53) → unbound (5335)
 dns:
   bind_hosts:
     - fd8a:2e59:7bfd::1
@@ -12,12 +9,7 @@ dns:
     - 192.168.20.1
     - 127.0.0.1
   port: 53
-  # 2026-09-10: was 100 per /24, which is one bucket for a whole vlan; nixbox
-  # and the microvms behind its nat shared it and lost a third of their
-  # queries at 60 qps, which surfaced as resolved falling back from EDNS0 and
-  # as 502s in fencr's credential proxy. measured with dnsperf: 150 qps loses
-  # 25% at 100, nothing at 1000. the whitelist below had no effect on the
-  # drops, so the limit itself has to be liveable.
+  # 100/s per /24 dropped ~25% of nixbox+microvm NAT traffic; 1000/s per /32 handles bursts
   ratelimit: 1000
   ratelimit_subnet_len_ipv4: 32
   ratelimit_subnet_len_ipv6: 128
@@ -25,17 +17,14 @@ dns:
     # unbound
     - 127.0.0.1:5335
   bootstrap_dns:
-    # unbound
     - 127.0.0.1:5335
   local_ptr_upstreams:
-    # dnsmasq: answers lan ptr with RD=0 (home assistant's hourly sweep);
-    # unbound refuses those, it only forwards the zones to dnsmasq anyway
+    # dnsmasq directly; unbound refuses RD=0 lan ptr queries (HA sweep)
     - 127.0.0.1:54
   use_private_ptr_resolvers: true
   enable_dnssec: true
   cache_enabled: false
-  cache_size: 0 # 0MB
-# filter lists
+  cache_size: 0
 filters:
   - enabled: true
     # full TIF (filter_44) needs >=2GB RAM in AGH; caused OOM wedge 2026-07-18

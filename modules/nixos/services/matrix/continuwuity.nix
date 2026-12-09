@@ -62,10 +62,8 @@
             consent_mode = "implicit";
             authorization_policy = "users";
             claims_policy = "continuwuity";
-            # continuwuity always sends an S256 PKCE challenge (oidc/mod.rs begin_session)
             require_pkce = true;
             pkce_challenge_method = "S256";
-            # redirect target: get_client_domain() (= well_known.client) + ROUTE_PREFIX/oidc/complete
             redirect_uris = [ "https://${publicHost}/_continuwuity/oidc/complete" ];
             scopes = [
               "openid"
@@ -77,30 +75,18 @@
 
       services.matrix-continuwuity = {
         enable = true;
-        # nixos-unstable lags calver releases; drop back to pkgs.matrix-continuwuity once caught up.
-        # patch: upstream forces oauth-exclusive when oidc is set, breaking password
-        # login for non-OAuth clients (Grid); hybrid keeps both auth paths
+        # pkgs.small for calver; patch keeps hybrid password+oidc auth for non-OAuth clients (Grid)
         package = pkgs.small.matrix-continuwuity.overrideAttrs (old: {
           patches = (old.patches or [ ]) ++ [ ./oauth-hybrid.patch ];
         });
         settings.global = {
-          # apex ${serverName} is also proxied here so continuwuity serves /.well-known/matrix/{server,client}
           server_name = serverName;
-
-          # all interfaces: netbird-proxy on gateway targets this port over wt0 (LAN stays closed via firewall)
           address = [ "0.0.0.0" ];
-
-          # netbird-proxy forwards the real client address in X-Real-Ip; fall back
-          # to direct for local callers (gatus, matrix-alert-hook)
           accepted_ip_sources = [
             "x_real_ip"
             "direct"
           ];
-
-          # legacy UIA registration closed; OIDC still creates shadow accounts for
-          # Authelia users-policy members
           allow_registration = false;
-
           new_user_displayname_suffix = "";
 
           # nixpkgs overrides upstream's default down to matrix.org only; restore redundancy
@@ -110,43 +96,28 @@
             "matrix.org"
           ];
 
-          # profile GET is unauthenticated by default; require auth to stop
-          # display-name/avatar scraping of local users
           require_auth_for_profile_requests = true;
-
-          # room for family photos/short videos; also caps incoming federated media
           max_request_size = 100000000;
 
-          # online RocksDB backup target under /tank/backup (sanoid snapshots +
-          # nightly 03:00 borgbackup); triggered on SIGUSR2 by continuwuity-backup.timer
           database_backup_path = "/tank/backup/continuwuity";
           database_backups_to_keep = 3;
           admin_signal_execute = [ "server backup-database" ];
 
-          # database sits on znixos/persist (ZFS with zstd compression): upstream
-          # advises disabling direct I/O on ZFS, and ZFS already compresses blocks
+          # ZFS already compresses and upstream advises disabling direct I/O on ZFS
           rocksdb_direct_io = false;
           rocksdb_compression_algo = "none";
           rocksdb_wal_compression = "none";
 
-          # scraped locally by VictoriaMetrics; bearer token passed via EnvironmentFile
-          # so it stays out of /nix/store/continuwuity.toml
           allow_prometheus_metrics = true;
 
           # no global ipv6 on this host; skip useless AAAA lookups
           ip_lookup_strategy = 1;
 
-          # default 10 re-asks every SERVFAIL ten times; resolved forwards each
-          # retry, so the startup netburst to dead federation servers flooded
-          # the router with ~7k SERVFAIL in 3 minutes
+          # default 10 floods router with SERVFAIL retries to dead federation servers
           dns_attempts = 1;
 
-          # nixbox has ram to spare; larger caches speed up state
-          # resolution and large room joins
           cache_capacity_modifier = 2.0;
 
-          # served by continuwuity itself for apex ${serverName} delegation to
-          # ${publicHost}:443; well_known.client also sets the OIDC redirect base URL
           well_known = {
             client = "https://${publicHost}";
             server = "${publicHost}:443";
@@ -154,11 +125,6 @@
             support_mxid = "@fosskar:${serverName}";
           };
 
-          # delegated auth via authelia. oauth-hybrid.patch makes this mode
-          # effective with oidc set (upstream would force exclusive): oidc
-          # clients use delegated auth, password clients (Grid) use UIA.
-          # default prompt_for_localpart = true stays on purpose so family
-          # links existing accounts by confirming the matrix password once.
           oauth.compatibility_mode = "hybrid";
           oauth.oidc = {
             discovery_url = oidcDiscoveryUrl;
@@ -169,10 +135,7 @@
         };
       };
 
-      # oidc discovery hits authelia through gateway/netbird-proxy over wt0, and
-      # authelia-main is Type=simple; order after both and wait until the issuer answers.
-      # direct curl (no shell subshell) because nixpkgs sets SystemCallFilter=~@ipc,
-      # which blocks pipe/pipe2
+      # wait for authelia oidc over wt0; direct curl avoids pipe/pipe2 blocked by SystemCallFilter=~@ipc
       systemd.services.continuwuity = {
         after = [
           "authelia-main.service"
@@ -190,14 +153,12 @@
               config.clan.core.vars.generators.continuwuity-oidc.files."oauth-client-secret".path
             }"
           ];
-          # required for the backup target: ProtectSystem=strict makes /tank read-only
           ReadWritePaths = [ "/tank/backup/continuwuity" ];
         };
       };
 
       systemd.tmpfiles.rules = [ "d /tank/backup/continuwuity 0700 continuwuity continuwuity -" ];
 
-      # trigger an online RocksDB backup before nixbox's 03:00 borgbackup job
       systemd.services.continuwuity-backup = {
         description = "Trigger online Continuwuity database backup";
         after = [ "continuwuity.service" ];
@@ -282,8 +243,5 @@
           ];
         }
       ];
-
-      # DynamicUser service: state lives in /var/lib/private/continuwuity,
-      # covered by host-level /var/lib or /var/lib/private preservation.
     };
 }

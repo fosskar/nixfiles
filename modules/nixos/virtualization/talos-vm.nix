@@ -1,10 +1,5 @@
 {
-  #   talosctl gen config playground https://10.20.2.2:6443 --config-patch @/etc/talos-vm/patch.yaml
-  #   talosctl apply-config --insecure -n 10.20.2.2 --file controlplane.yaml
-  #   talosctl bootstrap -n 10.20.2.2 -e 10.20.2.2
-  #   talosctl kubeconfig -n 10.20.2.2 -e 10.20.2.2
-  #
-  # remote: talos api kube-<host>.<domain>:50000, kube api kube-<host>.<domain>:16443
+  # bootstrap: talosctl gen config --config-patch @/etc/talos-vm/patch.yaml, apply-config, bootstrap, kubeconfig (remote: :50000, :16443)
   flake.modules.nixos.talosVm =
     {
       config,
@@ -110,9 +105,7 @@
 
         networking.firewall.interfaces.${bridge}.allowedUDPPorts = [ 67 ];
 
-        # private ranges dropped so playground workloads cannot walk the lan.
-        # own table: extraForwardRules is only rendered with filterForward,
-        # which would also start filtering podman and netbird forwarding
+        # block lan from playground; own table avoids filterForward affecting podman/netbird
         networking.nftables.tables.talos-vm-forward = {
           family = "inet";
           content = ''
@@ -138,8 +131,7 @@
             if [ ! -f ${stateDir}/disk.qcow2 ]; then
               ${lib.getExe' pkgs.qemu_kvm "qemu-img"} create -f qcow2 ${stateDir}/disk.qcow2 ${diskSize}
             fi
-            # grow-only: qemu-img refuses to shrink without --shrink, so a
-            # lowered diskSize fails the unit instead of eating the disk
+            # grow-only; lowering diskSize fails instead of shrinking
             ${lib.getExe' pkgs.qemu_kvm "qemu-img"} resize ${stateDir}/disk.qcow2 ${diskSize}
           '';
           serviceConfig = {
@@ -177,8 +169,7 @@
           '';
         };
 
-        # gen config leaves the talos api endpoint empty; stamp it from vmIp so
-        # talosctl works without -n/-e
+        # gen config leaves endpoint empty; set from vmIp so talosctl works without -n/-e
         systemd.services.talos-vm-clientconfig = {
           wantedBy = [ "multi-user.target" ];
           after = [ "talos-vm.service" ];
@@ -190,13 +181,7 @@
           '';
         };
 
-        # --- backup ---
-
-        # a running vm's qcow2 is torn if copied, so quiesce and take the whole
-        # state dir: the disk carries node-local volume data that no etcd
-        # snapshot holds, and secrets.yaml is cluster pki the config cannot
-        # regenerate. the etcd snapshot is taken first, while the api is still
-        # up, and rides along for a granular restore into a fresh vm.
+        # etcd snapshot while live, then stop vm for consistent qcow2 + secrets.yaml rsync
         clan.core.state.talos-vm = {
           folders = [ "/var/backup/talos-vm" ];
           preBackupScript = ''
@@ -213,8 +198,7 @@
             if systemctl is-active --quiet talos-vm.service; then
               active=talos-vm.service
             fi
-            # a stopped vm has nothing to snapshot; a running one that fails to
-            # answer is a real error and must fail the job
+            # skip snapshot if stopped; fail job if running vm won't answer
             if [ -n "$active" ]; then
               talosctl --talosconfig ${talosconfig} -n ${vmIp} -e ${vmIp} \
                 etcd snapshot /var/backup/talos-vm/etcd.snapshot

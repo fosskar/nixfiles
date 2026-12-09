@@ -1,4 +1,3 @@
-# builds cfg for apply.uc from the nix-generated config ($c) and decrypted secrets ($s)
 def secrets: $s[0];
 def hash: $ENV.ROOT_PASSWORD_HASH | if . == "" then null else . end;
 def referenced_keys:
@@ -19,8 +18,7 @@ $c[0]
 | . + {
     mode: $mode,
     root_password_hash: hash,
-    # only redact secrets referenced by this device (avoids shipping other devices' secrets);
-    # ignore values < 4 chars and sort longest-first so shorter secrets cannot leave partial leaks
+    # redact only this device's secrets (>=4 chars, longest-first to avoid partial leaks)
     redact: (
       ([$used[] | secrets[.] | tostring | select(length >= 4)] + (if hash then [hash] else [] end))
       | unique

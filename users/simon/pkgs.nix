@@ -1,18 +1,15 @@
 { pkgs, ... }:
 {
   home.packages = [
-    # desktop apps
     # small channel: signal hard-expires old clients; stay ahead of the cutoff
     pkgs.small.signal-desktop
 
     pkgs.cinny-desktop
 
-    # media
     pkgs.spotify
     pkgs.imv
 
-    # gui is qt quick; the session's QML2_IMPORT_PATH (per-user profile qml
-    # dirs) hides QtQuick.Controls
+    # Session QML2_IMPORT_PATH hides QtQuick.Controls from opencloud-desktop.
     (pkgs.symlinkJoin {
       name = "opencloud-desktop";
       paths = [ pkgs.opencloud-desktop ];

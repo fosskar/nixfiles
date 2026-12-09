@@ -7,7 +7,6 @@
       caGenerator = "nix-grpc-store-ca";
       certGenerator = "nix-grpc-store";
 
-      # one private CA for the whole clan; the key never leaves the vars store
       caVars = pkgs: {
         clan.core.vars.generators.${caGenerator} = {
           share = true;
@@ -25,10 +24,7 @@
         };
       };
 
-      # one cert per machine, CN = machine name (the daemon's access rules
-      # match on it) and SAN = the names clients dial, plus extraSans such as
-      # the builder's lan ip. serverAuth and clientAuth, so the same cert
-      # works in either role
+      # CN = machineName (matched by accessRules); dual serverAuth/clientAuth EKU
       certVars =
         {
           lib,
@@ -141,7 +137,6 @@
                   lib.attrNames (roles.client.machines or { })
                 );
                 machineName = config.clan.core.settings.machine.name;
-                # clients on the home lan dial this builder's lan ip
                 lanClients = lib.filter (m: self.lanAddress m machineName != null) clientMachines;
                 nbHost = self.netbirdHost clanLib exports machineName;
                 vars = config.clan.core.vars.generators;
@@ -162,16 +157,13 @@
 
                 services.nix-grpc-daemon = {
                   enable = true;
-                  # lan clients dial the lan ip, non-lan clients prefer netbird, else yggdrasil
                   listen = "[::]:${toString port}";
                   tls = {
                     certFile = vars.${certGenerator}.files."cert.pem".path;
                     keyFile = vars.${certGenerator}.files."key.pem".path;
                     clientCaFile = vars.${caGenerator}.files."ca.crt".path;
                   };
-                  # nix.buildMachines uploads unsigned client-built inputs,
-                  # which only a trusted user may do; the access rules limit
-                  # that to the clan's client certificates
+                  # nix.buildMachines uploads unsigned inputs, requiring trusted role (gated by client certs)
                   trustClients = true;
                   accessRules = map (machine: {
                     cn = machine;
@@ -179,12 +171,9 @@
                   }) clientMachines;
                 };
 
-                # the devshell exports this as CLAN_IETS_BUILDER; the builder has
-                # no access rule for itself and builds through its local daemon
+                # devshell exports CLAN_IETS_BUILDER; builder uses its local daemon
                 environment.etc."nix-grpc-store/iets-builder".text = "daemon";
 
-                # ygg traffic is already limited to clan peers by the yggdrasil
-                # service; on the lan only the lan clients get the port
                 networking.firewall.interfaces.ygg.allowedTCPPorts = [ port ];
                 networking.firewall.extraInputRules = lib.mkIf (lanClients != [ ]) ''
                   ip saddr { ${
@@ -202,8 +191,7 @@
                     ++ lib.optional (lib.elem "recursive-nix" settings.supportedFeatures) "recursive-nix"
                   );
                   auto-allocate-uids = lib.mkDefault true;
-                  # nixbot builds untrusted pull requests here; contain every
-                  # build in a cgroup so its process tree dies atomically
+                  # contain untrusted nixbot PR builds so process trees die atomically
                   use-cgroups = lib.mkDefault true;
                   system-features = lib.mkAfter (
                     lib.intersectLists [

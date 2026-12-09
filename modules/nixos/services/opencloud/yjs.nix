@@ -12,8 +12,6 @@
     in
     {
       config = {
-        # yjs relay for collaborative editing (excalidraw, editor); holds no data
-        # and checks every connection against the opencloud graph api itself
         systemd.services.opencloud-yjs = {
           description = "opencloud yjs collaboration server";
           after = [ "opencloud.service" ];
@@ -48,8 +46,7 @@
               "AF_INET6"
               "AF_UNIX"
             ];
-            # server.ts hardcodes 0.0.0.0; restrict traffic to loopback so
-            # netbird wt0 cannot reach the unencrypted relay directly
+            # server.ts hardcodes 0.0.0.0; lock to loopback so wt0 cannot reach it directly
             IPAddressAllow = "localhost";
             IPAddressDeny = "any";
             SystemCallArchitectures = "native";
@@ -59,8 +56,6 @@
 
         services.opencloud.environment.WEB_OPTION_YJS_SERVER_URL = "wss://${localHost}/yjs";
 
-        # handle_path strips /yjs before proxying so /healthz/ready works
-        # through caddy too; hocuspocus authenticates inside the websocket
         services.caddy.virtualHosts.${localHost}.extraConfig = ''
           handle_path /yjs* {
             reverse_proxy 127.0.0.1:${toString yjsPort}

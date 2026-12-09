@@ -9,8 +9,6 @@
       ...
     }:
     let
-      # full declarative config: nix owns config.toml (read-only symlink);
-      # runtime settings changes in herdr do not persist across switches
       herdrSettings = {
         onboarding = false;
         update.version_check = false;
@@ -36,10 +34,7 @@
       herdrPackage = inputs.herdr.packages.${pkgs.stdenv.hostPlatform.system}.herdr;
       herdrBin = lib.getExe herdrPackage;
 
-      # `herdr machine add` writes this client-side catalog imperatively; nix
-      # owns it instead. herdr only needs a stable 32-hex id per entry, so
-      # derive it from the target to keep it identical across hosts and
-      # rebuilds.
+      # Declarative endpoints catalog; derive stable 32-hex id from target.
       herdrEndpoints = pkgs.writers.writeJSON "herdr-endpoints.json" {
         version = 1;
         ssh = map (machine: {
@@ -66,8 +61,7 @@
           settings = herdrSettings;
         };
 
-        # herdr's claude integration installer cannot edit the nix-owned
-        # settings.json; declare what `herdr integration install claude` writes
+        # Mirror `herdr integration install claude` since settings.json is Nix-owned.
         programs.claude-code = lib.mkIf config.programs.claude-code.enable {
           hooks."herdr-agent-state.sh" =
             builtins.readFile "${inputs.herdr}/src/integration/assets/claude/herdr-agent-state.sh";
@@ -107,7 +101,6 @@
         home.packages = [ pkgs.local.druk ];
 
         xdg.configFile = {
-          # running server keeps its loaded keymap; pick up new config on switch
           "herdr/config.toml".onChange = ''
             ${herdrBin} server reload-config > /dev/null 2>&1 || true
           '';

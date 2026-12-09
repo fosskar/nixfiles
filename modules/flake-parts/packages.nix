@@ -7,7 +7,6 @@
 {
   imports = [ inputs.pkgs-by-name-for-flake-parts.flakeModule ];
 
-  # local packages (config.packages) -> pkgs.local.*
   flake.overlays.default =
     _final: prev:
     withSystem prev.stdenv.hostPlatform.system (
@@ -32,8 +31,6 @@
 
       pkgsDirectory = self.outPath + "/packages";
 
-      # nix run .#updater-packages / .#updater-flake-inputs, also remotely
-      # via nix run git+https://…#updater-flake-inputs (no flake input needed).
       apps = {
         updater-packages = {
           program = "${config.packages.updater}/bin/updater-packages";

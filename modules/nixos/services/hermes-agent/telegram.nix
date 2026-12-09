@@ -1,6 +1,4 @@
 _: {
-  # upstream's default (full) package already ships the messaging dependency
-  # group (python-telegram-bot); this module owns the telegram allowlist option
   flake.modules.nixos.hermesTelegram =
     { config, lib, ... }:
     let

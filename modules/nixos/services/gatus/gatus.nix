@@ -27,8 +27,6 @@
               type = "sqlite";
               path = "/var/lib/gatus/gatus.db";
             };
-            # same @alerts account and room as matrix-alert-hook (grafana);
-            # the homeserver runs on this host, so talk to it directly
             alerting.matrix = {
               server-url = config.systemd.services.matrix-alert-hook.environment.MX_HOMESERVER;
               access-token = "$MX_TOKEN";
@@ -76,8 +74,6 @@
                   widget = {
                     type = "gatus";
                     url = listenUrl;
-                    # homepage renders the fields as badges on the tile; the
-                    # highlight level drives the badge color via data attribute
                     fields = [
                       "up"
                       "down"

@@ -31,12 +31,10 @@
           pkgs.authelia
         ];
         script = ''
-          # oauth secret
           SECRET=$(pwgen -s 64 1)
           authelia crypto hash generate pbkdf2 --password "$SECRET" | tail -1 | cut -d' ' -f2 > "$out/oauth-client-secret-hash"
           echo -n "$SECRET" > "$out/oauth-client-secret"
 
-          # admin credentials
           ADMIN_PW=$(pwgen -s 48 1)
           {
             echo "ADMIN_USERNAME=admin"

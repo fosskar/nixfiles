@@ -32,8 +32,7 @@ jellyfin-ffmpeg.overrideAttrs (old: {
     "--extra-version=Silo"
   ];
 
-  # apply upstream jellyfin patches first, then overlay silo's tone-mapping
-  # and gpu subtitle filters into libavfilter
+  # Apply upstream jellyfin patches first, then overlay silo's libavfilter filters.
   postPatch = ''
     ${old.postPatch or ""}
 

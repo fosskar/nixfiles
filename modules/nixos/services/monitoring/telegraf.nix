@@ -14,8 +14,7 @@
       mdraidEnabled = config.boot.swraid.enable or false;
       upsdEnabled = config.power.ups.enable && (config.power.ups.upsd.enable or false);
       postgresqlEnabled = config.services.postgresql.enable;
-      # redis has no auth, so joining a socket group grants every command; never
-      # poll the authelia session store or the buzz event bus
+      # redis sockets have no auth; never poll authelia sessions or buzz event bus
       redisServers = lib.filterAttrs (
         name: server:
         server.enable
@@ -35,7 +34,6 @@
           ${pkgs.jq}/bin/jq -r 'map(.addr_info) | flatten(1) | map(select(.dadfailed == true)) | map(.local) | @text "ipv6_dad_failures count=\(length)i"'
       '';
 
-      # a switch cannot replace the running kernel or its loaded modules (nvidia included)
       rebootRequired = pkgs.writeShellScript "reboot-required" ''
         export PATH=${
           lib.makeBinPath [
@@ -44,12 +42,10 @@
             pkgs.gnused
           ]
         }
-        # store package names of a component; an aggregated module tree links to nvidia, zfs, ...
         packages() {
           { readlink "$1"; find -H "$1" -type l -printf '%l\n'; } |
             sed -E 's|^/nix/store/[a-z0-9]{32}-([^/]+).*|\1|' | sort -u
         }
-        # influx tag value: space separated and escaped, never empty
         tag() { paste -sd' ' | sed -e 's/^$/none/' -e 's/ /\\ /g'; }
         for component in kernel kernel-modules; do
           booted=/run/booted-system/$component
@@ -72,7 +68,6 @@
             config.systemd.package
           ]
         }
-        # no previous boot in the journal: nothing to judge
         [ "$(journalctl --list-boots -q | wc -l)" -ge 2 ] || exit 0
         if journalctl -b -1 -t systemd-logind -g '^System is (rebooting|powering down|halting)' -n 1 -q >/dev/null; then
           echo "previous_shutdown unclean=0i"
@@ -253,8 +248,7 @@
             ProtectSystem = "strict";
             ProtectHome = true;
             PrivateTmp = true;
-            # ProtectClock blocks adjtimex(2) with EPERM, breaking inputs.timex;
-            # telegraf runs unprivileged without CAP_SYS_TIME so it cannot set the clock
+            # omit ProtectClock: it blocks adjtimex(2) needed by inputs.timex
             ProtectControlGroups = true;
             ProtectHostname = true;
             ProtectKernelLogs = true;
@@ -281,14 +275,11 @@
               "@system-service"
               "~@privileged"
               "~@resources"
-              # inputs.timex reads kernel NTP state via adjtimex/clock_adjtime
               "adjtimex"
               "clock_adjtime"
             ];
           };
         };
-
-        # --- grafana ---
 
         services.grafana.provision = {
           dashboards.settings.providers = [
@@ -317,7 +308,6 @@
           }
         ];
 
-        # systemd-journal lets the previous-shutdown check read the journal
         users.users.telegraf.extraGroups = [
           "systemd-journal"
         ]

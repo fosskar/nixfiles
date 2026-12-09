@@ -1,7 +1,6 @@
 { inputs, ... }:
 {
-  # deploys never force service manifests, so an invalid manifest only
-  # surfaces in clan-app or `clan select`; force them here instead
+  # Force clan service manifests in CI; deploys do not evaluate them.
   perSystem =
     { lib, pkgs, ... }:
     {

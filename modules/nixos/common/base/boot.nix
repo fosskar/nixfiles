@@ -2,8 +2,6 @@
   flake.modules.nixos.base =
     { lib, ... }:
     {
-      # initrd.systemd.enable is the nixpkgs default since 26.05; bootloader chosen per machine (grub/systemdBoot/lanzaboote)
-
       boot = {
         initrd.availableKernelModules = [
           "ahci"

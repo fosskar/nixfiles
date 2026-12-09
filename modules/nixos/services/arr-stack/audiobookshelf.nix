@@ -16,16 +16,13 @@
     in
     {
       config = {
-        # --- oidc ---
-
         clan.core.vars.generators.audiobookshelf = {
           files."oauth-client-secret-hash" = {
             owner = "authelia-main";
             group = "authelia-main";
             restartUnits = [ "authelia-main.service" ];
           };
-          # audiobookshelf keeps its oidc settings in its database, set via the
-          # web ui; read this with `clan vars get` and paste it there
+          # pasted into web UI (stored in db); retrieve via `clan vars get`
           files."oauth-client-secret".deploy = false;
           runtimeInputs = [
             pkgs.pwgen
@@ -63,8 +60,6 @@
           }
         ];
 
-        # --- service ---
-
         services.audiobookshelf = {
           enable = true;
           host = listenAddress;
@@ -78,10 +73,6 @@
           serviceConfig.UMask = "0002";
         };
 
-        # --- email ---
-
-        # audiobookshelf keeps email settings only in its database and its api
-        # keys are created by a logged-in admin, so the key is entered once
         clan.core.vars.generators.audiobookshelf-api = {
           prompts.api-key = {
             description = "audiobookshelf admin api key (settings > api keys)";
@@ -91,7 +82,6 @@
           files.api-key.restartUnits = [ "audiobookshelf-email-sync.service" ];
         };
 
-        # e-reader devices stay in the ui; the patch only sets the fields it sends
         clan.core.vars.generators.smtp.files."smtp-env".restartUnits = [
           "audiobookshelf-email-sync.service"
         ];
@@ -128,8 +118,7 @@
                 ]
               }
 
-              # secrets reach curl and jq through files and the environment:
-              # argv is world-readable in /proc/<pid>/cmdline
+              # keep secrets out of /proc/<pid>/cmdline
               umask 077
               printf 'Authorization: Bearer %s\n' "$(cat "$CREDENTIALS_DIRECTORY/api-key")" > /tmp/api-key.header
               base=${listenUrl}/audiobookshelf
@@ -148,8 +137,6 @@
           };
         };
 
-        # --- homepage ---
-
         services.homepage-dashboard.services = [
           {
             "apps" = [
@@ -165,8 +152,6 @@
           }
         ];
 
-        # --- gatus ---
-
         services.gatus.settings.endpoints = [
           {
             name = "Audiobookshelf";
@@ -178,17 +163,12 @@
           }
         ];
 
-        # --- caddy ---
-
-        # no proxy-auth - audiobookshelf has built-in auth. its login rate limit
-        # keys on X-Client-IP before X-Forwarded-For, so caddy must set it
+        # login rate limit keys on X-Client-IP before X-Forwarded-For
         services.caddy.virtualHosts.${localHost}.extraConfig = ''
           reverse_proxy ${listenUrl} {
             header_up X-Client-IP {remote_host}
           }
         '';
-
-        # --- backup ---
 
         clan.core.state.audiobookshelf = {
           folders = [ "/var/backup/audiobookshelf" ];

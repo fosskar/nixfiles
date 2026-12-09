@@ -11,7 +11,7 @@
   users = {
     users = {
       root = {
-        hashedPassword = lib.mkForce "!"; # locked password disables root password login
+        hashedPassword = lib.mkForce "!";
         initialHashedPassword = lib.mkForce null;
         openssh.authorizedKeys.keys = [
           "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID3AsDe157avF+iFa1TavZHwjDpugyePDqJ6gaRNzGIA openpgp:0xDA6712BE"
@@ -20,8 +20,7 @@
     };
   };
 
-  # installation-cd profile enables zfs support; iso has no zfs root, so
-  # opt into the 26.11 default early to silence the forceImportRoot warning
+  # silence zfs forceImportRoot warning from installation-cd profile
   boot.zfs.forceImportRoot = false;
   networking.hostId = "8425e349";
 

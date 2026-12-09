@@ -1,14 +1,11 @@
 { config, ... }:
 {
-  # read through flake-self by consumers such as hermes-agent
   flake.ttsServer = {
     port = 8179;
     url = "http://127.0.0.1:${toString config.flake.ttsServer.port}";
     model = "omnivoice";
   };
 
-  # openai-style multilingual text-to-speech on k2-fsa/OmniVoice (600+ languages)
-  # running resident on nixbox's nvidia gpu in bf16 (~4.6 GiB vram)
   flake.modules.nixos.ttsServer =
     {
       cudaPkgs,
@@ -32,7 +29,6 @@
           hash = "sha256-J8RAZ2ygy5ER5MguHP/vqc7QYnvdaCeXeMOHoDCA6Ts=";
         };
         build-system = [ cudaPkgs.python3Packages.hatchling ];
-        # demo/training extras are unused by inference
         pythonRemoveDeps = [
           "gradio"
           "tensorboardx"
@@ -81,8 +77,7 @@
             TTS_HOST = "127.0.0.1";
             TTS_PORT = toString port;
             TTS_MODEL = "k2-fsa/OmniVoice";
-            # bf16 (~4.6 GiB) avoids 4-bit dequant overhead on every diffusion
-            # step and stays resident alongside llama-cpp + stt-server
+            # bf16 (~4.6 GiB) avoids 4-bit dequant overhead per diffusion step
             TTS_QUANTIZATION = "bf16";
             TTS_NUM_STEPS = "20";
             TTS_IDLE_SECONDS = "0";

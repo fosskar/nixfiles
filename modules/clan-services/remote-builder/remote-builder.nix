@@ -64,8 +64,6 @@ _: {
               }:
               let
                 builderMachines = roles.builder.machines or { };
-                # exclude builders from authorized client keys (builders not
-                # offload to themselves)
                 clientMachines = lib.filter (m: !(builderMachines ? ${m})) (
                   lib.attrNames (roles.client.machines or { })
                 );
@@ -82,9 +80,7 @@ _: {
                     ++ lib.optional (lib.elem "recursive-nix" settings.supportedFeatures) "recursive-nix"
                   );
                   auto-allocate-uids = lib.mkDefault true;
-                  # the experimental feature alone only puts uid-range derivations
-                  # in a cgroup; nixbot builds untrusted PR branches, so contain
-                  # every build and get an atomic kill of its process tree
+                  # contain all builds (including untrusted nixbot PRs) in cgroups for atomic teardown
                   use-cgroups = lib.mkDefault true;
                   system-features = lib.mkAfter (
                     lib.intersectLists [
@@ -149,7 +145,6 @@ _: {
               let
                 builderMachines = roles.builder.machines or { };
                 builderNames = lib.attrNames builderMachines;
-                # if machine is also builder, skip client config (no self-offload)
                 isBuilder = builderMachines ? ${machine.name};
               in
               {

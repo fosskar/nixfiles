@@ -10,10 +10,7 @@ let
 in
 {
   imports = [
-    # base profiles see: https://github.com/NixOS/nixpkgs/tree/master/nixos/modules/profiles
     "${modulesPath}/profiles/all-hardware.nix"
-
-    # iso image lands in config.system.build.isoImage
     "${modulesPath}/installer/cd-dvd/iso-image.nix"
     "${modulesPath}/installer/cd-dvd/channel.nix"
   ];
@@ -37,8 +34,6 @@ in
     hostPlatform = lib.mkDefault "x86_64-linux";
     config.allowUnfree = true;
   };
-
-  # so i can use my config directly
 
   services = {
     openssh.settings.PermitRootLogin = lib.mkForce "yes";
@@ -72,17 +67,16 @@ in
       pkgs.neovim
       pkgs.git
 
-      pkgs.testdisk # useful for repairing boot problems
-      pkgs.ms-sys # for writing Microsoft boot sectors / MBRs
+      pkgs.testdisk
+      pkgs.ms-sys
       pkgs.efibootmgr
       pkgs.efivar
       pkgs.parted
       pkgs.gptfdisk
       pkgs.ddrescue
       pkgs.ccrypt
-      pkgs.cryptsetup # needed for dm-crypt volumes
+      pkgs.cryptsetup
 
-      # Some networking tools.
       pkgs.fuse
       pkgs.fuse3
       pkgs.sshfs-fuse
@@ -90,7 +84,6 @@ in
       pkgs.screen
       pkgs.tcpdump
 
-      # Hardware-related tools.
       pkgs.sdparm
       pkgs.hdparm
       pkgs.pciutils
@@ -111,14 +104,12 @@ in
 
   system = {
     stateVersion = lib.version;
-    # To speed up installation a little bit, include the complete
-    # stdenv in the Nix store on the CD.
+    # pre-seed build deps on the ISO to speed up installation
     extraDependencies = [
       pkgs.stdenv
-      pkgs.stdenvNoCC # for runCommand
+      pkgs.stdenvNoCC
       pkgs.busybox
-      pkgs.jq # for closureInfo
-      # For boot.initrd.systemd
+      pkgs.jq
       pkgs.makeInitrdNGTool
     ];
   };

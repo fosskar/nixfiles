@@ -1,5 +1,4 @@
 _: {
-  # controller stays present so the noctalia widget can power it on when
-  # needed; it is simply never used on this machine
+  # keep controller available for noctalia widget without powering on at boot
   hardware.bluetooth.powerOnBoot = false;
 }

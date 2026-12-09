@@ -29,8 +29,7 @@ GITHUB_URL = os.environ.get("GITHUB_URL", "https://github.com/fosskar")
 STATE_DIR = Path(os.environ.get("STATE_DIRECTORY", "/var/lib/tangled-index"))
 OUT = STATE_DIR / "index.html"
 STATE = STATE_DIR / "state.json"
-# Re-check cached repos after 24h even if their rev has not moved, so handle
-# or description changes still show up.
+# Re-check cached repos after 24h so handle/description changes still propagate.
 MAX_AGE = 24 * 3600
 NIX_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_'-]*$")
 

@@ -13,20 +13,16 @@
       listenAddress = "127.0.0.1";
       listenPort = 8688;
       listenUrl = "http://${listenAddress}:${toString listenPort}";
-      # droppedneedle refuses a database below a symlink, and with DynamicUser
-      # /var/lib/droppedneedle is one
+      # droppedneedle rejects symlinks; DynamicUser makes /var/lib/<svc> a symlink
       stateDir = "/var/lib/private/${serviceName}";
       musicDir = "/tank/media/music";
       oidcRedirectUri = "https://${localHost}/api/v3/auth/oidc/callback";
     in
     {
       config = {
-        # --- secrets ---
-
         clan.core.vars.generators.droppedneedle = {
           files = {
-            # droppedneedle keeps its oidc settings in its database, set via the
-            # web ui; read this with `clan vars get` and paste it there
+            # pasted into web UI (stored in db); retrieve via `clan vars get`
             "oidc-client-secret".deploy = false;
             "oidc-client-secret-hash" = {
               owner = "authelia-main";
@@ -43,8 +39,6 @@
             authelia crypto hash generate pbkdf2 --password "$(cat "$out/oidc-client-secret")" | tail -1 | cut -d' ' -f2 > "$out/oidc-client-secret-hash"
           '';
         };
-
-        # --- authelia ---
 
         services.authelia.instances.main.settings.identity_providers.oidc.clients = [
           {
@@ -67,8 +61,6 @@
           }
         ];
 
-        # --- service ---
-
         systemd.services.droppedneedle = {
           description = "DroppedNeedle";
           wantedBy = [ "multi-user.target" ];
@@ -81,16 +73,14 @@
             ROOT_APP_DIR = stateDir;
             BIND_HOST = listenAddress;
             PORT = toString listenPort;
-            # unset, the server calls itself a dev build and always offers an update
+            # unset marks server as dev build and nags for updates
             COMMIT_TAG = "v${pkgs.local.droppedneedle.version}";
-            # the daily scan runs at its set time in this zone; the host is on utc
             TZ = "Europe/Berlin";
           };
           serviceConfig = {
             ExecStart = lib.getExe pkgs.local.droppedneedle;
             DynamicUser = true;
             SupplementaryGroups = [ "media" ];
-            # DynamicUser implies ProtectSystem=strict
             ReadWritePaths = [
               musicDir
               "/tank/media/downloads/complete"
@@ -101,8 +91,6 @@
             Restart = "on-failure";
           };
         };
-
-        # --- homepage ---
 
         services.homepage-dashboard.services = [
           {
@@ -119,8 +107,6 @@
           }
         ];
 
-        # --- gatus ---
-
         services.gatus.settings.endpoints = [
           {
             name = "DroppedNeedle";
@@ -132,17 +118,12 @@
           }
         ];
 
-        # --- caddy ---
-
-        # no proxy-auth - droppedneedle has built-in auth. plex is not configured,
-        # and in that state its plex login accepts any plex.tv account
+        # block plex login: unconfigured plex auth accepts any plex.tv account
         services.caddy.virtualHosts.${localHost}.extraConfig = ''
           @plexlogin path /api/v3/auth/plex /api/v3/auth/plex/*
           respond @plexlogin 403
           reverse_proxy ${listenUrl}
         '';
-
-        # --- backup ---
 
         clan.core.state.droppedneedle = {
           folders = [ "/var/backup/droppedneedle" ];
@@ -155,7 +136,6 @@
             }
             mkdir -p /var/backup/droppedneedle
             sqlite3 -nofollow ${stateDir}/cache/library.db ".backup '/var/backup/droppedneedle/library.db'"
-            # a leftover entry from the last run would fail the whole backup job
             rm -rf /var/backup/droppedneedle/config
             cp -rP ${stateDir}/config /var/backup/droppedneedle/
           '';

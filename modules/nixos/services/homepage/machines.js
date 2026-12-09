@@ -1,8 +1,3 @@
-// machines tab: renders /machines.json (homepage-beszel-export.service) as one
-// card per machine; a click opens that machine's details below its row. it
-// mounts into the "machines" group, whose plain tiles stay as the fallback.
-// window.homepageMachineAddresses (machines.nix) carries the static addresses
-// from flake.hosts, since beszel collects none
 (() => {
   const ROOT_ID = "machines-view";
   const REFRESH_MS = 30000;
@@ -53,8 +48,7 @@
       numeric: true,
       sensitivity: "base",
     });
-  // the plain tile carries the icon homepage already resolved (<img> for sh-*,
-  // masked <div> for mdi-*/si-*)
+  // reuse icon homepage already resolved on the fallback machine tile
   const icon = (name) => {
     const slot = document.querySelector(
       `li[id="machine-${CSS.escape(name)}"] .service-icon`,
@@ -68,7 +62,6 @@
     clone.classList.add("mv-ic");
     return clone.outerHTML;
   };
-  // "AMD Ryzen 7 5700X 8-Core Processor" -> "AMD Ryzen 7 5700X", "NixOS 26.11 (Zokor)" -> "NixOS 26.11"
   const short = (s) =>
     (s || "")
       .replace(/\(.*?\)|\b\d+-Core\b|\bProcessor\b|\bCPU\b|@.*$/gi, "")
@@ -135,7 +128,6 @@
       <div class="mv-more">${sel ? "hide details" : "details"} <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg></div></div>`;
   }
 
-  // a member table: one row per drive, with the bay drawn in front
   function driveRows(drives) {
     return drives
       .map((d) => {
@@ -154,8 +146,7 @@
       )
       .join("")}</div>`;
 
-  // zfs vdev names embed the drive serial (ata-…_<serial>, wwn-0x<serial>),
-  // which is how smart devices map onto pool members
+  // match smart devices to zfs vdevs via drive serial embedded in vdev name
   function members(p, drives, claimed) {
     const groups = [];
     for (const v of p.vdevs) {
@@ -181,8 +172,6 @@
     return groups;
   }
 
-  // zfs: headline is usable space from the root dataset, the bar splits it by
-  // top-level dataset; btrfs: allocated of size
   function pool(p, groups) {
     const root = p.datasets.find((d) => d.name === p.name);
     let used,
@@ -220,7 +209,6 @@
       ${hasDrives ? memberTable(groups) : ""}</div>`;
   }
 
-  // every dataset below the pool root, indented by depth; used includes children
   function datasets(p, total) {
     if (p.kind !== "zfs") return "";
     const rows = p.datasets
@@ -234,8 +222,6 @@
     return rows.length ? `<div class="mv-tree">${rows.join("")}</div>` : "";
   }
 
-  // filesystems beszel reports outside zfs_pools: the root filesystem of
-  // machines without pools (ext4, overlayfs) and every extra filesystem
   function fs(name, f, drives = []) {
     const v = clampPct(ratioPct(f.used, f.size));
     return `<div class="mv-pool small"><div class="mv-ph"><h3>${esc(name)}</h3><span class="mv-meta">${bytes(f.used)} / ${bytes(f.size)}</span></div><div class="mv-big"><b>${pct(v)}</b><span>used</span></div><div class="mv-bar"><i class="${lvl(v)}" style="width:${v}%"></i></div>${drives.length ? memberTable([{ name: "", drives }]) : ""}</div>`;
@@ -249,8 +235,7 @@
       .filter((p) => p.kind === "zfs")
       .map((p) => pool(p, members(p, drives, claimed)));
     let free = drives.filter((d) => !claimed.has(d));
-    // btrfs and plain root filesystems name no members; a machine with a
-    // single such filesystem owns all its remaining drives
+    // btrfs/root fs name no members; assign remaining drives when there is only one
     const rest = pools.filter((p) => p.kind !== "zfs");
     const single = rest.length + (!pools.length && m.rootFs ? 1 : 0) === 1;
     const other = rest.map((p) => {
@@ -258,7 +243,6 @@
       if (single) free = [];
       return pool(p, [{ name: "", drives: own }]);
     });
-    // pools take the wide slots; small cards stack in one column beside them
     const small = [];
     if (!pools.length && m.rootFs) {
       small.push(fs("root filesystem", m.rootFs, single ? free : []));
@@ -304,8 +288,6 @@
 
   function gpuPanel(m, g) {
     const t = (m.temps || {})[g.name];
-    // amd adds gtt (system memory the gpu may map) to its vram; intel xe
-    // exposes no memory to beszel
     const mem = g.memTotal
       ? `${meter("memory", ratioPct(g.memUsed, g.memTotal))}<div class="mv-meta">${bytes(g.memUsed * 1048576)} of ${bytes(g.memTotal * 1048576)}${/amd/i.test(g.name) ? " · includes shared system memory (gtt)" : ""}</div>`
       : `<div class="mv-meta">memory not reported</div>`;
@@ -330,7 +312,6 @@
       : "";
   }
 
-  // beszel reports physical interfaces only, without addresses
   const RJ45 =
     '<svg class="mv-port" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 5v3h6V5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 15h9" stroke="currentColor" stroke-width="1.6" stroke-dasharray="1.2 1.6"/></svg>';
   const WIFI =
@@ -395,7 +376,6 @@
       });
       html = `<div class="mv-grid ${open ? "has-open" : ""}">${cells.join("")}</div>`;
     }
-    // one swap keeps the page height, so the browser keeps the scroll position
     const y = window.scrollY;
     root.innerHTML = html;
     if (window.scrollY !== y) window.scrollTo(0, y);
@@ -411,8 +391,6 @@
       ?.focus({ preventScroll: true });
   }
 
-  // fetch only while someone looks: schedule a single timer for the remaining
-  // refresh window instead of polling every second
   let loadedAt = 0;
   let timer = null;
   let loading = false;
@@ -454,8 +432,7 @@
     }
   }
 
-  // homepage re-renders its groups on tab switches; re-mount whenever the
-  // machines group exists without the view
+  // homepage re-renders groups on tab switches; re-mount when missing
   function mount() {
     const tile = document.querySelector('li[id^="machine-"]');
     const group = tile?.closest(".services-group");

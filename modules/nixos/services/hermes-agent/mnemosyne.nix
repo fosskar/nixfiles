@@ -1,8 +1,4 @@
 _: {
-  # local memory provider: sqlite with vector and fts5 recall. the catalog
-  # plugin is a thin loader; the implementation lives in two pypi packages
-  # that hermes would pip-install at runtime, so they are built here instead.
-  # the embedding model downloads into HERMES_HOME/cache/fastembed on first use
   flake.modules.nixos.hermesMnemosyne =
     {
       config,
@@ -13,9 +9,7 @@ _: {
     let
       python = config.services.hermes-agent.package.python.pkgs;
 
-      # hermes' build refuses any extra package its sealed venv already has
-      # (numpy, onnxruntime, requests, ...), so the closure keeps only these
-      # and imports the rest from that venv
+      # hermes' build rejects packages already in its sealed venv; keep only missing deps
       missingFromHermes = [
         "coloredlogs"
         "fastembed"
@@ -63,7 +57,6 @@ _: {
         version = "4.0.0";
         url = "https://files.pythonhosted.org/packages/af/d3/ebab3bdf259c8d6f1b572552356751e5f224e2bce4494040611708c3657d/mnemosyne_memory-4.0.0-py3-none-any.whl";
         hash = "sha256-PoC/9jkhq1VNPbwXFpAOBkwxdEt+YBNdmXX3OnMCanY=";
-        # the [embeddings] extra; pyyaml and onnxruntime come from the hermes venv
         dependencies = [
           python.fastembed
           python.sqlite-vec
@@ -80,9 +73,7 @@ _: {
 
       inherit (config.services.hermes-agent) stateDir user group;
 
-      # all 42 tool schemas go out in full on every model call, 9k of a new
-      # session's 22k tokens. recall and saving of user turns run as hooks
-      # and need no tool
+      # expose only core tools to avoid ~9k tokens of schemas per call; hooks handle auto-recall
       mnemosyneConfig = (pkgs.formats.yaml { }).generate "mnemosyne-config.yaml" {
         tools = [
           "mnemosyne_remember"
@@ -99,9 +90,7 @@ _: {
         overrides.memory.provider = "mnemosyne";
       };
 
-      # mnemosyne reads memory.mnemosyne.* from HERMES_HOME/config.yaml, never
-      # the managed one, and has no env var for tools; its own config is the
-      # second place it looks
+      # mnemosyne ignores managed config.yaml; use its own config file
       systemd.tmpfiles.rules = [
         "d ${stateDir}/.hermes/mnemosyne 0750 ${user} ${group} - -"
         "L+ ${stateDir}/.hermes/mnemosyne/config.yaml - - - - ${mnemosyneConfig}"

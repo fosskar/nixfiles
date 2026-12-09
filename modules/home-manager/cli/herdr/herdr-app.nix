@@ -12,7 +12,6 @@
       herdr-app = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.herdr-app;
       theme = self.themes.${self.theme};
 
-      # themes/<name>.json: terminal colors plus overrides for the panel colors
       mkTheme = mode: ansi: {
         background = mode.bg.base;
         foreground = mode.fg.base;
@@ -52,8 +51,6 @@
         "white"
       ];
 
-      # the shipped main layout made see-through; umbriel and niri blur behind
-      # every window, window_blur asks kwin-blur compositors for it
       glassLayout = pkgs.runCommand "herdr-app-glass.json" { nativeBuildInputs = [ pkgs.jq ]; } ''
         jq '. + {
           window_blur: true,
@@ -66,8 +63,7 @@
         }' ${herdr-app.src}/defaults/layouts/main.json > $out
       '';
 
-      # the app writes settings.json itself (zoom, theme picker), so nix only
-      # forces its own keys instead of owning the file
+      # Patch settings.json in place because herdr-app writes UI prefs to it.
       forceSettings = pkgs.writeShellScript "herdr-app-settings" ''
         set -eu
         settings="''${XDG_CONFIG_HOME:-$HOME/.config}/herdr-app/settings.json"

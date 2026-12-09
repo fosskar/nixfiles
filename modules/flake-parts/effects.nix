@@ -12,9 +12,7 @@
         gitName = "fosskar[bot]";
         gitEmail = "300917551+fosskar[bot]@users.noreply.github.com";
 
-        # nixbot mounts a pushable clone of the effect's commit at
-        # $NIXBOT_EFFECT_CHECKOUT (also the working directory) with an
-        # authenticated `origin`; updater-effect does the rest of the setup.
+        # nixbot mounts an authenticated checkout at cwd; updater-effect handles the rest.
         mkRepoEffect =
           name: command:
           mkEffect {
@@ -31,9 +29,7 @@
             '';
           };
 
-        # Renovate clones the repo itself, so this skips mkRepoEffect's checkout.
-        # Tools are pinned on PATH via `inputs` (binarySource=global) instead of a
-        # runtime `nix shell`: go for gomodTidy, nix for update-vendor-hash.sh.
+        # Renovate clones the repo itself; pin go/nix on PATH (binarySource=global) instead of nix shell.
         renovate = mkEffect {
           name = "effect-renovate";
           inputs = [

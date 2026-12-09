@@ -8,7 +8,6 @@ import (
 	"strings"
 )
 
-// copyToClipboard copies text to wayland clipboard using wl-copy
 func copyToClipboard(text string) error {
 	cmd := exec.Command("wl-copy")
 	cmd.Stdin = strings.NewReader(text)
@@ -18,9 +17,7 @@ func copyToClipboard(text string) error {
 	return nil
 }
 
-// notify sends a desktop notification
 func notify(title, body string) {
-	// find icon relative to binary location
 	iconPath := findIcon()
 	args := []string{}
 	if iconPath != "" {
@@ -31,19 +28,16 @@ func notify(title, body string) {
 	_ = cmd.Run()
 }
 
-// findIcon returns the absolute path to the icon svg
 func findIcon() string {
 	exe, err := os.Executable()
 	if err != nil {
 		return ""
 	}
-	// resolve symlinks (.live-ocr-wrapped -> actual binary)
+	// Resolve wrapper symlinks so storeDir points to the package root.
 	exe, err = filepath.EvalSymlinks(exe)
 	if err != nil {
 		return ""
 	}
-	// binary is at <store-path>/bin/.live-ocr-wrapped
-	// icon is at <store-path>/share/icons/hicolor/scalable/apps/live-ocr.svg
 	storeDir := filepath.Dir(filepath.Dir(exe))
 	icon := filepath.Join(storeDir, "share", "icons", "hicolor", "scalable", "apps", "live-ocr.svg")
 	if _, err := os.Stat(icon); err == nil {
@@ -52,7 +46,6 @@ func findIcon() string {
 	return ""
 }
 
-// wordsToString joins selected words with spaces
 func wordsToString(words []Word) string {
 	parts := make([]string, len(words))
 	for i, w := range words {

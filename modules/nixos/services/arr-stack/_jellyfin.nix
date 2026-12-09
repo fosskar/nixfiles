@@ -23,8 +23,6 @@
     in
     {
       config = {
-        # --- service ---
-
         services.jellyfin = {
           enable = true;
           openFirewall = false;
@@ -58,8 +56,6 @@
           "d /dev/shm/jellyfin-transcodes 0750 jellyfin media -"
         ];
 
-        # --- homepage ---
-
         services.homepage-dashboard.services = [
           {
             "apps" = [
@@ -75,8 +71,6 @@
           }
         ];
 
-        # --- gatus ---
-
         services.gatus.settings.endpoints = [
           {
             name = "Jellyfin";
@@ -88,16 +82,11 @@
           }
         ];
 
-        # --- caddy ---
-
-        # no proxy-auth - jellyfin has built-in auth
         services.caddy.virtualHosts.${localHost}.extraConfig = ''
           reverse_proxy ${listenUrl} {
             flush_interval -1
           }
         '';
-
-        # --- backup ---
 
         clan.core.state.jellyfin = {
           folders = [ "/var/backup/jellyfin" ];
@@ -112,8 +101,6 @@
             sqlite3 -nofollow /var/lib/jellyfin/data/jellyfin.db ".backup '/var/backup/jellyfin/jellyfin.db'"
           '';
         };
-
-        # --- systemd ---
 
         systemd.services.jellyfin.unitConfig.RequiresMountsFor = [ "/tank/media" ];
 
@@ -136,12 +123,8 @@
         # intro skipper shells out to a bare `ffmpeg`
         systemd.services.jellyfin.path = [ pkgs.jellyfin-ffmpeg ];
 
-        # jellyfin rewrites meta.json at runtime, so it is a copy; other
-        # installs of the same plugin guid, manual or older, are removed.
-        # mkBefore: the nixos module's forceEncodingConfig script can `exit 0`
+        # mkBefore: upstream forceEncodingConfig preStart can exit 0; meta.json must be writable
         systemd.services.jellyfin.preStart = lib.mkBefore (
-          # a plugin dropped from the list would stay installed. every
-          # directory this script creates is named after its package
           ''
             declared=" ${lib.concatMapStringsSep " " (plugin: plugin.name) plugins} "
             for dir in ${pluginsDir}/jellyfin-plugin-*; do
@@ -168,8 +151,7 @@
             done
             ${jq} '. + {status: "Active", autoUpdate: false}' ${plugin}/meta.json > "$dest/meta.json"
           '') plugins
-          # the bind address exists only in network.xml; jellyfin writes the file
-          # on first start
+          # bind address is only configurable via network.xml after first start
           + ''
             network=${config.services.jellyfin.configDir}/network.xml
             if [ -e "$network" ]; then

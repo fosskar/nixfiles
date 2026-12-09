@@ -1,6 +1,3 @@
-# authelia-side half of nixbot oidc login: client registration + secret hash.
-# nixbot itself runs on another machine (default.nix); import this on the
-# authelia host.
 {
   flake.modules.nixos.nixbotOidc =
     {
@@ -14,8 +11,7 @@
     in
     {
       config = {
-        # same shared generator as default.nix; hash owned by authelia for
-        # the {{ secret }} config template
+        # shared with default.nix; hash owned by authelia for {{ secret }}
         clan.core.vars.generators.nixbot-oidc = {
           share = true;
           files."oauth-client-secret" = { };

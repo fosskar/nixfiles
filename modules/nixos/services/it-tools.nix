@@ -10,7 +10,6 @@
       localHost = "${serviceName}.${flake-self.domains.local}";
     in
     {
-      # --- homepage ---
       services.homepage-dashboard.services = [
         {
           "tools" = [
@@ -26,7 +25,6 @@
         }
       ];
 
-      # --- gatus ---
       services.gatus.settings.endpoints = [
         {
           name = "IT Tools";
@@ -38,11 +36,9 @@
         }
       ];
 
-      # --- caddy ---
       services.caddy.virtualHosts.${localHost}.extraConfig = ''
         root * ${pkgs.it-tools}/lib
         file_server
-        # spa: client-side routing needs fallback to index.html
         try_files {path} /index.html
       '';
     };

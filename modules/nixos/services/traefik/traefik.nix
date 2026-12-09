@@ -1,4 +1,3 @@
-# shared traefik base (entrypoints, acme, logs); other modules merge in routes
 {
   flake.modules.nixos.traefik =
     {
@@ -21,9 +20,7 @@
       };
 
       config = {
-        # traefik reads plugins-local/src/<module> relative to its working
-        # directory; a store tree needs no runtime setup in the traefik-owned
-        # state dir, where tmpfiles refuses root-owned paths
+        # traefik loads plugins-local/src/<module> relative to WorkingDirectory
         systemd.services.traefik.serviceConfig.WorkingDirectory =
           lib.mkIf (config.nixfiles.traefik.localPlugins != { })
             (
@@ -57,8 +54,7 @@
                   middlewares = lib.optionals config.services.crowdsec.enable [ "crowdsec@file" ];
                 };
                 http3 = { };
-                # readTimeout is 0 for netbird's grpc streams; this bounds how
-                # many a single connection can hold open (default 250)
+                # cap open streams per connection (default 250) since readTimeout is 0 for grpc
                 http2.maxConcurrentStreams = 64;
               };
               metrics.address = metricsAddress;
@@ -134,7 +130,6 @@
           ];
         };
 
-        # traefik reopens access.log on USR1; crowdsec file acquisition follows rotation
         services.logrotate.settings."/var/log/traefik/access.log" = {
           frequency = "daily";
           rotate = 7;

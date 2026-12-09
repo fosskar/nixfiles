@@ -1,10 +1,5 @@
 { inputs, ... }:
 {
-  # background desktop control: cua-driver over MCP plus the headless X server
-  # it drives. hermes' own `computer-use install` cannot run here (it shells
-  # out to /bin/bash for the upstream installer), so the driver comes from nix
-  # and HERMES_CUA_DRIVER_CMD points at it, which also stops hermes from
-  # replacing it during its version repair
   flake.modules.nixos.hermesComputerUse =
     {
       config,
@@ -16,8 +11,6 @@
       display = ":99";
       driver = inputs.cua.packages.${pkgs.stdenv.hostPlatform.system}.cua-driver;
       inherit (config.services.hermes-agent) user group;
-      # bot desktop (the Screen pane): tools/bot_desktop/launcher.sh runs its
-      # own Xvnc + Xfce per profile, separate from the Xvfb display below
       botDesktop = pkgs.buildEnv {
         name = "hermes-bot-desktop";
         paths = [
@@ -45,9 +38,7 @@
       };
     in
     {
-      # owns org.a11y.Bus on the session bus; without it cua-driver captures
-      # pixels fine but every accessibility tree comes back empty, which is
-      # what capture(mode='som') numbers its elements from
+      # needed for org.a11y.Bus so cua-driver capture(mode='som') gets accessibility trees
       services.gnome.at-spi2-core.enable = true;
 
       services.hermes-agent = {
@@ -58,21 +49,16 @@
           botDesktop
         ];
 
-        # computer_use is in every platform composite and gated on this
-        # variable; no toolset entry needed
         managed.environment = {
           DISPLAY = display;
+          # pins nix cua-driver and prevents hermes from running its own installer
           HERMES_CUA_DRIVER_CMD = lib.getExe driver;
-          # dbus-run-session finds xfconfd only through XDG_DATA_DIRS; without
-          # it xfce ignores the launcher's seeded panel and theme config. keep
-          # the user and system share dirs alongside botDesktop
+          # dbus-run-session needs botDesktop/share on XDG_DATA_DIRS to find xfconfd
           XDG_DATA_DIRS = "${botDesktop}/share:/etc/profiles/per-user/${user}/share:/run/current-system/sw/share";
         };
       };
 
-      # hermes-xvfb writes /tmp/.X11-unix/X99 in the real /tmp and bot_desktop's
-      # Xvnc checks /tmp/.X*-lock there; upstream's PrivateTmp would isolate
-      # hermes-agent from both
+      # hermes-agent needs the shared /tmp for Xvfb/Xvnc sockets and locks
       systemd.services.hermes-agent.serviceConfig.PrivateTmp = lib.mkForce false;
 
       systemd.services.hermes-xvfb = {
@@ -88,8 +74,7 @@
         };
       };
 
-      # cua-driver resolves windows through EWMH properties that only a window
-      # manager sets; a bare Xvfb reports no windows at all
+      # cua-driver needs a WM for EWMH window properties
       systemd.services.hermes-openbox = {
         description = "window manager on the Hermes virtual display";
         wantedBy = [ "multi-user.target" ];

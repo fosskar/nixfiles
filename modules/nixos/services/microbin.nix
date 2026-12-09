@@ -10,8 +10,6 @@
       serviceName = "bin";
       localHost = "${serviceName}.${flake-self.domains.local}";
       publicHost = "${serviceName}.${flake-self.domains.public}";
-      # exposed publicly through netbird-proxy (target nixbox:8083 in the netbird UI),
-      # so the bind must be mesh-reachable; the LAN firewall stays closed
       listenAddress = "0.0.0.0";
       listenPort = 8083;
       listenUrl = "http://127.0.0.1:${toString listenPort}";
@@ -43,7 +41,6 @@
           MICROBIN_PORT = listenPort;
           MICROBIN_PUBLIC_PATH = "https://${publicHost}";
           MICROBIN_TITLE = "MicroBin";
-          # viewing shared links is open; creating pastas needs MICROBIN_UPLOADER_PASSWORD
           MICROBIN_READONLY = true;
           MICROBIN_NO_LISTING = true;
           MICROBIN_PRIVATE = true;

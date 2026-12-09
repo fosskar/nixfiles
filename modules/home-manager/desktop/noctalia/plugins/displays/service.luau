@@ -1,16 +1,4 @@
 --!nonstrict
--- state channel (service -> ui):
---   outputs = { list, count, enabled, state = "loading"|"success"|"error", error }
---     list[i] = { name, make, model, serial, enabled, currentMode,
---                 modes = { { key, width, height, refresh, preferred } },
---                 scale, x, y, transform }
---   revert  = { pending, secondsLeft }
---   kanshi  = { enabled, available, active, profiles = { { name, managed } } }
---   mirror  = { available, active, source, destination, error }
---   gamemode = { available, active, output, mode, umbriel }
---   hotplug = number (nonce, bumped when output/enabled count changes)
--- state channel (ui -> service):
---   command = { action, ..., nonce }
 
 local REVERT_SECONDS = 12
 
@@ -60,7 +48,7 @@ local mirror = {
 
 local gamemode = { active = false }
 
-local fetchOutputs -- forward: pump() refetches after a drained queue
+local fetchOutputs
 
 local function shellQuote(s)
   return "'" .. tostring(s):gsub("'", "'\\''") .. "'"
@@ -153,7 +141,6 @@ local function enqueue(cmds)
   pump()
 end
 
--- opts: { enabled, mode, scale, x, y, transform }
 local function wlrOutputArgs(name, opts)
   local args = " --output " .. shellQuote(name)
   if opts.enabled == false then
@@ -194,8 +181,7 @@ local function takeSnapshot()
 end
 
 local function armRevert()
-  -- Keep the earliest snapshot across a burst of changes so revert restores
-  -- the state before the user started editing.
+  -- Keep earliest snapshot across a burst of edits.
   if not revert.pending or revert.snapshot == nil then
     revert.snapshot = takeSnapshot()
   end
@@ -221,7 +207,6 @@ local function confirmRevert()
   clearRevert()
 end
 
--- one wlr-randr call applies all outputs as a single configuration
 local function applySnapshot(snap)
   local cmd = "wlr-randr"
   for _, o in ipairs(snap) do
@@ -245,7 +230,6 @@ local function doRevert()
   end
 end
 
--- opts as wlrOutputArgs; withRevert arms the countdown first
 local function applyOutput(name, opts, withRevert)
   if withRevert then
     armRevert()
@@ -446,13 +430,11 @@ fetchOutputs = function()
       end
     end
 
-    -- A freshly-plugged monitor often appears disabled (no mode yet), so
-    -- watch both counts to catch plug and unplug events.
+    -- Watch both counts: newly plugged monitors often appear disabled.
     if lastOutputCount ~= -1 and (lastOutputCount ~= outputCount or lastEnabledCount ~= enabledCount) then
       hotplugNonce += 1
       noctalia.state.set("hotplug", hotplugNonce)
-      -- the revert snapshot describes the old monitor set; replaying it would
-      -- address missing outputs and undo the layout kanshi just applied
+      -- Drop revert on hotplug; old snapshot references stale outputs.
       if lastOutputCount ~= outputCount and revert.pending then
         clearRevert()
       end
@@ -466,7 +448,6 @@ fetchOutputs = function()
   end, 10000)
 end
 
--- Profiles we manage live in noctalia.conf; the user's kanshi config is read-only.
 local function kanshiDir()
   if kanshiDirOverride ~= "" then
     return noctalia.expandPath(kanshiDirOverride)
@@ -509,7 +490,6 @@ local function kanshiRefresh()
     return
   end
   parseProfiles()
-  -- kanshictl status prints "Current profile: <name>", or "(none)"
   noctalia.runAsync("kanshictl status", function(res)
     kanshi.available = res.exitCode == 0
     local active = kanshi.available and (res.stdout or ""):match("Current profile: ([^\n]+)") or nil
@@ -538,8 +518,7 @@ local function switchProfile(name)
   end, 5000)
 end
 
--- External monitors with a serial match by "make model serial" (stable across
--- docks); internal panels and serial-less outputs use the connector name.
+-- Match external monitors with serials by "make model serial" (stable across docks).
 local function renderProfile(name)
   local lines = { "profile " .. name .. " {" }
   for _, o in ipairs(outputs) do
@@ -578,8 +557,7 @@ local function escapePattern(s)
   return s:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%1")
 end
 
--- The managed file only contains blocks we wrote (no nested braces), so a
--- non-greedy match to the next closing brace is a safe parser.
+-- Managed file has flat blocks only, so non-greedy match to } is safe.
 local function withoutProfile(text, name)
   return text:gsub("profile%s+" .. escapePattern(name) .. "%s*{.-\n}\n?", "")
 end
@@ -641,8 +619,7 @@ local function startMirror(source, destination)
     return
   end
   mirror.error = ""
-  -- detached (no callback): runAsync callbacks die at the 60s cap, and the
-  -- mirror must survive noctalia restarts; stopped via pkill on MIRROR_NEEDLE.
+  -- Run detached: callbacks die at 60s cap and mirror must survive restarts.
   noctalia.runAsync("wl-mirror --fullscreen-output " .. shellQuote(destination) .. " " .. shellQuote(source))
   mirror.active = true
   mirror.source = source
@@ -689,9 +666,7 @@ local function mirrorCheck()
       mirror.error = "wl-mirror exited unexpectedly"
       publishMirror()
     elseif not mirror.active and destination ~= nil then
-      -- adopt a detached instance that survived a service restart; otherwise
-      -- it is invisible, unkillable from the UI, and Start would stack a
-      -- second wl-mirror on top of it
+      -- Adopt detached wl-mirror that survived a service restart.
       mirror.active = true
       mirror.source = source
       mirror.destination = destination
@@ -719,8 +694,7 @@ local function setGamemode(on)
         noctalia.notifyError("Displays", "Failed to write " .. path .. ": " .. tostring(err))
         return
       end
-      -- the include reload resets the output to its configured mode, so the
-      -- custom mode has to land after umbriel reports HDR off
+      -- Wait for umbriel HDR-off reload before applying custom mode.
       local ready = shellQuote("^output " .. gamemodeOutput .. ": HDR mode off,")
       cmd = "for i in $(seq 50); do umbriel color | grep -q " .. ready .. " && break; sleep 0.1; done; " .. cmd
     end
@@ -798,8 +772,7 @@ function update()
     end
     return
   end
-  -- outputs are event-driven (onOutputsChanged + panel-open refresh); the
-  -- periodic tick only reconciles kanshi/wl-mirror, which have no events.
+  -- Outputs are event-driven; periodic tick only polls kanshi and wl-mirror.
   kanshiRefresh()
   mirrorCheck()
 end

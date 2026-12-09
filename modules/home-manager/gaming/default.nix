@@ -23,8 +23,6 @@
           "-r 165"
           "--adaptive-sync"
           "--backend=wayland"
-          # HDR
-          #"--hdr-enabled"
         ];
         preCommands = ''
           ${pkgs.snixembed}/bin/snixembed &

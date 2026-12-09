@@ -1,5 +1,4 @@
-# Zyxel NWA50AX Pro AP, dumb AP mode
-# static ip: 192.168.10.2, gateway: 192.168.10.1 (main router)
+# Zyxel NWA50AX Pro, dumb AP
 { flake-self, ... }:
 {
   imports = [
@@ -48,7 +47,6 @@
       };
     };
 
-    # disable DHCP because its a dumb AP, the main router will handle DHCP and routing
     dhcp.lan = {
       _type = "dhcp";
       interface = "lan";

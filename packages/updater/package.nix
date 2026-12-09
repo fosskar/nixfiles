@@ -11,8 +11,7 @@
 }:
 let
   nix-update' = nix-update.overridePythonAttrs (old: {
-    # 100 releases with all their assets exceed what github sends in one
-    # response for llama.cpp (IncompleteRead), so the version lookup fails
+    # 100 releases per page causes IncompleteRead on large repos like llama.cpp.
     postPatch = old.postPatch or "" + ''
       substituteInPlace nix_update/version/github.py \
         --replace-fail "RELEASES_PER_PAGE = 100" "RELEASES_PER_PAGE = 20"

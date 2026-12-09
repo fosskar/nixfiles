@@ -1,5 +1,3 @@
-# lldap over file-based auth: user management via web UI,
-# keeps personal data (family names etc.) out of nix store and git
 {
   flake.modules.nixos.lldap =
     {
@@ -25,8 +23,7 @@
           "password" = {
             restartUnits = [ "lldap.service" ];
           };
-          # kept as envfile so existing LLDAP_KEY_SEED is never rotated (rotating
-          # it would invalidate every stored user password hash)
+          # keep envfile unrotated: changing LLDAP_KEY_SEED invalidates stored password hashes
           "envfile" = {
             restartUnits = [ "lldap.service" ];
           };
@@ -57,10 +54,7 @@
           force_ldap_user_pass_reset = "always";
         };
 
-        # via environment, not settings: upstream's start script checks only
-        # settings.jwt_secret and $LLDAP_JWT_SECRET_FILE, so moving this to
-        # settings.jwt_secret_file would make it generate and export a fresh
-        # ./jwt_secret_file that overrides settings
+        # must use environment, not settings, or upstream start script generates a fresh jwt_secret_file
         environment = {
           LLDAP_JWT_SECRET_FILE = "/run/credentials/lldap.service/jwt-secret";
           LLDAP_LDAP_USER_PASS_FILE = "/run/credentials/lldap.service/password";
@@ -92,7 +86,7 @@
       services.gatus.settings.endpoints = [
         {
           name = "LLDAP";
-          # backend check on purpose: the edge is forward-auth, tinyauth answers 302 without reaching the service
+          # check backend directly; edge tinyauth returns 302
           url = listenUrl;
           enabled = true;
           alerts = [ { type = "matrix"; } ];
@@ -101,8 +95,7 @@
         }
       ];
 
-      # lldap does not throttle failed logins and checks the same passwords
-      # authelia uses as first factor, so forward-auth must sit in front
+      # lldap has no login throttling; keep forward-auth in front
       services.caddy.virtualHosts.${localHost}.extraConfig = ''
         ${lib.optionalString config.services.tinyauth.enable "import tinyauth"}
         header {

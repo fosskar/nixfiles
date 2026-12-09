@@ -1,6 +1,5 @@
 {
-  # self-hosted TRMNL server; trmnl.com refuses ICS urls that resolve to
-  # private addresses, so calendars on nx3.eu need a server inside the lan
+  # self-hosted TRMNL: trmnl.com blocks private-IP ICS URLs
   flake.modules.nixos.larapaper =
     {
       flake-self,
@@ -30,7 +29,7 @@
         DB_DATABASE = "${dataDir}/database/database.sqlite";
         LOG_CHANNEL = "stderr";
         TRUSTED_PROXIES = "127.0.0.1";
-        # single user; an account can make the server fetch any url with any headers
+        # single user; accounts can trigger arbitrary server-side URL fetches
         REGISTRATION_ENABLED = "false";
         HOME = dataDir;
         PUPPETEER_EXECUTABLE_PATH = lib.getExe pkgs.chromium;

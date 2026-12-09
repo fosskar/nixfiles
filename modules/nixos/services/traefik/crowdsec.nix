@@ -22,8 +22,6 @@
               filenames = [ "/var/log/traefik/access.log" ];
               labels.type = "traefik";
             }
-            # WAF: inspects requests forwarded by the traefik plugin;
-            # appsec-default chains vpatch-* and generic-* rules
             {
               source = "appsec";
               listen_addr = "127.0.0.1:7422";
@@ -45,8 +43,7 @@
             updateIntervalSeconds = 10;
             crowdsecAppsecEnabled = true;
             crowdsecAppsecHost = "127.0.0.1:7422";
-            # since v1.7 the default rejects requests whose body appsec cannot
-            # read; every netbird grpc stream is one
+            # v1.7+ default blocks unreadable bodies, breaking netbird grpc streams
             crowdsecAppsecUnreadableBodyBlock = false;
             forwardedHeadersTrustedIPs = [ "127.0.0.1/32" ];
           };
@@ -91,8 +88,7 @@
             User = config.services.crowdsec.user;
             Group = config.services.crowdsec.group;
             ReadWritePaths = [ "/var/lib/crowdsec" ];
-            # the key is handed to traefik as the crowdsec user: a root chgrp on a
-            # path in this crowdsec-writable dir could be raced onto a symlink
+            # chgrp as crowdsec user (not root) to avoid symlink races in crowdsec-writable dir
             SupplementaryGroups = [ "traefik" ];
             ExecStartPost = "+${lib.getExe' config.systemd.package "systemctl"} try-restart traefik.service";
             DynamicUser = true;

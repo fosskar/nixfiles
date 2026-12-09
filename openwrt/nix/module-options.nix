@@ -1,4 +1,3 @@
-# openwrt device module options, evaluated via lib.evalModules
 {
   pkgs,
   lib,

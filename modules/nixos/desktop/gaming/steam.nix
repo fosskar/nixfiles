@@ -6,7 +6,6 @@
         enable = true;
         localNetworkGameTransfers.openFirewall = true;
         remotePlay.openFirewall = true;
-        # gamescopeSession required for gamescope to work in steam games
         gamescopeSession.enable = true;
         extraCompatPackages = [ pkgs.proton-ge-bin ];
         package = pkgs.steam.override {

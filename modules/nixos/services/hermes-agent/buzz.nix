@@ -39,8 +39,6 @@
         };
       };
 
-      # upstream's recommended buzz defaults: only the final answer reaches the
-      # channel, not the tool log. telegram and email already default to this
       config.services.hermes-agent.managed.settings.display.platforms.buzz = {
         interim_assistant_messages = false;
         tool_progress = "off";
@@ -48,12 +46,9 @@
 
       config.services.hermes-agent.managed.environment = {
         BUZZ_RELAY_URL = cfg.relayUrl;
-        # pinned store path; the adapter's fallback chain (PATH, ~/bin/buzz)
-        # never fires
         BUZZ_CLI_PATH = lib.getExe' sidecars "buzz";
         BUZZ_ALLOWED_USERS = lib.concatStringsSep "," cfg.allowedUsers;
         BUZZ_ALLOW_ALL_USERS = "false";
-        # in channels only respond when addressed; DMs always dispatch
         BUZZ_REQUIRE_MENTION = "true";
         BUZZ_REPLY_IN_THREAD = lib.boolToString cfg.replyInThread;
       }

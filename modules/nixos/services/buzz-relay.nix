@@ -8,15 +8,12 @@
     }:
     let
       publicHost = "buzz.${flake-self.domains.public}";
-      # bindAddress port of the buzz instance (inventory/apps.nix); local
-      # health probe only, clients use publicHost via netbird-proxy. "/" is a
-      # nostr endpoint and answers plain GET with 404; /health is the probe
+      # "/" returns 404 on plain GET (nostr endpoint); probe /health locally
       listenUrl = "http://127.0.0.1:3010";
       healthUrl = "${listenUrl}/health";
     in
     {
-      # buzz-flake binds its redis to 127.0.0.1:6380, open to every local
-      # process; the 0660 unix socket limits it to the redis-buzz group
+      # restrict redis from 127.0.0.1:6380 to 0660 unix socket
       services.redis.servers.buzz = {
         port = lib.mkForce 0;
         bind = lib.mkForce null;
@@ -26,8 +23,7 @@
         config.services.redis.servers.buzz.group
       ];
 
-      # the buzz-flake service creates the database via ensureDatabases but
-      # does not register it for clan dump/restore
+      # register buzz-flake's db for clan dump/restore
       clan.core.postgresql.databases.buzz = {
         create.enable = false;
         restore.stopOnRestore = [

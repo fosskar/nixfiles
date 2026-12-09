@@ -44,7 +44,6 @@ _: {
             style = theme.dark.accent.primary;
           };
 
-          # jj and git integration: one command, one process chain per prompt
           custom.vcs = {
             description = "jj change id, or git branch outside jj repos";
             when = true;
@@ -56,7 +55,6 @@ _: {
             format = "([$output](${theme.ansi.normal.magenta}) )";
           };
 
-          # disable built-in git modules, using custom modules instead
           git_branch.disabled = true;
           git_status.disabled = true;
           git_commit.disabled = true;

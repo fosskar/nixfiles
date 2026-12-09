@@ -19,10 +19,7 @@
           config.services.${serviceName}.settings.server.port;
       baseUrl = serviceName: "http://127.0.0.1:${toString (portOf serviceName)}";
 
-      # upserts entries by name. an existing resource is used as the base so
-      # anything set in the ui and not declared here survives; only declared
-      # fields are forced. ?forceSave=true skips the live downstream test so
-      # each sync unit only waits for its own host.
+      # upserts by name preserving UI-only fields; forceSave=true skips live downstream test
       syncScript = pkgs.writeText "arr-sync.py" ''
         import json
         import pathlib

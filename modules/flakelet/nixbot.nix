@@ -1,8 +1,5 @@
 {
-  # Alternative to flake.modules.nixos.nixbot: the same service run as a
-  # flakelet, evaluated on the target at runtime instead of baked into the
-  # system closure. Import exactly one of the two - both define the nixbot
-  # user, the database and the same vars generators.
+  # Runtime-evaluated alternative to flake.modules.nixos.nixbot; import only one.
   flake.modules.nixos.flakeletNixbot =
     {
       flake-self,
@@ -26,8 +23,7 @@
       services.flakelets = {
         enable = true;
         services.${serviceName} = {
-          # resolved on the machine at update time, independent of the
-          # inputs.nixbot pin that provides nixbot-cli below
+          # Resolved on the target at update time, independent of inputs.nixbot.
           flake = "github:Mic92/nixbot";
           settings = {
             user = serviceName;
@@ -40,8 +36,7 @@
               "oidc-client-secret" = vars.nixbot-oidc.files."oauth-client-secret".path;
             };
 
-            # raw nixbot-config.json; every *_file value is a credential id
-            # from the map above, not a path
+            # Raw nixbot-config.json; *_file values are credential ids from above, not paths.
             config = {
               url = "https://${publicHost}/";
               webhook_base_url = null;
@@ -144,7 +139,7 @@
         };
       };
 
-      # --- host side: the flakelet ships only nixbot.service and .socket ---
+      # Host-side resources; flakelet ships only nixbot.service and .socket.
 
       users.users.${serviceName} = {
         isSystemUser = true;
@@ -177,9 +172,7 @@
         ];
       };
 
-      # TLS terminates at the netbird-proxy on gateway, so plain http here.
-      # Adding the flakelet-nginx bridge plus settings.domain would replace
-      # this stanza with the service's own http/v1 export.
+      # Plain HTTP; TLS terminates at netbird-proxy on gateway.
       services.nginx.enable = true;
       services.nginx.virtualHosts.${publicHost}.locations."/" = {
         proxyPass = "http://unix:${webUnixSocket}";
@@ -214,8 +207,7 @@
         '';
       };
 
-      # shared with the authelia host (services/nixbot/oidc-client.nix); clan
-      # requires identical file sets on all definers
+      # Shared with services/nixbot/oidc-client.nix; clan requires identical file sets.
       clan.core.vars.generators.nixbot-oidc = {
         share = true;
         files."oauth-client-secret" = { };

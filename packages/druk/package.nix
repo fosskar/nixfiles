@@ -21,8 +21,7 @@ stdenv.mkDerivation {
 
   sourceRoot = ".";
 
-  # bun single-file executable: stripping mangles the appended payload and the
-  # binary then reports a stale embedded version
+  # Bun single-file executable: stripping corrupts the appended payload.
   dontStrip = true;
 
   nativeBuildInputs = [

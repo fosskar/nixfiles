@@ -1,5 +1,4 @@
-"""Discover and update package directories: updateScript attr -> nix-update,
-executable update.sh -> run it, neither -> skipped."""
+"""Discover and update packages via update.sh or nix-update."""
 
 from __future__ import annotations
 
@@ -34,9 +33,7 @@ def _is_nix_update(arg: str) -> bool:
 
 
 def parse_update_script(value: object) -> list[str] | None:
-    # Only the nix-update-script list form is usable here; a path form
-    # (updateScript = ./update.sh) or a foreign list script (e.g. gitUpdater)
-    # falls through to the update.sh fallback instead of running nix-update.
+    # Only accept nix-update list form; other updateScripts fall back to update.sh.
     if (
         isinstance(value, list)
         and value
@@ -48,9 +45,7 @@ def parse_update_script(value: object) -> list[str] | None:
 
 
 def classify(update_script: list[str] | None, has_update_sh: bool) -> str | None:
-    # An explicit executable update.sh in the package directory overrides any
-    # passthru.updateScript (which may be inherited from an overridden nixpkgs
-    # package such as pkgs.caddy.withPlugins).
+    # Local update.sh overrides passthru.updateScript (e.g. inherited from nixpkgs).
     if has_update_sh:
         return "script"
     if update_script is not None:
@@ -59,8 +54,7 @@ def classify(update_script: list[str] | None, has_update_sh: bool) -> str | None
 
 
 def script_cmd(script: Path, *extra: str) -> list[str]:
-    # update.sh commonly uses `#!/usr/bin/env nix`, and /usr/bin/env is absent
-    # in the effect sandbox; invoke nix directly for those, else run directly.
+    # Effect sandbox lacks /usr/bin/env; invoke nix directly for nix shebangs.
     try:
         first_line = script.read_text(errors="replace").splitlines()[0]
     except (OSError, IndexError):
@@ -71,10 +65,7 @@ def script_cmd(script: Path, *extra: str) -> list[str]:
 
 
 def _update_scripts(repo: Path) -> dict[str, object]:
-    # Probe the flake attrs instead of grepping package.nix: updateScript
-    # may be defined in another file the package imports. One eval for all
-    # packages; tryEval prevents one broken or non-JSON updateScript from
-    # aborting discovery for the rest.
+    # Single eval with tryEval so one broken updateScript does not abort discovery.
     system = capture(repo=repo, cmd=["nix", "config", "show", "system"]).stdout
     expr = (
         "builtins.mapAttrs (_: p: "
@@ -143,9 +134,7 @@ def _git_touched(repo: Path, rel: str) -> bool:
 
 
 def nix_update_cmd(name: str, script: list[str], msg_file: str) -> list[str]:
-    # updateScript is `[<nix-update>, <args...>]`; call nix-update with
-    # those args. --use-update-script re-runs it in a nix develop shell
-    # and fails.
+    # Pass updateScript args directly; --use-update-script fails inside the sandbox.
     extra = script[1:] if script and _is_nix_update(script[0]) else []
     return ["nix-update", *extra, "--flake", "--write-commit-message", msg_file, name]
 

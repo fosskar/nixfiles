@@ -20,8 +20,7 @@ in
   sdImage = {
     # keep the first 16 MiB clear like haos does; the green's u-boot spl probes sd at 8 MiB
     firmwarePartitionOffset = 16;
-    # booted from usb, the stick doubles as haos's CONFIG stick: haos imports
-    # authorized_keys from it and opens root ssh on port 22222
+    # doubles as HAOS CONFIG USB stick (imports authorized_keys, opens ssh :22222)
     firmwarePartitionName = "CONFIG";
     populateFirmwareCommands = ''
       cp ${

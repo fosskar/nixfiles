@@ -17,9 +17,7 @@ from packages import Package, UpdateResult, discover, update
 
 
 def group_packages(packages: list[Package]) -> dict[str, list[Package]]:
-    # Packages sharing a name prefix (netbird-*, nextcloud-*) go in one
-    # branch/PR to keep the PR count down.
-    # Singletons keep their full name.
+    # Group packages sharing a dash prefix into one PR; singletons keep their full name.
     by_prefix: dict[str, list[Package]] = {}
     for pkg in packages:
         by_prefix.setdefault(pkg.name.split("-", 1)[0], []).append(pkg)
@@ -84,8 +82,7 @@ def process_group(
         run(repo=repo, cmd=["git", "add", *rels])
         messages: list[str] = []
         for rel, result in updated:
-            # nix fmt can normalize an update.sh rewrite back to the committed
-            # content, leaving nothing staged.
+            # nix fmt may normalize update.sh output back to HEAD, leaving nothing staged.
             staged = run(
                 repo=repo,
                 cmd=["git", "diff", "--cached", "--quiet", "--", rel],

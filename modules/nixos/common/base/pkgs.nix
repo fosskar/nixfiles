@@ -3,7 +3,7 @@
     { lib, pkgs, ... }:
     {
       environment = {
-        defaultPackages = lib.mkForce [ ]; # no extra default packages are installed
+        defaultPackages = lib.mkForce [ ];
         systemPackages = [
           pkgs.curl
           pkgs.dnsutils

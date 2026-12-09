@@ -1,9 +1,5 @@
 {
-  # cross-host collector: pull grafana dashboards and alert rules declared on
-  # OTHER machines into this (the grafana) host. local ones are already
-  # present; this only adds remote ones. self is excluded to avoid feeding our
-  # own output back in (infinite recursion). duplicates are collapsed by the
-  # options' apply (see grafana.nix).
+  # collect remote grafana dashboards/alerts; exclude self to avoid infinite recursion
   flake.modules.nixos.grafana =
     {
       config,

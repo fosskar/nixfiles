@@ -1,7 +1,5 @@
 {
-  # upstream publishes each vLLM release as a CUDA container before nixpkgs
-  # can package it (torch bump, nixpkgs #549327). This feature runs that
-  # pinned image with Podman.
+  # runs pinned upstream CUDA image via Podman (nixpkgs lags torch bumps)
   flake.modules.nixos.vllm =
     {
       flake-self,
@@ -121,16 +119,11 @@
 
       config = {
         services.vllm = {
-          # W4A16 with calibrated fp8 kv scales; the 19.5 GB checkpoint is
-          # the largest Qwen3.8-27B quant that leaves kv cache room on 24 GB
+          # largest Qwen3.8-27B quant (19.5 GB) leaving kv cache room on 24 GB VRAM
           model = lib.mkDefault "RedHatAI/Qwen3.8-27B-INT4";
           settings = {
             served-model-name = lib.mkDefault "qwen3.8-27b";
-            # Hermes context (98304) plus its hardcoded 65536 output cap for
-            # custom providers: vllm hard-rejects prompt+max_tokens above this
-            # with HTTP 400, and hermes retries such 400s with the same
-            # max_tokens until "max compression attempts (3) reached"
-            # (hermes-agent #49686, #51773). llama.cpp clamped instead.
+            # 98304 context + 65536 hermes output cap; vllm 400s if prompt+max_tokens exceeds this
             max-model-len = lib.mkDefault 163840;
             max-num-seqs = lib.mkDefault 2;
             gpu-memory-utilization = lib.mkDefault 0.95;

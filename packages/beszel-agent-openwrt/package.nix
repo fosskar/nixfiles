@@ -3,8 +3,7 @@
   stdenvNoCC,
   fetchurl,
 }:
-# apk for the openwrt router and ap (both filogic, aarch64_cortex-a53);
-# the openwrt deploy installs it through passthru.openwrtExternalPackage
+# OpenWrt apk for filogic (aarch64_cortex-a53), installed via passthru.openwrtExternalPackage.
 let
   arch = "aarch64_cortex-a53";
   pkgRelease = "r2";
@@ -27,8 +26,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   '';
 
   passthru = {
-    # the device downloads the release asset and checks its sha256 before
-    # apk installs it
+    # Device downloads the release asset and verifies sha256 before apk install.
     openwrtExternalPackage =
       let
         sha256 = builtins.convertHash {

@@ -2,10 +2,8 @@
   flake.modules.nixos.server =
     { pkgs, ... }:
     {
-      # zellij for session persistence over ssh
       environment.systemPackages = [ pkgs.zellij ];
 
-      # servers use system zsh with full completion (no home-manager)
       programs.zsh = {
         promptInit = ''
           PROMPT='%B%F{red}%n@%m%f%b:%F{blue}%~%f %# '

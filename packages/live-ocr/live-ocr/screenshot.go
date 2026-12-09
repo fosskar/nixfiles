@@ -7,19 +7,16 @@ import (
 	"strings"
 )
 
-// screenshot captures the screen using grim (and slurp for region/window selection)
 func screenshot(region bool, window bool, output string) ([]byte, error) {
 	args := []string{}
 
 	if window {
-		// get focused window geometry from niri or sway
 		geometry, err := focusedWindowGeometry()
 		if err != nil {
 			return nil, fmt.Errorf("get window geometry: %w", err)
 		}
 		args = append(args, "-g", geometry)
 	} else if region {
-		// use slurp to select region
 		slurpCmd := exec.Command("slurp")
 		slurpOut, err := slurpCmd.Output()
 		if err != nil {
@@ -31,7 +28,6 @@ func screenshot(region bool, window bool, output string) ([]byte, error) {
 		args = append(args, "-o", output)
 	}
 
-	// output to stdout as png
 	args = append(args, "-")
 
 	cmd := exec.Command("grim", args...)
@@ -43,21 +39,17 @@ func screenshot(region bool, window bool, output string) ([]byte, error) {
 	return data, nil
 }
 
-// focusedWindowGeometry returns the geometry of the focused window as "X,Y WxH"
 func focusedWindowGeometry() (string, error) {
-	// try niri first
 	geometry, err := niriWindowGeometry()
 	if err == nil {
 		return geometry, nil
 	}
 
-	// try swaymsg
 	geometry, err = swayWindowGeometry()
 	if err == nil {
 		return geometry, nil
 	}
 
-	// fallback to slurp in window mode
 	cmd := exec.Command("slurp")
 	out, err := cmd.Output()
 	if err != nil {
@@ -96,7 +88,6 @@ func swayWindowGeometry() (string, error) {
 		return "", err
 	}
 
-	// find focused window in sway tree
 	var tree map[string]interface{}
 	if err := json.Unmarshal(out, &tree); err != nil {
 		return "", err

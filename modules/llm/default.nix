@@ -7,8 +7,6 @@ let
     );
 in
 {
-  # skills are shared data with several consumers. home-manager installs all
-  # of them into agent dirs, and nixos services select individual skills.
   flake.llm.skills = skillsFrom ./skills // skillsFrom (inputs.pi-pack + "/skills");
 
   flake.llm.souls.tars = ./souls/TARS.md;

@@ -16,8 +16,6 @@
     in
     {
       config = {
-        # --- service ---
-
         services.bazarr = {
           enable = true;
           openFirewall = false;
@@ -28,8 +26,7 @@
         systemd.services.bazarr = {
           unitConfig.RequiresMountsFor = [ "/tank/media" ];
           serviceConfig.UMask = "0002";
-          # the bind address exists only in bazarr's own config.yaml (no flag,
-          # no env); bazarr writes the file on first start
+          # bind address is only configurable via config.yaml after first start
           preStart = ''
             config=${config.services.bazarr.dataDir}/config/config.yaml
             if [ -e "$config" ]; then
@@ -37,8 +34,6 @@
             fi
           '';
         };
-
-        # --- homepage ---
 
         services.homepage-dashboard.services = [
           {
@@ -55,12 +50,10 @@
           }
         ];
 
-        # --- gatus ---
-
         services.gatus.settings.endpoints = [
           {
             name = "Bazarr";
-            # backend check on purpose: the edge is forward-auth, tinyauth answers 302 without reaching the service
+            # check backend directly; edge tinyauth returns 302
             url = listenUrl;
             enabled = true;
             alerts = [ { type = "matrix"; } ];
@@ -69,14 +62,10 @@
           }
         ];
 
-        # --- caddy ---
-
         services.caddy.virtualHosts.${localHost}.extraConfig = ''
           ${lib.optionalString config.services.tinyauth.enable "import tinyauth"}
           reverse_proxy ${listenUrl}
         '';
-
-        # --- backup ---
 
         clan.core.state.bazarr = {
           folders = [ "/var/backup/bazarr" ];

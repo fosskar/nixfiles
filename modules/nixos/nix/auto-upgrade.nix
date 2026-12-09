@@ -16,16 +16,11 @@
       radHome = "/var/lib/radicle";
       storage = "${cfg.radHome}/storage/${rid}";
       srcDir = "/var/lib/nixos-upgrade/src";
-      # toplevel of the last generation this timer deployed. a running system
-      # that differs from it was deployed by hand (clan machines update) and
-      # may carry work that is not on main yet; never replace it silently
+      # last timer-deployed toplevel; mismatch means manual deploy, refuse to overwrite
       lastUpgraded = "/var/lib/nixos-upgrade/toplevel";
-      # mtime of the current generation link: when the running system was
-      # deployed, by this timer or by clan. clan evaluates from a path: store
-      # copy, so flake-self carries no lastModified to stamp the commit with
+      # mtime of current generation (clan evaluates from path:, so flake-self has no lastModified)
       currentGeneration = "/nix/var/nix/profiles/$(readlink /nix/var/nix/profiles/system)";
       machine = config.clan.core.settings.machine.name;
-      # the niks3 cache; lan machines dial <machine>.lan, remote machines prefer netbird
       cache =
         if flake-self.lanAddress machine "nixworker" != null then
           "http://nixworker.lan:3902"
@@ -35,14 +30,7 @@
           "http://nixworker.${config.clan.core.settings.domain}:3902";
       vars = config.clan.core.vars.generators.radicle-node;
 
-      # ExecCondition: exit 1 skips the run quietly, 255 fails the unit so the
-      # failure notification fires. the rev is pinned into srcDir so
-      # nixos-rebuild cannot pick up a main that moved after the check.
-      # forward-only: main must be committed after the running generation was
-      # deployed, so a manual deploy of newer local work is not reverted.
-      # provenance is not checked here: the radicle node validates the
-      # delegate sigrefs at fetch time, so a canonical refs/heads/main only
-      # exists if radicle-mirror signed it (allowedOwners gates the source)
+      # ExecCondition: exit 1 skips, 255 fails unit; forward-only against radicle-verified main
       guard = pkgs.writeShellApplication {
         name = "nixos-upgrade-guard";
         runtimeInputs = [
@@ -66,8 +54,7 @@
           [ -d "$src" ] || git init -q --bare -b main "$src"
           git -c safe.directory='*' -C "$src" fetch -q "$storage" "$rev"
           git -C "$src" update-ref refs/heads/main "$rev"
-          # rev pinned: a bare ref=main would reuse nix's cached ref lookup for
-          # up to tarball-ttl and evaluate the previous rev
+          # pin rev so nix doesn't reuse a tarball-ttl cached ref=main
           out=$(nix eval --raw "git+file://$src?ref=main&rev=$rev#nixosConfigurations.${machine}.config.system.build.toplevel.outPath")
           running=$(readlink /run/current-system)
           if [ "$out" = "$running" ]; then
@@ -116,8 +103,7 @@
           enable = true;
           privateKey = vars.files.key.path;
           publicKey = vars.files."key.pub".value;
-          # outbound only: the node fetches from the seed and serves nobody.
-          # not 8776: on gateway netbird-proxy binds *:8776 for seed.fosskar.eu
+          # outbound only; 18776 avoids netbird-proxy *:8776 on gateway
           node.listenAddress = "127.0.0.1";
           node.listenPort = 18776;
           settings.node = {
@@ -127,9 +113,7 @@
           };
         };
 
-        # seeding writes the policy database; done before the node opens it,
-        # because rad seed against the running node locked the database and
-        # the node exited with "database is locked"
+        # seed before start to avoid "database is locked" on running node
         systemd.services.radicle-node = lib.mkIf cfg.node.enable {
           serviceConfig.ExecStartPre = "${lib.getExe' config.services.radicle.package "rad"} seed rad:${rid} --scope all";
         };
@@ -137,8 +121,7 @@
         system.autoUpgrade = {
           enable = true;
           flake = "git+file://${srcDir}?ref=main";
-          # local time; the servers run UTC. after the borg jobs on nixbox
-          # (03:00 UTC) and gateway (04:00 UTC)
+          # local time, after borg backups (03:00/04:00 UTC)
           dates = "06:00 Europe/Berlin";
           randomizedDelaySec = "1h";
         };

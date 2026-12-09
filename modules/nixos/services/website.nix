@@ -12,7 +12,6 @@
       sitePort = 8086;
       frontPort = 8087;
       statsPort = 8088;
-      # liwan's id for this site; the script on the site sends it as data-entity
       entity = "website";
       liwan = lib.getExe pkgs.local.liwan;
       liwanConfig = (pkgs.formats.toml { }).generate "liwan.config.toml" {
@@ -30,14 +29,11 @@
           reverse_proxy 127.0.0.1:${toString sitePort}
         '';
 
-        # the liwan dashboard; lan only
         ${statsHost}.extraConfig = ''
           reverse_proxy 127.0.0.1:${toString statsPort}
         '';
 
-        # what anubis serves: the site, plus liwan's script and event endpoint
-        # under the site's own domain, so counting needs no public mapping.
-        # no host in the address: anubis passes the public host name through
+        # anubis backend: serves site + liwan /script.js and /api/event under the public host
         "http://:${toString frontPort}" = {
           logFormat = "output file ${config.services.caddy.logDir}/access-website.log";
           extraConfig = ''
@@ -45,8 +41,7 @@
             @stats path /script.js /api/event
             handle @stats {
               reverse_proxy 127.0.0.1:${toString statsPort} {
-                # caddy replaces X-Forwarded-For from anubis with 127.0.0.1;
-                # netbird-proxy puts the visitor's address in X-Real-Ip
+                # restore visitor IP from netbird-proxy X-Real-Ip (caddy overwrites X-Forwarded-For)
                 header_up X-Forwarded-For {http.request.header.X-Real-Ip}
               }
             }
@@ -82,8 +77,7 @@
           LoadCredential = [
             "password:${config.clan.core.vars.generators.liwan.files."password".path}"
           ];
-          # the clan var is the password: set it on every start. liwan locks
-          # its database, so this only works while the server is down
+          # sync password before start while liwan's db is unlocked
           ExecStartPre = pkgs.writeShellScript "liwan-user" ''
             password=$(cat "$CREDENTIALS_DIRECTORY/password")
             if ${liwan} --config ${liwanConfig} users | grep -q -- "- simon "; then
@@ -97,8 +91,6 @@
         };
       };
 
-      # the entity and its project, through liwan's api; both calls fail with
-      # 400 once they exist
       systemd.services.liwan-configure = {
         description = "create the liwan entity and project for the website";
         after = [ "liwan.service" ];

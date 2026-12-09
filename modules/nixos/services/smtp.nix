@@ -1,6 +1,5 @@
 { config, ... }:
 {
-  # shared smtp relay metadata; read via flake-self.smtp in service modules
   flake.smtp = {
     host = "smtp.mailbox.org";
     port = 587;

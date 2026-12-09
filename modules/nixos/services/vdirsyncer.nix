@@ -8,7 +8,7 @@
       ...
     }:
     let
-      # simon's radicale principal (see collection-root/); holds the real data.
+      # simon's radicale principal
       radicaleUser = "3aa30ef9-033e-4821-b492-2cee2a94b45b";
       collectionsRoot = "/var/lib/radicale/collections/collection-root/${radicaleUser}";
       stagingDir = "/run/vdirsyncer-staging";
@@ -35,10 +35,6 @@
     in
     {
       config = {
-        # offsite mirror of radicale calendars/contacts to mailbox.org.
-        # radicale storage is read_only: vdirsyncer can never write back to the
-        # primary, only push to mailbox.org. mailbox is a mirror, not versioned;
-        # point-in-time recovery stays the server backup's job.
         clan.core.vars.generators.vdirsyncer-mailbox = {
           prompts.email = {
             description = "mailbox.org login email (DAV username)";
@@ -112,14 +108,10 @@
                 calendars = {
                   a = "radicale_cal";
                   b = "mailbox_cal";
-                  # radicale is the read-only source of truth; mirror always wins.
                   conflict_resolution = "a wins";
-                  # OX rewrites items on store (adds SEQUENCE/CLASS/PRIORITY), which
-                  # vdirsyncer sees as a b-side change. default partial_sync "revert"
-                  # re-uploads forever (and 412s once OX bumps SEQUENCE); ignore it.
+                  # OX rewrites items on store; default "revert" loops/412s
                   partial_sync = "ignore";
-                  # mailbox.org stopped exposing name-based hrefs (2026-07);
-                  # collections are matched by id, so pin [alias, radicale, mailbox-id].
+                  # mailbox.org matches collections by id, not name
                   collections = [
                     [
                       "Family"
@@ -161,8 +153,7 @@
                   ];
                   metadata = [ "displayname" ];
                 };
-                # mailbox calendars reject VTODO (supported-calendar-component),
-                # so staging splits tasks out and mirrors them flat into Aufgaben.
+                # mailbox calendars reject VTODO, so staging splits tasks into Aufgaben
                 todos = {
                   a = "radicale_todo";
                   b = "mailbox_todo";
@@ -181,9 +172,7 @@
             rm -rf ${stagingDir}/events ${stagingDir}/todos
             mkdir -p ${stagingDir}/todos
             stage() {
-              # OX bumps its SEQUENCE counter on every store and 412s any PUT whose
-              # SEQUENCE is lower, so radicale-side edits would deadlock (CAL-4121).
-              # pinning a large constant makes every upload win; radicale untouched.
+              # pin high SEQUENCE so PUTs beat OX's auto-bumped SEQUENCE (avoids 412 CAL-4121)
               ${pkgs.gawk}/bin/awk '
                 /^BEGIN:(VEVENT|VTODO)/ { inComp = 1; seen = 0 }
                 /^SEQUENCE/ && inComp   { print "SEQUENCE:9000\r"; seen = 1; next }
@@ -209,8 +198,6 @@
         };
       }
       // lib.optionalAttrs (options ? preservation) {
-        # persist sync state so it doesn't re-upload everything after a rollback.
-        # not backed up: regenerable by re-syncing from the CalDAV/CardDAV servers.
         preservation.preserveAt."/persist".directories = [
           {
             directory = "/var/lib/vdirsyncer";

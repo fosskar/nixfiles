@@ -4,9 +4,7 @@ _: {
     let
       rtk = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.rtk;
 
-      # generated rather than vendored so the extension always matches the
-      # installed rtk; `rtk rewrite` is the single source of truth and the
-      # extension is a thin delegator to it
+      # Generate from installed rtk so the thin extension stays in sync.
       rtkExtension =
         pkgs.runCommand "rtk-pi-extension"
           {

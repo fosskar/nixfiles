@@ -3,106 +3,55 @@
     { lib, ... }:
     {
       boot.kernel.sysctl = {
-        ### SECURITY (no mkDefault - should not be weakened)
-
-        # disable magic sysrq key (unused, security concern)
         "kernel.sysrq" = lib.mkForce 0;
-
-        # Hide kptrs even for processes with CAP_SYSLOG
-        # also prevents printing kernel pointers
         "kernel.kptr_restrict" = 2;
-
-        # Avoid kernel memory address exposures via dmesg
-        # (this value can also be set by CONFIG_SECURITY_DMESG_RESTRICT)
         "kernel.dmesg_restrict" = 1;
-
-        # Prevent creating files in potentially attacker-controlled environments such
-        # as world-writable directories to make data spoofing attacks more difficult
         "fs.protected_fifos" = 2;
-
-        # Prevent unintended writes to already-created files
         "fs.protected_regular" = 2;
-
-        # Disable SUID binary dump
         "fs.suid_dumpable" = 0;
-
-        # Prevent unprivileged users from creating hard or symbolic links to files
         "fs.protected_symlinks" = 1;
         "fs.protected_hardlinks" = 1;
-
-        # Prevent boot console kernel log information leaks
         "kernel.printk" = "3 3 3 3";
-
-        # restrict tty line discipline loading to CAP_SYS_MODULE (TIOCSETD attack surface)
         "dev.tty.ldisc_autoload" = 0;
-
-        # kexec (kernel replacement) unused; security hole
         "kernel.kexec_load_disabled" = 1;
-
-        # https://docs.kernel.org/admin-guide/sysctl/vm.html
         "vm.mmap_rnd_bits" = 32;
         "vm.mmap_min_addr" = 65536;
 
-        ### PERFORMANCE (mkDefault - can be overridden)
-
-        # Increase max file descriptors
         "fs.file-max" = lib.mkDefault 2097152;
-
-        # Faster TCP port reuse - helps with high connection turnover
         "net.ipv4.tcp_fin_timeout" = lib.mkDefault 15;
-
-        # Increase memory map limit - needed for wine/proton, Elasticsearch, etc.
-        # overrides NixOS default of 1048576
+        # wine/proton and elasticsearch need more than NixOS's 1048576 default
         "vm.max_map_count" = 2147483642;
 
-        ### NETWORK SECURITY (no mkDefault - should not be weakened)
-
-        # prevent log flooding from malformed ICMP messages
         "net.ipv4.icmp_ignore_bogus_error_responses" = 1;
-        # Reverse path filtering causes the kernel to do source validation of
-        # packets received from all interfaces this can mitigate IP spoofing
         "net.ipv4.conf.default.rp_filter" = 1;
         "net.ipv4.conf.all.rp_filter" = 1;
-        # do not accept IP source route packets i am no router
         "net.ipv4.conf.all.accept_source_route" = 0;
         "net.ipv6.conf.all.accept_source_route" = 0;
-        # do not send ICMP redirects i am still no router
         "net.ipv4.conf.all.send_redirects" = 0;
         "net.ipv4.conf.default.send_redirects" = 0;
-        # refuse ICMP redirects mitm mitigation
         "net.ipv4.conf.all.accept_redirects" = 0;
         "net.ipv4.conf.default.accept_redirects" = 0;
         "net.ipv4.conf.all.secure_redirects" = 0;
         "net.ipv4.conf.default.secure_redirects" = 0;
         "net.ipv6.conf.all.accept_redirects" = 0;
         "net.ipv6.conf.default.accept_redirects" = 0;
-        # helps in identifying suspicious network activity
         "net.ipv4.conf.all.log_martians" = 1;
         "net.ipv4.conf.default.log_martians" = 1;
-        # prevents responding to broadcast pings
         "net.ipv4.icmp_echo_ignore_broadcasts" = 1;
-        # basic syn flood protection
         "net.ipv4.tcp_syncookies" = 1;
 
-        ### TCP OPTIMIZATION (mkDefault - can be tuned per machine)
-
-        # Bufferbloat mitigations + slight improvement in throughput & latency
         "net.ipv4.tcp_congestion_control" = lib.mkDefault "bbr";
-        # fq paces bbr per flow (tcp_bbr.c); unshaped cake only splits gso
-        # in software. the openwrt router shapes the wan with cake
+        # fq paces bbr per flow; openwrt shapes wan with cake
         "net.core.default_qdisc" = lib.mkDefault "fq";
         "net.core.netdev_budget" = lib.mkDefault 600;
         "net.ipv4.tcp_max_syn_backlog" = lib.mkDefault 8192;
-        # defines the maximum ancillary buffer size allowed per socket
         "net.core.optmem_max" = lib.mkDefault 65536;
-        # caps for explicit SO_RCVBUF/SO_SNDBUF (udp, quic); tcp autotuning
-        # follows tcp_rmem/tcp_wmem; the kernel sizes the tcp_rmem max up to 32 MiB
+        # caps explicit SO_RCVBUF/SO_SNDBUF (udp/quic); tcp autotunes via tcp_rmem/tcp_wmem
         "net.core.rmem_max" = lib.mkDefault 16777216;
         "net.core.wmem_max" = lib.mkDefault 16777216;
         "net.ipv4.tcp_wmem" = lib.mkDefault "4096 65536 16777216";
         "net.ipv4.udp_rmem_min" = lib.mkDefault 8192;
         "net.ipv4.udp_wmem_min" = lib.mkDefault 8192;
-        # enables TCP to detect the path MTU reducing fragmentation
         "net.ipv4.tcp_mtu_probing" = lib.mkDefault 1;
       };
     };

@@ -4,8 +4,7 @@
     {
       services.upower = {
         enable = true;
-        # the default HybridSleep needs hibernation, which base disables via
-        # security.protectKernelImage (nohibernate); upower then falls back anyway
+        # default HybridSleep fails with protectKernelImage (nohibernate)
         criticalPowerAction = lib.mkDefault "PowerOff";
       };
     };

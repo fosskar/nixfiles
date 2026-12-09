@@ -19,15 +19,12 @@
     in
     {
       config = {
-        # --- oidc ---
-
         clan.core.vars.generators.shelfmark = {
           files."oauth-client-secret-hash" = {
             owner = "authelia-main";
             group = "authelia-main";
             restartUnits = [ "authelia-main.service" ];
           };
-          # read by root through LoadCredential
           files."oauth-client-secret".restartUnits = [ "shelfmark.service" ];
           runtimeInputs = [
             pkgs.pwgen
@@ -40,8 +37,6 @@
           '';
         };
 
-        # catalog for search; a token with read:catalog and read:me:content
-        # from hardcover.app/account/api
         clan.core.vars.generators.shelfmark-hardcover = {
           prompts.api-key = {
             description = "hardcover api token (hc_pat_...)";
@@ -62,8 +57,6 @@
 
         clan.core.vars.generators.audiobookshelf-api.files.api-key.restartUnits = [ "shelfmark.service" ];
 
-        # shelfmark reads groups from the id_token and fetches userinfo only
-        # when the token lacks a username or email
         services.authelia.instances.main.settings.identity_providers.oidc.clients = [
           {
             client_id = serviceName;
@@ -84,8 +77,6 @@
           }
         ];
 
-        # --- service ---
-
         services.shelfmark = {
           enable = true;
           openFirewall = false;
@@ -94,19 +85,15 @@
             FLASK_PORT = listenPort;
             TMP_DIR = "${mediaRoot}/downloads/shelfmark";
 
-            # audiobook and combined searches fall back to this provider
             METADATA_PROVIDER = "hardcover";
             HARDCOVER_ENABLED = "true";
 
-            # header link to silo, which serves the downloaded books
             AUDIOBOOK_LIBRARY_URL = "https://media.${flake-self.domains.local}";
-            # marks audiobooks already in the library. audiobookshelf scans the
-            # same folders; silo's compatible api only issues 24 h tokens
+            # audiobookshelf scans the same folders; silo's api only issues 24h tokens
             LIBRARY_CHECK_AUDIOBOOKSHELF_ENABLED = "true";
             AUDIOBOOKSHELF_URL = "http://127.0.0.1:${toString config.services.audiobookshelf.port}/audiobookshelf";
 
-            # ebooks only; audiobooks use SUPPORTED_AUDIOBOOK_FORMATS. pdf is
-            # left out: fixed pages read badly on a kindle
+            # omit pdf: fixed pages read badly on kindle
             SUPPORTED_FORMATS = "epub";
 
             # silo and audiobookshelf expect one folder per book
@@ -120,16 +107,11 @@
             NEWZNAB_ENABLED = "true";
             NEWZNAB_URL = "http://127.0.0.1:8092/newznab/api";
             PROWLARR_USENET_CLIENT = "nzbget";
-            # weaver exposes an nzbget-compatible api on :8093
+            # weaver's nzbget-compatible api
             NZBGET_URL = "http://127.0.0.1:8093";
             NZBGET_USERNAME = "weaver";
-            # content-based category for both ebooks and audiobooks; shelfmark
-            # sorts finished files into /tank/media/books/{ebooks,audiobooks}
             NZBGET_CATEGORY = "books";
 
-            # authelia's admin group maps to shelfmark admins, everyone else
-            # the users policy lets in becomes a normal user. without local
-            # auth no local admin is needed; lockout recovery is AUTH_METHOD=none
             AUTH_METHOD = "oidc";
             OIDC_DISCOVERY_URL = "https://auth.${flake-self.domains.public}/.well-known/openid-configuration";
             OIDC_CLIENT_ID = serviceName;
@@ -154,7 +136,6 @@
           ];
           unitConfig.RequiresMountsFor = [ mediaRoot ];
           serviceConfig = {
-            # the api keys exist only at runtime, so they are read at start
             ExecStart = lib.mkForce (
               pkgs.writeShellScript "shelfmark-start" ''
                 set -eu
@@ -164,13 +145,10 @@
                 HARDCOVER_API_KEY=$(< "$CREDENTIALS_DIRECTORY/hardcover-api-key")
                 AUDIOBOOKSHELF_TOKEN=$(< "$CREDENTIALS_DIRECTORY/audiobookshelf-api-key")
                 export NEWZNAB_API_KEY NZBGET_PASSWORD OIDC_CLIENT_SECRET HARDCOVER_API_KEY AUDIOBOOKSHELF_TOKEN
-                # the smtp server for email output; each user picks email
-                # output and their recipient, such as a kindle, in the ui
                 export EMAIL_SMTP_HOST="$SMTP_HOST" EMAIL_SMTP_PORT="$SMTP_PORT" \
                   EMAIL_SMTP_USERNAME="$SMTP_USERNAME" EMAIL_SMTP_PASSWORD="$SMTP_PASSWORD" \
                   EMAIL_FROM="$SMTP_FROM"
-                # gunicorn's control socket defaults to $HOME/.gunicorn, which is
-                # read-only here, and nothing uses gunicornc
+                # $HOME/.gunicorn is read-only here
                 exec ${lib.getExe cfg.package} -b ${cfg.environment.FLASK_HOST}:${cfg.environment.FLASK_PORT} --no-control-socket
               ''
             );
@@ -197,8 +175,6 @@
           "shelfmark.service"
         ];
 
-        # --- homepage ---
-
         services.homepage-dashboard.services = [
           {
             "apps" = [
@@ -214,8 +190,6 @@
           }
         ];
 
-        # --- gatus ---
-
         services.gatus.settings.endpoints = [
           {
             name = "Shelfmark";
@@ -227,13 +201,9 @@
           }
         ];
 
-        # --- caddy ---
-
         services.caddy.virtualHosts.${localHost}.extraConfig = ''
           reverse_proxy ${listenUrl}
         '';
-
-        # --- backup ---
 
         clan.core.state.shelfmark = {
           folders = [ "/var/backup/shelfmark" ];

@@ -31,9 +31,7 @@ type processor struct {
 	languages        string
 }
 
-// process replaces the pdf the event names with an ocr'd pdf/a version. the
-// upload is conditional on the etag read before the download, so a change by
-// a user in the meantime wins and the job is dropped.
+// Upload is conditional on the pre-download etag so concurrent user edits win.
 func (p *processor) process(ctx context.Context, ev *uploadReady, log *slog.Logger) error {
 	authCtx, token, err := p.authenticate(ctx)
 	if err != nil {
@@ -169,8 +167,6 @@ func (p *processor) download(ctx context.Context, token string, ref *provider.Re
 	return f.Close()
 }
 
-// upload returns a skip reason when the storage refuses the new version for
-// a reason a retry cannot change.
 func (p *processor) upload(ctx context.Context, token string, ref *provider.Reference, etag, src string) (string, error) {
 	f, err := os.Open(src)
 	if err != nil {

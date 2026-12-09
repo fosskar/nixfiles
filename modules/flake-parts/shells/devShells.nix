@@ -2,7 +2,7 @@
 {
   perSystem =
     {
-      inputs', # flake-parts provides this (perSystem)
+      inputs',
       lib,
       pkgs,
       self',
@@ -18,8 +18,7 @@
           ./_clan-cli-iets-plugin-files.patch
           ./_clan-cli-iets-builder.patch
         ];
-        # put iets on PATH for nix_eval and CLAN_IETS_BUILDER without shadowing
-        # nix for flake/config/shell/copy subcommands
+        # Put iets on PATH for nix_eval/CLAN_IETS_BUILDER without shadowing nix.
         makeWrapperArgs = (old.makeWrapperArgs or [ ]) ++ [
           "--prefix"
           "PYTHONPATH"
@@ -92,8 +91,7 @@
         default = pkgs.mkShellNoCC {
           name = defaultShellName;
           NIXBOT_URL = "https://nixbot.${config.flake.domains.public}";
-          # nix-grpc-store machines name their iets builder; a grpc one needs
-          # the wheel-readable client cert
+          # Auto-enable CLAN_IETS_BUILDER when configured (and client certs are readable for grpc://).
           shellHook = ''
             export name="${defaultShellName}"
             if [ -z "''${CLAN_IETS_BUILDER-}" ] && [ -r /etc/nix-grpc-store/iets-builder ]; then

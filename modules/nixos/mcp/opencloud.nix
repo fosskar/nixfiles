@@ -1,8 +1,4 @@
 _: {
-  # two gateway servers, calendar (radicale through opencloud's /caldav/) and
-  # opencloud (files, read-only), log in per sandbox with that sandbox's
-  # opencloud account; fencr gives each sandbox its own backend process.
-  # radicale map shares show up in the account they are shared with
   flake.modules.nixos.mcpOpencloud =
     {
       config,

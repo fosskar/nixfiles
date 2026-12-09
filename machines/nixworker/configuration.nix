@@ -41,9 +41,7 @@
     max-free = 550 * 1024 * 1024 * 1024;
   };
 
-  # reap half-dead client connections (suspended laptop) within 90s so their
-  # RemoteForward sockets stop accepting; otherwise kernel TCP keepalive holds
-  # them for ~2h and the socket relays (users/workspace) hang on them
+  # reap dead SSH clients in 90s so stale RemoteForward sockets don't hang relays
   services.openssh.settings = {
     ClientAliveInterval = 30;
     ClientAliveCountMax = 3;
@@ -53,8 +51,7 @@
 
   boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
 
-  # ssh sessions (sshd-session lands in user.slice too) win against nixbot
-  # and remote builds under contention; idle sessions cost builds nothing
+  # prioritize interactive SSH sessions over nixbot/remote builds under contention
   systemd.slices.user.sliceConfig = {
     CPUWeight = 1000;
     IOWeight = 1000;

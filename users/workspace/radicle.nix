@@ -1,5 +1,4 @@
 {
-  # always-on node on the workstation; upstream only auto-starts the node via
-  # lazy sockets, without lazy the unit has no [Install] section
+  # Upstream radicle-node unit has no [Install] without lazy sockets.
   systemd.user.services.radicle-node.Install.WantedBy = [ "default.target" ];
 }

@@ -13,14 +13,11 @@
       };
 
       programs.gnupg.agent.enableSSHSupport = true;
-
-      # disable ssh-agent (GPG handles SSH)
       programs.ssh.startAgent = false;
 
       hardware.gpgSmartcards.enable = true;
 
-      # systemd uaccess can leave the owning group ACL as --- after YubiKey
-      # re-enumeration, which prevents pcscd from opening the CCID interface.
+      # uaccess can reset group ACL to --- on re-enumeration, blocking pcscd
       services.udev.extraRules = ''
         SUBSYSTEM=="usb", ATTR{idVendor}=="1050", ENV{ID_USB_INTERFACES}=="*:0b0000:*", GROUP="pcscd", MODE="0660", RUN+="${pkgs.acl}/bin/setfacl -m g::rw $env{DEVNAME}"
       '';

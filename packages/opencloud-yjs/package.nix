@@ -4,8 +4,7 @@
   nodejs,
   makeWrapper,
 }:
-# yjs relay for collaborative editing; lives in the opencloud web repo, so
-# reuse that derivation's src and pnpm deps and deploy only this workspace
+# Yjs relay from the opencloud-web repo; reuses its src and pnpm deps.
 opencloud.web.overrideAttrs (prevAttrs: {
   pname = "opencloud-yjs";
 

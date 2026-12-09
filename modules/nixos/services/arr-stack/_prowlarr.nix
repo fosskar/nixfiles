@@ -16,8 +16,6 @@
     in
     {
       config = {
-        # --- service ---
-
         services.prowlarr = {
           enable = true;
           openFirewall = false;
@@ -32,8 +30,6 @@
             };
           };
         };
-
-        # --- homepage ---
 
         services.homepage-dashboard.services = [
           {
@@ -50,12 +46,10 @@
           }
         ];
 
-        # --- gatus ---
-
         services.gatus.settings.endpoints = [
           {
             name = "Prowlarr";
-            # backend check on purpose: the edge is forward-auth, tinyauth answers 302 without reaching the service
+            # check backend directly; edge tinyauth returns 302
             url = "${listenUrl}/ping";
             enabled = true;
             alerts = [ { type = "matrix"; } ];
@@ -64,14 +58,10 @@
           }
         ];
 
-        # --- caddy ---
-
         services.caddy.virtualHosts.${localHost}.extraConfig = ''
           ${lib.optionalString config.services.tinyauth.enable "import tinyauth"}
           reverse_proxy ${listenUrl}
         '';
-
-        # --- backup ---
 
         clan.core.state.prowlarr = {
           folders = [ "/var/backup/prowlarr" ];

@@ -16,7 +16,6 @@
         if lib.hasPrefix "/" serialPort then "${utils.escapeSystemdPath serialPort}.device" else null;
     in
     {
-      # zigbee2mqtt resolves "!secret <key>" from secret.yaml in its data dir
       clan.core.vars.generators.zigbee2mqtt = {
         dependencies = [ "mosquitto" ];
         prompts.network-key = {
@@ -51,7 +50,7 @@
           serial.adapter = "ember";
           advanced = {
             network_key = "!secret network_key";
-            # journald already captures stdout/stderr and ships it to victorialogs; file logs duplicate it in /persist
+            # journald captures stdout; file logs would duplicate in /persist
             log_output = [ "console" ];
             log_level = "warning";
           };
@@ -63,8 +62,7 @@
         };
       };
 
-      # wait for the usb serial symlink before systemd evaluates DeviceAllow (DevicePolicy=closed)
-      # and start after the local broker; the trvs also get local time over genTime from TZ
+      # wait for usb serial device before DeviceAllow; TRVs read local time from TZ
       systemd.services.zigbee2mqtt = {
         after =
           lib.optional (serialDeviceUnit != null) serialDeviceUnit

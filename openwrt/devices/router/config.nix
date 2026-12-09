@@ -76,8 +76,7 @@ let
         srv = "Srv";
       };
 
-  # A records for statically addressed machines (flake.hosts). They take no
-  # DHCPv4 lease, so <name>.lan would otherwise only resolve to odhcpd's AAAA.
+  # static hosts take no DHCPv4 lease, so <name>.lan needs explicit A records
   staticDomains = lib.listToAttrs (
     map
       (
@@ -260,7 +259,6 @@ in
           cell_density = "1";
           country = "DE";
         };
-        # IoT wifi: hidden, 2.4GHz only, separate network
         iot = {
           _type = "wifi-iface";
           device = "radio0";
@@ -307,7 +305,6 @@ in
             port = "54"; # adguard uses 53
             noresolv = "1";
             notinterface = [ "wan" ];
-            # --- netboot.xyz PXE ---
             enable_tftp = "1";
             tftp_root = "/srv/tftp";
             dhcp_boot = "netboot.xyz.efi";
@@ -411,8 +408,7 @@ in
         };
       };
 
-      # clients → AdGuard (:53, filtering) → unbound (:5335, recursive + cache) → authoritative servers
-      #                                       └─ local names → dnsmasq (:54, DHCP + local DNS)
+      # AdGuard (:53) -> unbound (:5335) -> upstream; local names -> dnsmasq (:54)
       unbound = {
         ub_main = {
           _type = "unbound";
@@ -431,8 +427,7 @@ in
         };
       };
 
-      # flow offloading is kept off in firewall.defaults so CAKE sees every packet accurately.
-      # exclusive, so the package default sqm.eth1 is deleted too.
+      # flow offloading stays off so CAKE sees all packets; exclusive removes default sqm.eth1
       sqm.queue = [
         {
           _type = "queue";
@@ -544,8 +539,7 @@ in
             dest = "wan";
           }
         ];
-        # intercept all port-53 DNS traffic not already targeting AdGuard Home so
-        # clients with hardcoded resolvers still go through AdGuard filtering
+        # force all port-53 DNS through AdGuard Home
         redirect = map mkDnsRedirect [
           {
             name = "force dns interception";
@@ -640,9 +634,7 @@ in
         };
         srv_icmpv6 = {
           _type = "rule";
-          # NDP runs over ICMPv6; without this the router rejects neighbor
-          # advertisements from srv hosts and all their IPv6 dies (IPv4
-          # survives because ARP is not IP and bypasses the firewall).
+          # required for IPv6 NDP neighbor advertisements from srv hosts
           name = "Allow-Srv-ICMPv6";
           src = "srv";
           proto = "icmp";
@@ -671,8 +663,7 @@ in
         };
         block_lgtv = {
           _type = "rule";
-          # LG telemetry uses hardcoded IPs/DoH; DNS filtering alone insufficient.
-          # MAC-based so block survives IP changes; covers v4+v6.
+          # block LG telemetry (hardcoded IPs/DoH) by MAC across v4+v6
           name = "Block-LG-TV-WAN";
           src = "lan";
           src_mac = "04:09:86:54:2C:B0";

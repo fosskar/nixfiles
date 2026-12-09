@@ -7,9 +7,7 @@
   vulkanSupport ? true,
   rpcSupport ? true,
 }:
-# one build for every host: GGML_BACKEND_DL loads the cuda backend on nixbox
-# and the vulkan backend on nixworker at runtime. the llama-cpp router and
-# its rpc servers must run the same build: the ggml rpc protocol is versioned
+# Single build for all hosts (GGML_BACKEND_DL loads cuda/vulkan at runtime; rpc protocol is versioned).
 (pkgs.llama-cpp.override { inherit cudaSupport vulkanSupport rpcSupport; }).overrideAttrs (
   finalAttrs: old: {
     version = "1.1.1";
@@ -23,8 +21,7 @@
 
     npmDepsHash = "sha256-QtlMC9hCg/FG6oy5r5vwZKudJuLi1VoBuWnwHT86uEI=";
 
-    # the web ui layout and build number belong to the pinned src, not to
-    # the version nixpkgs packages
+    # Web UI layout and build number match the pinned src, not nixpkgs.
     npmRoot = "ui/lib/ui";
     preConfigure = ''
       pushd ${finalAttrs.npmRoot}
@@ -33,19 +30,16 @@
       popd
     '';
 
-    # nixbox's gpu (cudaCapabilities 12.0 in nvidia.nix); the flake pkgs keep
-    # the default capabilities, which compile kernels for every architecture
+    # Target nixbox GPU (sm_120) instead of compiling kernels for all CUDA architectures.
     cmakeFlags =
       lib.filter (flag: !lib.hasPrefix "-DCMAKE_CUDA_ARCHITECTURES" flag) old.cmakeFlags
       ++ lib.optional cudaSupport (lib.cmakeFeature "CMAKE_CUDA_ARCHITECTURES" "120");
 
-    # semver releases only; upstream also tags every nightly build as
-    # b<number>, which pushes semver releases out of the atom feed
+    # Filter semver releases; nightly b<n> tags crowd them out of the atom feed.
     passthru = old.passthru // {
       updateScript = nix-update-script {
         extraArgs = [
           "--use-github-releases"
-          # the newest semver release is among the last few nightlies
           "--github-releases-limit"
           "100"
           "--version-regex"

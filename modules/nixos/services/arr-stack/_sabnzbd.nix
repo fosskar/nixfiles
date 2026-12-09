@@ -15,14 +15,11 @@
       listenPort = 8085;
       listenUrl = "http://${listenAddress}:${toString listenPort}";
 
-      # add a provider by adding a line here, then rerun clan vars generate
       servers = {
         primary.priority = 0;
         secondary.priority = 1;
       };
 
-      # field -> prompt wording. clan only shows a description when it differs
-      # from the prompt name, otherwise it prints a generic "enter the value"
       serverFields = {
         host = "hostname, e.g. news.example.com";
         username = "login username";
@@ -36,23 +33,18 @@
 
     {
       config = {
-        # --- service ---
-
         services.sabnzbd = {
           enable = true;
           openFirewall = false;
           group = "media";
           allowConfigWrite = true;
-          # @name@ is replaced at preStart, so only the pattern reaches the store
           secretValues = lib.listToAttrs (
             map (
               name: lib.nameValuePair "@${name}@" config.clan.core.vars.generators.sabnzbd.files.${name}.path
             ) secretNames
           );
           settings = {
-            # the provider hostname is a secret, so the ini section key must not
-            # be it. sabnzbd treats the key as an opaque id (clean_section_name
-            # in sabnzbd/config.py) and reads the address from the host field.
+            # section key is an opaque id (host field holds the secret address)
             servers = lib.mapAttrs (
               server: settings:
               {
@@ -65,7 +57,7 @@
                 ssl = true;
                 ssl_verify = "strict";
                 connections = 25;
-                # the nullOr default renders as the literal string None
+                # nullOr default renders as literal "None"
                 expire_date = "";
               }
               // settings
@@ -76,15 +68,10 @@
               download_dir = "${mediaRoot}/downloads/incomplete";
               complete_dir = "${mediaRoot}/downloads/complete";
               permissions = "770";
-              # trash-guides sabnzbd basic setup: keep nzbs for duplicate
-              # detection and retries, tag duplicates, and abort encrypted rars
-              # so the arrs search again instead of leaving a paused job
+              # trash-guides: keep nzbs, tag dupes, abort encrypted rars and fake executables
               nzb_backup_dir = "history";
               no_dupes = 4;
               pause_on_pwrar = 2;
-              # list and abort action from trash-guides sabnzbd basic setup; fake
-              # releases ship executables, and a failed job makes the arrs
-              # blocklist the release and search again
               unwanted_extensions = lib.splitString " " (
                 lib.concatStringsSep " " [
                   "ade adp app application appref-ms asp aspx asx bas bat bgi cab cer chm cmd cnt com cpl crt csh"
@@ -127,11 +114,8 @@
 
         systemd.services.sabnzbd = {
           unitConfig.RequiresMountsFor = [ mediaRoot ];
-          # keep group-write on created files so other media-group apps can manage them
           serviceConfig.UMask = lib.mkForce "0002";
         };
-
-        # --- homepage ---
 
         services.homepage-dashboard.services = [
           {
@@ -148,12 +132,10 @@
           }
         ];
 
-        # --- gatus ---
-
         services.gatus.settings.endpoints = [
           {
             name = "SABnzbd";
-            # backend check on purpose: the edge is forward-auth, tinyauth answers 302 without reaching the service
+            # check backend directly; edge tinyauth returns 302
             url = listenUrl;
             enabled = true;
             alerts = [ { type = "matrix"; } ];
@@ -162,14 +144,10 @@
           }
         ];
 
-        # --- caddy ---
-
         services.caddy.virtualHosts.${localHost}.extraConfig = ''
           ${lib.optionalString config.services.tinyauth.enable "import tinyauth"}
           reverse_proxy ${listenUrl}
         '';
-
-        # --- backup ---
 
         clan.core.state.sabnzbd = {
           folders = [ "/var/backup/sabnzbd" ];

@@ -1,5 +1,4 @@
-// prints, as json in the uci.settings format, every section that differs
-// from the factory defaults in /rom/etc/config. ARGV limits the configs.
+// prints uci.settings json for sections differing from /rom/etc/config (filtered by ARGV)
 'use strict';
 
 let uci = require('uci');

@@ -10,20 +10,14 @@
     {
       config = {
         services.netbird = {
-          # enable tray UI only on graphical clients (niri workstations);
-          # headless servers don't need it
           ui.enable = lib.mkDefault (lib.attrByPath [ "programs" "niri" "enable" ] false config);
           clients.default = {
             name = lib.mkDefault "netbird";
             interface = lib.mkDefault "wt0";
             hardened = lib.mkDefault false;
-            # nixos-fw never sees wt0 traffic (netbird prepends iifname wt0 accept)
             openInternalFirewall = lib.mkDefault false;
             port = lib.mkDefault 51820;
-            # ICE must not gather yggdrasil addresses: netbird picked a
-            # 200::/7 candidate pair for gateway<->nixbox, which carried no
-            # wireguard handshake while still reporting "Connected P2P".
-            # config.d merges by key, so upstream's defaults are repeated here
+            # repeat upstream defaults + "ygg" so ICE never picks dead 200::/7 yggdrasil candidates
             config.IFaceBlackList = [
               "wt0"
               "wt"
@@ -71,8 +65,7 @@
             ] true config;
           in
           lib.mkIf (!config.services.netbird.clients.default.hardened) {
-            # the daemon chmods its socket 0666 and serves rpcs such as `down` to
-            # any caller; the runtime dir limits it to root and the client group
+            # daemon chmods socket 0666; restrict runtime dir to root + client group
             RuntimeDirectoryMode = "0750";
             Group = config.services.netbird.clients.default.user.group;
             PrivateTmp = true;
@@ -104,8 +97,7 @@
           lib.nameValuePair client.user.group { members = lib.mkAfter config.users.groups.wheel.members; }
         ) config.services.netbird.clients;
 
-        # the login script already checks NeedsLogin status before acting,
-        # so the state.json guard is unnecessary and prevents re-auth on expired sessions
+        # drop state.json guard so expired sessions can re-auth (script checks NeedsLogin)
         systemd.services.netbird-login = {
           unitConfig = {
             ConditionPathExists = lib.mkForce [ ];

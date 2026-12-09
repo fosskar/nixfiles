@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# renovate runs this as a postUpgradeTask and strips the env, so restore what
-# the nix builds need: the flakes CLI features and, on this multi-user nix,
-# NIX_REMOTE=daemon so the build goes through the daemon instead of trying to
-# write /nix/store directly (which fails with a store remount error).
+# Renovate strips env in postUpgradeTask; restore flakes and NIX_REMOTE=daemon.
 export NIX_CONFIG="experimental-features = nix-command flakes"
 export NIX_REMOTE=daemon
 

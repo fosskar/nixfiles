@@ -78,11 +78,7 @@
       };
     };
 
-    # self-hosted buzz relay; media and git data in the local garage cluster
-    # (bucket buzz-media, inventory/infra.nix). homepage tile and gatus
-    # endpoint live in modules/nixos/services/buzz-relay.nix. public ingress
-    # is netbird-proxy on gateway (mapping in the NetBird UI); the relay keys
-    # its community by the RELAY_URL host, so all clients use the public url
+    # relay keys community by RELAY_URL host, so all clients use the public netbird-proxy url
     buzz = {
       module = {
         name = "buzz";
@@ -96,12 +92,9 @@
           enable = true;
           bindAddress = "0.0.0.0:5000";
         };
-        # humans join via invite links; desktop-managed agents authenticate
-        # through NIP-OA owner delegation. only the operator and headless
-        # agents without a desktop owner attestation need roster entries
+        # only operator and headless agents need roster entries; humans use invites, desktop agents NIP-OA
         requireRelayMembership = true;
-        # false lets any REST request claim a pubkey via X-Pubkey, including
-        # the admin's; the desktop, cli and agents sign NIP-98 anyway
+        # false allows unauthenticated X-Pubkey spoofing; clients sign NIP-98 anyway
         requireAuthToken = true;
         members = {
           # simon
@@ -116,13 +109,9 @@
         s3.endpoint = "http://127.0.0.1:3900";
         # garage sets s3_region to the host name
         s3.region = "nixbox";
-        # accepted risk: garage has no conditional writes (garage#1052), so
-        # the relay's git pointer-CAS startup gate fails. skipping it means
-        # buzz-hosted git repos would lose updates silently under concurrent
-        # pushes -- do not host repos through buzz; media/chat are unaffected.
+        # garage lacks conditional writes (garage#1052); skip git CAS probe (don't host git repos here)
         settings.BUZZ_GIT_CONFORMANCE_PROBE = false;
       };
-      # desktop app on the workstations, preconfigured with this relay
       roles.client.tags = [ "workstation" ];
     };
   };

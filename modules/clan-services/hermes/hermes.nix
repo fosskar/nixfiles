@@ -201,9 +201,6 @@
                   lib.filterAttrs (name: provider: provider.enable && name != "local") settings.providers
                 );
 
-                # one entry per channel: the feature modules it brings, the operator
-                # prompts it needs, and the .env variables fed from those prompts.
-                # enabling a channel cannot leave one of them behind
                 channels = {
                   matrix = {
                     enable = settings.matrix.enable;
@@ -241,8 +238,6 @@
                   signal = {
                     enable = settings.signal.enable;
                     modules = [ self.modules.nixos.hermesSignal ];
-                    # a numberless account is addressed by its account id. signal
-                    # hides a sender's number by default, so senders are uuids
                     prompts = {
                       signal-account = "Signal account of the agent: E.164 phone number, or the account id as the app shows it";
                       signal-allowed-users = "Signal senders allowed to talk to the agent: comma-separated UUIDs or E.164 numbers";
@@ -352,15 +347,11 @@
                       (
                         { agentSandbox, ... }:
                         {
-                          # profiles (bots) read provider keys only from their own .env;
-                          # the managed .env reaches every profile. fencr's placeholders
-                          # are no secret and only work through its proxy
+                          # managed .env reaches all profiles; fencr placeholders are non-secret proxy tokens
                           services.hermes-agent.managed.environment = agentSandbox.credentialEnv;
                           services.hermes-agent.managed.settings.mcp_servers = lib.mkIf mcp {
                             fencr-gateway.url = agentSandbox.mcp.url;
                           };
-                          # the gateway serves the webapp on the guest address (plus a
-                          # loopback twin); the host's caddy proxies to it over fencr inbound
                           services.hermes-agent.managed.settings.webapp = lib.mkIf settings.webapp.enable {
                             enabled = true;
                             host = agentSandbox.ip;
@@ -390,8 +381,7 @@
                     inbound = lib.optional settings.webapp.enable webappPort;
                     outbound = [
                       "internet"
-                      # *.nx3.eu (search, llama-cpp) is nixbox's caddy; fencr reaches
-                      # the host's own addresses only through host:<port>
+                      # fencr reaches host-local caddy (*.nx3.eu) only via host:<port>
                       (if config.networking.hostName == "nixbox" then "host:443" else "${self.hosts.nixbox.lan}:443")
                     ]
                     ++ lib.optional settings.homeAssistant.enable "${settings.homeAssistant.address}:${toString settings.homeAssistant.port}";
@@ -405,9 +395,7 @@
                     };
                   };
 
-                  # the proxy sets the real header for the provider's domain;
-                  # guestEnv hands the sandbox a placeholder so hermes accepts the
-                  # provider without a key
+                  # proxy injects the real header; guestEnv gives hermes a placeholder
                   fencr.credentials = lib.listToAttrs (
                     map (provider: {
                       name = credentialName provider;
@@ -425,8 +413,7 @@
                     reverse_proxy ${sandbox.ip}:${toString webappPort}
                   '';
 
-                  # one agent per person: only members of the ldap group named after
-                  # the instance sign in, since every account acts as the agent's owner
+                  # restrict login to group:<instanceName> since any user owns the agent
                   services.authelia.instances.main.settings.identity_providers.oidc.authorization_policies.${oidcClientId} =
                     lib.mkIf settings.webapp.enable {
                       default_policy = "deny";
@@ -438,8 +425,7 @@
                       ];
                     };
 
-                  # each refresh issues a new refresh token, so a week only ends an idle login,
-                  # as the authelia session does
+                  # rotating refresh tokens mean 1w only expires idle sessions
                   services.authelia.instances.main.settings.identity_providers.oidc.lifespans.custom.${oidcClientId} =
                     lib.mkIf settings.webapp.enable
                       {
@@ -532,18 +518,13 @@
                           else
                             ''echo "${variable}=$(cat "$prompts/${prompt}")"'';
                         lines = lib.mapAttrsToList envLine (mergeAttrsOf "env");
-                        # write the raw API key: fencr adds "Bearer " for Authorization
-                        # presets automatically and sends the raw key for x-api-key presets
-                        # (anthropic) and opencode's /messages paths
+                        # store raw key; fencr adds "Bearer " or x-api-key per provider preset
                         authorizations = map (
                           provider: ''printf '%s' "$(cat "$prompts/${provider}-api-key")" > "$out/${provider}-authorization"''
                         ) keyProviders;
                       in
                       ''
-                        # a phone number passes through. an account id becomes the
-                        # dashed lowercase uuid whatever way it was pasted: signal-cli
-                        # 0.14.10's event stream matches it exactly, and the app
-                        # shows it in upper case
+                        # normalize account id to dashed lowercase uuid (signal-cli matches it case-sensitively)
                         signal_account() {
                           local account
                           account=$(<"$1")

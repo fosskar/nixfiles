@@ -3,9 +3,7 @@
   # static lan nic below; facter would run dhcp on every other nic
   hardware.facter.detected.dhcp.enable = false;
 
-  # i40e rx ring 512 -> 2048: builds saturate every cpu, softirq falls
-  # behind and the nic counts rx_missed_errors. only the first matching
-  # .link applies, so repeat 99-default.link's naming policies
+  # raise i40e rx ring (512->2048) to prevent rx_missed_errors; repeat 99-default.link policies
   systemd.network.links."10-enp5s0f0np0" = {
     matchConfig.PermanentMACAddress = "38:05:25:30:7c:15";
     linkConfig = {

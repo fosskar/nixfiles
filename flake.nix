@@ -2,10 +2,8 @@
   description = "nixfiles";
 
   inputs = {
-    # nixpkgs
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.05";
-    #nixpkgs-private.url = "github:simonoscr/nixpkgs/nixos-unstable"; # testing private
     nixpkgs-small.url = "github:NixOS/nixpkgs/nixos-unstable-small"; # faster channel advance, sparse cache
 
     home-manager = {
@@ -28,7 +26,6 @@
       inputs.systems.follows = "systems";
     };
 
-    # system
     systems.url = "github:nix-systems/default-linux";
 
     flake-parts = {
@@ -127,20 +124,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # browser nightly
-    #zed-nightly = {
-    #  url = "github:zed-industries/zed";
-    #  inputs.flake-parts.follows = "flake-parts";
-    #};
-
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake/beta";
-      #url = "github:0xc000022070/zen-browser-flake";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
 
-    # desktop
     umbriel = {
       url = "github:noctalia-dev/umbriel";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -150,14 +139,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # gaming
     nix-gaming = {
       url = "github:fufexan/nix-gaming";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
     };
 
-    # llm
     llm-agents = {
       url = "github:numtide/llm-agents.nix";
       inputs.flake-parts.follows = "flake-parts";

@@ -11,14 +11,11 @@ let
   ];
 in
 {
-  # tenants of the shared meilisearch instance. pure metadata; reachable via
-  # self/flake-self, because a tenant on another host cannot read the config
-  # of the host that runs meilisearch
+  # shared tenant metadata exposed via flake-self for cross-host consumers
   flake.meilisearch = {
     url = "https://meilisearch.${config.flake.domains.local}";
 
-    # one api key per tenant, limited to the tenant's indexes. the uid is
-    # arbitrary but fixed: meilisearch derives the key from it
+    # fixed arbitrary uids: meilisearch derives each tenant's api key from it
     tenants = {
       silo = {
         uid = "1c0dad77-d863-45b3-b1cf-23af79aa45d3";
@@ -30,7 +27,6 @@ in
         indexes = [ "radicle_*" ];
         actions = writeActions;
       };
-      # radicle-httpd is public and only queries
       radicle-httpd = {
         uid = "148e4aab-a98f-42b3-b505-cf69bfd0d834";
         indexes = [ "radicle_*" ];
@@ -38,9 +34,7 @@ in
       };
     };
 
-    # the master key stays in the vars store (deploy = false), so no machine
-    # can decrypt it; the meilisearch host and every tenant derive from it.
-    # clan requires identical definitions on all definers
+    # stays in vars store (deploy = false); host and tenants derive keys via identical clan defs
     masterGenerator = pkgs: {
       share = true;
       files.key.deploy = false;
@@ -50,9 +44,7 @@ in
       '';
     };
 
-    # shell command for a vars generator that depends on meilisearch-master;
-    # prints the tenant's api key, HMAC-SHA256(master key, key uid), which is
-    # the value meilisearch gives a key created with that uid
+    # prints HMAC-SHA256(master key, uid), matching the key meilisearch derives for that uid
     tenantKey =
       pkgs: tenant:
       "${pkgs.lib.getExe pkgs.python3} -c 'import hmac, sys; print(hmac.new(open(sys.argv[1], \"rb\").read(), sys.argv[2].encode(), \"sha256\").hexdigest())' \"$in/meilisearch-master/key\" ${
@@ -95,9 +87,7 @@ in
         inherit listenPort;
         masterKeyFile = generators.meilisearch.files.master-key.path;
         settings = {
-          # production refuses to start without a master key and has no web ui
           env = "production";
-          # bound indexing footprint (matches silo-server's recommended defaults)
           max_indexing_memory = "512MiB";
           max_indexing_threads = 2;
         };
@@ -109,7 +99,6 @@ in
         MIMALLOC_PURGE_DELAY = "10";
       };
 
-      # meilisearch keeps api keys in its database; create the tenant keys
       systemd.services.meilisearch-keys = {
         description = "create the meilisearch tenant api keys";
         wantedBy = [ "multi-user.target" ];
@@ -135,7 +124,6 @@ in
               --header 'Content-Type: application/json' "$@"
           }
 
-          # the unit is simple, so it counts as started before it listens
           curl --silent --show-error --fail --retry 30 --retry-delay 1 --retry-connrefused \
             ${listenUrl}/health >/dev/null
 
@@ -170,12 +158,8 @@ in
         }
       ];
 
-      # no proxy-auth - meilisearch refuses requests without an api key
       services.caddy.virtualHosts.${localHost}.extraConfig = ''
         reverse_proxy ${listenUrl}
       '';
-
-      # DynamicUser service: state lives in /var/lib/private/meilisearch,
-      # covered by host-level /var/lib preservation.
     };
 }

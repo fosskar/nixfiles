@@ -19,8 +19,7 @@
         clanMeshIPs
         ++ lib.optional (publicIP != null) publicIP
         ++ lib.optional (publicIP6 != null) publicIP6;
-      # one overflow can mix vhosts, so a per-vhost all() never matches;
-      # the predicate is the union and any unlisted event still bans
+      # union predicate: one overflow can mix vhosts, so per-vhost all() never matches
       benignProbing = [
         ".GetMeta('http_hostname') == 'niks3.${flake-self.domains.public}'"
         ".GetMeta('http_hostname') == 'matrix.${flake-self.domains.public}' && .GetMeta('http_path') startsWith '/_matrix/'"
@@ -35,8 +34,7 @@
             whitelist = {
               reason = "clan mesh network or loopback";
               ip = trustedIPs;
-              # tor and p2p-ssh-iroh deliver every ssh client from loopback; a
-              # loopback ban would cut traefik from netbird-server and lapi
+              # tor/p2p-ssh-iroh arrive from loopback; banning loopback breaks traefik->lapi/netbird
               cidr = [
                 "127.0.0.0/8"
                 "::1/128"

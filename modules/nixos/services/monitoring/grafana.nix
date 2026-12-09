@@ -17,9 +17,7 @@
 
     in
     {
-      # dashboards and alert rules are declared by the module that owns the
-      # data, on every host that runs it; collector.nix adds the other hosts'.
-      # identical contributions from several hosts collapse here, at read time
+      # deduplicate identical dashboard/alert contributions collected across hosts
       options.services.grafana.provision = {
         dashboards = lib.mkOption {
           type = lib.types.submodule {
@@ -37,8 +35,6 @@
       };
 
       config = lib.mkIf config.services.grafana.enable {
-        # --- secrets ---
-
         clan.core.vars.generators.grafana = {
           files."admin-password" = {
             owner = "grafana";
@@ -74,8 +70,6 @@
           '';
         };
 
-        # --- oidc ---
-
         services.authelia.instances.main.settings.identity_providers.oidc.clients = [
           {
             client_id = "grafana";
@@ -99,8 +93,6 @@
             claims_policy = "groups_in_id_token";
           }
         ];
-
-        # --- service ---
 
         systemd.services.grafana.serviceConfig.EnvironmentFile = lib.mkIf smtpEnabled [
           config.clan.core.vars.generators.smtp.files."smtp-env".path
@@ -194,8 +186,6 @@
           };
         };
 
-        # --- alerting ---
-
         services.grafana.provision.alerting = {
           contactPoints.settings = {
             apiVersion = 1;
@@ -221,7 +211,6 @@
                   {
                     uid = "matrix-alert-hook-reboot-required";
                     type = "webhook";
-                    # a machine that rebooted needs no message
                     disableResolveMessage = true;
                     settings = {
                       url = "http://127.0.0.1:9088/alert";
@@ -255,14 +244,11 @@
                   "host"
                   "_HOSTNAME"
                 ];
-                # alertmanager default is 4h
                 repeat_interval = "24h";
               }
             ];
           };
         };
-
-        # --- homepage ---
 
         services.homepage-dashboard.services = [
           {
@@ -279,8 +265,6 @@
           }
         ];
 
-        # --- gatus ---
-
         services.gatus.settings.endpoints = [
           {
             name = "Grafana";
@@ -291,8 +275,6 @@
             conditions = [ "[STATUS] == 200" ];
           }
         ];
-
-        # --- caddy ---
 
         services.caddy.virtualHosts.${localHost}.extraConfig = ''
           reverse_proxy ${listenUrl}

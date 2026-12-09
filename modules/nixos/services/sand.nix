@@ -80,8 +80,5 @@
           fi
         '';
       };
-
-      # DynamicUser service: state lives in /var/lib/private/sand,
-      # covered by host-level /var/lib or /var/lib/private preservation.
     };
 }

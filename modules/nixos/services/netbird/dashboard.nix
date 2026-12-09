@@ -14,8 +14,6 @@
     in
 
     {
-      # --- options ---
-
       options.services.netbird.server.dashboard = {
         enable = lib.mkEnableOption "the static netbird dashboard frontend";
 
@@ -65,8 +63,6 @@
         };
       };
 
-      # --- service ---
-
       config = lib.mkIf cfg.enable {
         assertions = [
           {
@@ -77,22 +73,19 @@
 
         services.netbird.server.dashboard = {
           settings = {
-            # templated into statically-served frontend, public by design; not sensitive alone
             AUTH_CLIENT_SECRET = "";
 
             NETBIRD_MGMT_API_ENDPOINT = cfg.managementServer;
             NETBIRD_MGMT_GRPC_API_ENDPOINT = cfg.managementServer;
           }
           // (lib.mapAttrs (_: lib.mkDefault) {
-            # Those values have to be easily overridable
-            AUTH_AUDIENCE = "netbird"; # must be set for your devices to be able to log in
+            AUTH_AUDIENCE = "netbird";
             AUTH_CLIENT_ID = "netbird";
             AUTH_SUPPORTED_SCOPES = "openid profile email";
             NETBIRD_TOKEN_SOURCE = "idToken";
             USE_AUTH0 = false;
           });
 
-          # The derivation containing the templated dashboard
           finalDrv =
             pkgs.runCommand "netbird-dashboard"
               {

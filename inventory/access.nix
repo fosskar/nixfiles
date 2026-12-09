@@ -70,8 +70,7 @@
       };
     };
 
-    # nixworker's headless dev user: username simon, but its own per-machine
-    # password, deliberately NOT share=true like simon-user above.
+    # headless dev user on nixworker; deliberately per-machine password (not share=true)
     workspace-user = {
       module = {
         name = "users";

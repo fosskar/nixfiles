@@ -3,7 +3,6 @@
   flake.modules.nixos.luciole =
     { lib, pkgs, ... }:
     {
-      # installs luciole and registers its file chooser portal and FileManager1 dbus service
       xdg.portal.extraPortals = [ inputs.luciole.packages.${pkgs.stdenv.hostPlatform.system}.default ];
 
       # nixfiles sets xdg.portal.config.umbriel, which replaces the FileChooser line of umbriel's packaged portals.conf

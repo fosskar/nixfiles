@@ -12,8 +12,6 @@
       listenAddress = "127.0.0.1";
       listenPort = 8082;
       listenUrl = "http://${listenAddress}:${toString listenPort}";
-      # the repo logo as favicon and as the installed app's icons, served next
-      # to homepage; app icons need png. a path literal copies only this file
       icons = pkgs.runCommand "homepage-icons" { nativeBuildInputs = [ pkgs.librsvg ]; } ''
         mkdir $out
         cp ${../../../../docs/logo/logo.svg} $out/favicon.svg
@@ -22,13 +20,7 @@
       '';
     in
     {
-      # upstream services is a list of groups; list-merge concatenates, so two
-      # modules contributing the same section name produce duplicate headers
-      # (gethomepage's yaml path does not dedup, unlike its docker/k8s paths).
-      # apply collapses same-named sections at read-time and sorts tiles
-      # case-insensitively within each section. each service module owns its
-      # target section (apps, tools, management, monitoring, admin, arr-stack,
-      # machines) and quicklaunch description directly.
+      # dedup same-named sections across modules (gethomepage yaml does not) and sort tiles
       options.services.homepage-dashboard.services = lib.mkOption {
         apply =
           groups:
@@ -54,9 +46,7 @@
           title = "home-lab dashboard";
           favicon = "/favicon.svg";
           startUrl = "https://${localHost}";
-          # a failing widget api would drop an error box into the tile grid
           hideErrors = true;
-          # the installed app: its icon, and shortcuts that open a tab directly
           pwa = {
             icons = [
               {

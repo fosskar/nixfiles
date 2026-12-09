@@ -10,7 +10,6 @@
     let
       dir = self.outPath + "/openwrt";
 
-      # evaluate a device config through the module system
       evalDevice =
         configuration:
         (lib.evalModules {
@@ -26,7 +25,6 @@
           ];
         }).config;
 
-      # auto-discover devices from openwrt/devices/*/config.nix
       deviceDirs = lib.filterAttrs (
         name: type: type == "directory" && builtins.pathExists (dir + "/devices/${name}/config.nix")
       ) (builtins.readDir (dir + "/devices"));

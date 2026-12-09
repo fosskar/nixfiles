@@ -82,7 +82,6 @@
           };
 
           window_rule = [
-            # all windows
             { blur = true; }
             {
               match.title = "^notificationtoasts_\\d+_desktop$";
@@ -129,22 +128,18 @@
           keybinds = {
             "Mod+Shift+Slash" = "cheatsheet-toggle";
 
-            # program launches
             "Mod+T" = noRepeat "spawn ghostty";
             "Mod+D" = noRepeat "spawn focus-or-spawn WebCord webcord";
             "Mod+Y" = noRepeat "spawn focus-or-spawn Element element-desktop";
 
-            # media controls
             "XF86AudioPlay" = whenLocked "spawn playerctl play-pause";
             "XF86AudioStop" = whenLocked "spawn playerctl stop";
             "XF86AudioPrev" = whenLocked "spawn playerctl previous";
             "XF86AudioNext" = whenLocked "spawn playerctl next";
 
-            # window management
             "Mod+O" = noRepeat "overview-toggle";
             "Mod+Q" = noRepeat "window-close";
 
-            # focus movement
             "Mod+Left" = "window-focus-left";
             "Mod+Down" = "window-focus-down";
             "Mod+Up" = "window-focus-up";
@@ -154,7 +149,6 @@
             "Mod+K" = "window-focus-up";
             "Mod+L" = "window-focus-right";
 
-            # window movement
             "Mod+Ctrl+Left" = "column-move-left";
             "Mod+Ctrl+Down" = "window-move-down";
             "Mod+Ctrl+Up" = "window-move-up";
@@ -164,19 +158,16 @@
             "Mod+Ctrl+K" = "window-move-up";
             "Mod+Ctrl+L" = "column-move-right";
 
-            # column focus
             "Mod+Home" = "column-focus-first";
             "Mod+End" = "column-focus-last";
             "Mod+Ctrl+Home" = "column-move-to-first";
             "Mod+Ctrl+End" = "column-move-to-last";
 
-            # monitor focus (left/right), workspace switching (up/down)
             "Mod+Shift+Left" = "output-focus-left";
             "Mod+Shift+Right" = "output-focus-right";
             "Mod+Shift+Up" = "workspace-previous";
             "Mod+Shift+Down" = "workspace-next";
 
-            # move to monitor
             "Mod+Shift+Ctrl+Left" = "column-move-to-output-left";
             "Mod+Shift+Ctrl+Down" = "column-move-to-output-down";
             "Mod+Shift+Ctrl+Up" = "column-move-to-output-up";
@@ -186,7 +177,6 @@
             "Mod+Shift+Ctrl+K" = "column-move-to-output-up";
             "Mod+Shift+Ctrl+L" = "column-move-to-output-right";
 
-            # workspace navigation
             "Mod+Page_Down" = "workspace-next";
             "Mod+Page_Up" = "workspace-previous";
             "Mod+U" = "workspace-next";
@@ -200,7 +190,6 @@
             "Mod+Shift+U" = "workspace-move-down";
             "Mod+Shift+I" = "workspace-move-up";
 
-            # mouse wheel
             "Mod+WheelDown" = cooldown "window-focus-right";
             "Mod+WheelUp" = cooldown "window-focus-left";
             "Mod+Ctrl+WheelDown" = cooldown "workspace-next";
@@ -210,12 +199,10 @@
             "Mod+Ctrl+WheelRight" = "column-move-right";
             "Mod+Ctrl+WheelLeft" = "column-move-left";
 
-            # window manipulation
             "Mod+BracketLeft" = "window-consume-or-expel-left";
             "Mod+BracketRight" = "window-consume-or-expel-right";
             "Mod+Comma" = "window-consume-from-right";
 
-            # sizing
             "Mod+R" = "window-cycle-primary-extent";
             "Mod+Shift+R" = "window-cycle-secondary-extent";
             "Mod+F" = noRepeat "window-toggle-fullscreen";
@@ -225,24 +212,20 @@
             "Mod+Shift+Minus" = "window-modify-secondary-extent -0.1";
             "Mod+Shift+Plus" = "window-modify-secondary-extent 0.1";
 
-            # centering
             "Mod+C" = "column-center";
 
-            # floating
             "Mod+V" = noRepeat "window-toggle-floating";
             "Mod+Shift+V" = noRepeat "window-focus-switch-floating";
 
-            # screenshots; umbriel has no screenshot action
+            # Umbriel has no built-in screenshot action.
             "Print" = noRepeat "spawn noctalia msg screenshot-region";
             "Ctrl+Print" = noRepeat "spawn noctalia msg screenshot-fullscreen";
             "Alt+Print" = noRepeat "spawn noctalia msg screenshot-window";
 
-            # live-ocr
             "Mod+Shift+Print" = noRepeat "spawn ${live-ocr}";
             "Mod+Ctrl+Print" = noRepeat "spawn ${live-ocr} --fullscreen";
             "Mod+Alt+Print" = noRepeat "spawn ${live-ocr} --window";
 
-            # system
             "Mod+Escape" = {
               action = "shortcuts-inhibit-toggle";
               allow_when_inhibited = true;

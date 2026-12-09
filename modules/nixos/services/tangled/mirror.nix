@@ -1,7 +1,4 @@
 {
-  # mirrors public, non-fork github repositories into the tangled knot,
-  # creating missing repos and publishing their atproto declarations.
-  # adapted from pinpox/nixos clan-service-modules/tangled.
   flake.modules.nixos.tangledMirror =
     {
       flake-self,
@@ -26,8 +23,6 @@
       } (builtins.readFile ./mirror.py);
     in
     {
-      # atproto app password of the owner account. creates repos on the knot,
-      # writes their declaration records and mints the push tokens.
       clan.core.vars.generators.tangled-mirror = {
         files.app-password = { };
         prompts.app-password = {
@@ -61,15 +56,13 @@
           LoadCredential = [
             "app-password:${config.clan.core.vars.generators.tangled-mirror.files.app-password.path}"
           ];
-          # the first run clones every repository; later runs are mostly a
-          # single 304 from GitHub.
+          # first run clones all repos; later runs are mostly a single 304
           TimeoutStartSec = "6h";
           Nice = 10;
           IOSchedulingClass = "idle";
         };
       };
 
-      # a oneshot's timer never starts a run while the previous one is active.
       systemd.timers.tangled-mirror = {
         wantedBy = [ "timers.target" ];
         timerConfig = {

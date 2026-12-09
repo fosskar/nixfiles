@@ -7,8 +7,6 @@ in
     { system, ... }:
     {
       packages = {
-        # build iso using upstream nixpkgs (no nixos-generators needed)
-        # usage: nix build .#vm-base
         vm-base =
           (lib.nixosSystem {
             inherit system;
@@ -18,8 +16,7 @@ in
       };
     };
 
-  # outside perSystem: x86_64 checks would build every package, this one too
-  # usage: nix build .#packages.aarch64-linux.ha-green-installer
+  # Outside perSystem so x86_64 checks do not build this aarch64 image.
   flake.packages.aarch64-linux.ha-green-installer =
     (lib.nixosSystem {
       modules = [

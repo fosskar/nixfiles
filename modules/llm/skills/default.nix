@@ -1,6 +1,4 @@
 _: {
-  # session link for the kagi-search skill below; hosts whose users import
-  # homeManager.llm import this
   flake.modules.nixos.llm = {
     clan.core.vars.generators.kagi = {
       share = true;

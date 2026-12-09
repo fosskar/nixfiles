@@ -1,10 +1,5 @@
 {
-  # cross-host collector: pull homepage tiles declared on OTHER machines'
-  # services.homepage-dashboard.services into this (the homepage) host.
-  # local tiles are already present; this only adds remote ones. self is
-  # excluded to avoid feeding our own output back in (infinite recursion).
-  # same-named groups across hosts are collapsed by the option's apply
-  # (see homepage.nix).
+  # collect remote homepage tiles; exclude self to avoid infinite recursion
   flake.modules.nixos.homepage =
     {
       config,

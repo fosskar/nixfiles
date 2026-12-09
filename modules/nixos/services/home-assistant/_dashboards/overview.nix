@@ -9,7 +9,6 @@ let
     sensor = "sensor.openweathermap";
   };
 
-  # entity -> chip name (room sensors, trvs, and standalone zigbee devices)
   batteries =
     builtins.listToAttrs (
       builtins.concatMap (
@@ -55,7 +54,6 @@ let
 
   amber = "#ffb547";
 
-  # radicale calendars through the caldav integration -> dot color; every home assistant user sees these
   calendars = {
     "calendar.family" = "#b39ddb";
   };
@@ -76,7 +74,6 @@ let
     inherit target data;
   };
 
-  # nested home assistant cards drop their own frame inside a button-card
   frameless = ''
     --ha-card-background: transparent;
     --card-background-color: transparent;
@@ -85,12 +82,10 @@ let
     --ha-card-border-color: transparent;
   '';
 
-  # custom fields default to one ellipsised line and a named grid area
   fieldReset = ''
     #container > div { white-space: normal; overflow: visible; text-overflow: clip; }
   '';
 
-  # a button-card that only lays out nested cards, without a frame of its own
   container = layout: cards: {
     type = "custom:button-card";
     show_icon = false;
@@ -122,7 +117,6 @@ let
     );
   };
 
-  # icon tile, name and a second line; used by the quick actions and the chips
   pill =
     {
       name,
@@ -195,7 +189,7 @@ let
       const st = (e) => states[e] ? states[e].state : undefined;
       const h = new Date().getHours();
       const greet = h < 11 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-      // light.living_room_bulbs groups the living room bulbs, which are counted on their own
+      // exclude group entity to avoid double-counting living room bulbs
       const lit = Object.keys(states).filter((e) => e.startsWith('light.') && e !== 'light.living_room_bulbs' && st(e) === 'on').length;
       const temps = ${
         jsList (map (room: "${room.sensor}_temperature") rooms)
@@ -266,7 +260,6 @@ let
     '';
   };
 
-  # one chip per kind of problem, hidden while there is nothing to say
   chip =
     {
       name,
@@ -360,7 +353,6 @@ let
       update_timer = 5000;
     };
 
-  # chips only show for problems, so the row disappears when nothing is wrong
   chipsVisibility = [
     {
       condition = "or";
@@ -434,7 +426,6 @@ let
         })
       ];
 
-  # rooms with a light or thermostat get inline buttons and a bubble-card pop-up at #<id>
   hasControls = room: room ? light || room ? thermostat;
 
   roomButtons =
@@ -455,7 +446,6 @@ let
       ++ (
         if room ? thermostat then
           [
-            # the more-info dialog has the setpoint dial
             (smallButton
               "[[[ const c = states['climate.${room.thermostat}']; if (!c) return 'Heating'; return c.state === 'off' ? 'Heating off' : (c.attributes.hvac_action === 'heating' ? 'Heating to ' : 'Target ') + c.attributes.temperature + '°'; ]]]"
               "mdi:radiator"
@@ -479,7 +469,6 @@ let
     bg_opacity = "55";
     bg_blur = "24";
     backdrop_blur = "6";
-    # shortcuts only; settings and history live on the climate dashboard
     cards =
       (
         if room ? light then
@@ -673,7 +662,6 @@ let
       '';
     };
 
-  # header line of the side cards: icon, title, right-aligned status
   sideHead = icon: title: status: ''
     [[[ return '<div class="head"><ha-icon icon="${icon}"></ha-icon><span>${title}</span><span class="r">' + (${status}) + '</span></div>'; ]]]
   '';
@@ -741,7 +729,6 @@ let
       foot = ''
         [[[
           const ids = ${jsList (map (s: "${s}_total") energySensors)};
-          // hourly statistics are cached for 5 minutes; the next redraw shows them
           const c = window.overviewEnergy || (window.overviewEnergy = { t: 0, data: null });
           if (Date.now() - c.t > 300000) {
             c.t = Date.now();
@@ -786,7 +773,6 @@ let
           start.setHours(0, 0, 0, 0);
           const end = new Date(start);
           end.setDate(end.getDate() + 1);
-          // events are cached for 5 minutes and refetched when the day changes
           if (Date.now() - c.t > 300000 || c.day !== start.toDateString()) {
             c.t = Date.now();
             c.day = start.toDateString();
@@ -915,7 +901,6 @@ in
               adguard
             ];
         }
-        # bubble-card pop-ups stay hidden until their hash is opened
         {
           type = "grid";
           column_span = 3;

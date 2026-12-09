@@ -26,9 +26,7 @@
     yggdrasil = {
       roles.default = {
         tags = [ "all" ];
-        # clan-core sets the yggdrasil 0.3 name AllowedEncryptionPublicKeys, which
-        # 0.5 ignores, so inbound peering is open to any key. drop once
-        # https://git.clan.lol/clan/clan-core/issues/8144 is fixed; eval fails then
+        # workaround: clan-core sets yggdrasil 0.3 AllowedEncryptionPublicKeys (clan-core#8144)
         extraModules = [
           (
             { config, ... }:
@@ -41,9 +39,7 @@
       };
       # no lan peers on a hetzner vps; peering uses the static peers
       roles.default.machines."gateway".settings.multicastInterfaces = [ ];
-      # the default ".*" also beacons onto the fencr/talos vm bridges on nixbox
-      # (failing with EPERM every 15s) and unused NICs on nixworker; pin to the
-      # physical LAN interface on both
+      # pin multicast to physical LAN NIC; default ".*" hits fencr/talos bridges with EPERM
       roles.default.machines."nixbox".settings.multicastInterfaces = [
         {
           Regex = "enp36s0f0np0";
@@ -81,8 +77,7 @@
       };
     };
 
-    # keep tor onion ssh off the public edge (gateway has yggdrasil, netbird,
-    # iroh-ssh, and hetzner's console)
+    # keep tor onion ssh off public edge (gateway)
     tor = {
       roles.server.tags = [ "home" ];
     };
@@ -90,8 +85,7 @@
     iroh-ssh = {
       module.name = "p2p-ssh-iroh";
       roles.server.tags = [ "all" ];
-      # dumbpipe forwards whoever holds the ticket to sshd on loopback, so keep
-      # it out of the public repo; only the clan cli reads it
+      # ticket grants loopback sshd access via dumbpipe; keep it secret
       roles.server.extraModules = [
         (
           { lib, ... }:

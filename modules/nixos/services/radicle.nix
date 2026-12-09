@@ -14,8 +14,6 @@
       nodePort = 8776;
       cfg = config.services.radicle;
 
-      # canonical public seeds. domains migrated from radicle.xyz in 2025
-      # (see https://radicle.dev/blog). NIDs unchanged.
       bootstrapSeeds = [
         "z6MkrLMMsiPWUcNPHcRajuMi9mDfYckSoJyPwwnknocNYPm7@iris.radicle.network:58776"
         "z6MksmpU5b1dS7oaqF2bHXhQi1DWy2hB7Mh9CuN7y1DN6QSz@seed.radicle.dev:58776"
@@ -48,8 +46,6 @@
       };
 
       config = {
-        # cross-host: radicle runs on nixworker (no homepage/gatus here); these
-        # default-option entries are collected onto the dashboard/monitoring host.
         services.homepage-dashboard.services = [
           {
             "management" = [
@@ -148,7 +144,6 @@
           };
           path = [ cfg.package ];
           script = ''
-            # wait for radicle-node to be ready
             for _ in $(seq 1 30); do
               if rad node status &>/dev/null; then
                 break

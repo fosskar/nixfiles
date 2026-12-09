@@ -1,10 +1,8 @@
-# device config -> json for apply.uc, plus the renderer that adds secrets
 { pkgs, lib }:
 let
   octal = s: lib.foldl' (acc: d: acc * 8 + lib.toInt d) 0 (lib.stringToCharacters s);
 
   # usage: openwrt-render <config.json> <secrets.json> plan|apply [overrides-json]
-  # prints the ucode program; ROOT_PASSWORD_HASH sets the root password hash
   render = pkgs.writeShellApplication {
     name = "openwrt-render";
     runtimeInputs = [

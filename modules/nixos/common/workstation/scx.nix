@@ -4,9 +4,7 @@
     {
       services.scx-loader = {
         enable = true;
-        # scx_lavd stalls on both workstations: rcu cpu stall on laptop, and
-        # on desktop core compaction collapsed the primary domain to a single
-        # cpu, tripping the watchdog every ~48s under a fork-heavy workload
+        # scx_lavd causes RCU/watchdog stalls on both workstations
         config.default_sched = lib.mkDefault "scx_bpfland";
       };
     };

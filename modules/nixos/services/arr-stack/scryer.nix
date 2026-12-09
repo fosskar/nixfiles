@@ -415,8 +415,7 @@
                     raise SystemExit("timed out waiting for jellyfin plugin install")
                 print("installed jellyfin/silo notification plugin")
 
-            # scryer probes /System/Info/Public when creating or updating a
-            # Jellyfin media server connection; wait for silo to finish starting
+            # scryer probes /System/Info/Public on create/update; wait for silo
             wait_ready(f"{cfg['baseUrl'].rstrip('/')}/System/Info/Public", label="silo")
 
             servers = graphql(url, api_key, LIST_MEDIA_SERVERS)["mediaServerConnections"]
@@ -521,8 +520,6 @@
     in
     {
       config = {
-        # --- service ---
-
         systemd.services.scryer = {
           description = "Scryer media manager";
           wantedBy = [ "multi-user.target" ];
@@ -543,7 +540,6 @@
             ExecStart = lib.getExe pkgs.local.scryer;
             DynamicUser = true;
             SupplementaryGroups = [ "media" ];
-            # DynamicUser implies ProtectSystem=strict
             ReadWritePaths = [
               "${mediaRoot}/movies"
               "${mediaRoot}/tv"
@@ -555,8 +551,6 @@
             Restart = "on-failure";
           };
         };
-
-        # --- sync ---
 
         clan.core.vars.generators.scryer-api = {
           prompts.api-key = {
@@ -609,15 +603,11 @@
           };
         };
 
-        # --- tinyauth ---
-
         services.tinyauth.settings = lib.mkIf config.services.tinyauth.enable {
           APPS_SCRYER_CONFIG_DOMAIN = localHost;
           APPS_SCRYER_OAUTH_GROUPS = "admin";
           APPS_SCRYER_PATH_ALLOW = "^/(graphql|health|mcp|api).*";
         };
-
-        # --- homepage ---
 
         services.homepage-dashboard.services = [
           {
@@ -634,12 +624,10 @@
           }
         ];
 
-        # --- gatus ---
-
         services.gatus.settings.endpoints = [
           {
             name = "Scryer";
-            # backend check on purpose: the edge is forward-auth, tinyauth answers 302 without reaching the service
+            # check backend directly; edge tinyauth returns 302
             url = "${listenUrl}/health";
             enabled = true;
             alerts = [ { type = "matrix"; } ];
@@ -648,14 +636,10 @@
           }
         ];
 
-        # --- caddy ---
-
         services.caddy.virtualHosts.${localHost}.extraConfig = ''
           ${lib.optionalString config.services.tinyauth.enable "import tinyauth"}
           reverse_proxy ${listenUrl}
         '';
-
-        # --- backup ---
 
         clan.core.state.scryer = {
           folders = [ "/var/backup/scryer" ];

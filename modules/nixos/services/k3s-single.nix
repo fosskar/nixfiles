@@ -28,8 +28,7 @@
 
         environment.variables.KUBECONFIG = "/var/lib/rancher/k3s/k3s.yaml";
 
-        # /etc/rancher/node/password path is hardcoded in k3s; keep /etc free of
-        # mutable state by pointing it into the persisted data dir
+        # keep k3s node password in /var/lib (persisted) instead of ephemeral /etc
         systemd.tmpfiles.rules = [
           "d /var/lib/rancher/node 0700 root root -"
           "L+ /etc/rancher/node - - - - /var/lib/rancher/node"

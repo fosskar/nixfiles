@@ -15,10 +15,6 @@
     in
     {
       config = {
-        # --- service ---
-
-        # navidrome has its own auth/login, so no authelia external-auth
-        # integration here (unlike the *arr services).
         services.navidrome = {
           enable = true;
           openFirewall = false;
@@ -27,14 +23,12 @@
             Address = listenAddress;
             Port = listenPort;
             MusicFolder = "/tank/media/music";
-            # the nixpkgs wrapper lacks share/plugins without plugins, so navidrome fails to mkdir it in the store
+            # nixpkgs wrapper omits share/plugins, so enabling plugins fails to mkdir in /nix/store
             Plugins.Enabled = false;
           };
         };
 
         systemd.services.navidrome.unitConfig.RequiresMountsFor = [ "/tank/media" ];
-
-        # --- homepage ---
 
         services.homepage-dashboard.services = [
           {
@@ -51,8 +45,6 @@
           }
         ];
 
-        # --- gatus ---
-
         services.gatus.settings.endpoints = [
           {
             name = "Navidrome";
@@ -64,13 +56,9 @@
           }
         ];
 
-        # --- caddy ---
-
         services.caddy.virtualHosts.${localHost}.extraConfig = ''
           reverse_proxy ${listenUrl}
         '';
-
-        # --- backup ---
 
         clan.core.state.navidrome = {
           folders = [ "/var/backup/navidrome" ];

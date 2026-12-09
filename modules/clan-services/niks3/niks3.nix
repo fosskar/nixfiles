@@ -5,7 +5,6 @@
     let
       inherit (lib) attrNames flip;
 
-      # shared sign-key generator (server signs, clients trust pubkey).
       niks3Vars = pkgs: {
         clan.core.vars.generators."niks3" = {
           share = true;
@@ -40,8 +39,7 @@
             }:
             let
               niks3Pkgs = self.inputs.niks3.packages.${pkgs.stdenv.hostPlatform.system};
-              # cache bucket owned by the garage clan-service: declared in the
-              # garage instance's `buckets`, key pre-generated in `garage-buckets`.
+              # provisioned by garage clan-service (key in garage-buckets)
               bucketName = "niks3-cache";
               niks3Port = 5751;
               garageS3Port = 3900;
@@ -55,7 +53,6 @@
                 self.inputs.niks3.nixosModules.niks3-auto-upload
               ];
 
-              # private copy of sign-key (deployed to host, used by niks3 server).
               clan.core.vars.generators."niks3-private" = {
                 dependencies = [ "niks3" ];
                 files.sign-key.secret = true;
@@ -74,7 +71,6 @@
                 '';
               };
 
-              # ----- niks3 server -----
               services.niks3 = {
                 enable = true;
                 httpAddr = "0.0.0.0:${toString niks3Port}";
@@ -103,9 +99,7 @@
                 gc.olderThan = "720h";
               };
 
-              # bucket + key are provisioned by garage-init on the garage
-              # bootstrap node; LoadCredential hands niks3 a private copy of the
-              # root-owned shared garage-buckets files.
+              # pass root-owned garage-buckets creds to niks3 via LoadCredential
               systemd.services.niks3 = {
                 after = [
                   "garage.service"
@@ -121,7 +115,6 @@
                 ];
               };
 
-              # postgres via clan-core wrapper (consistent with immich/etc).
               clan.core.postgresql.enable = true;
               clan.core.postgresql.databases.niks3 = {
                 create.enable = true;
@@ -130,7 +123,6 @@
               };
               clan.core.postgresql.users.niks3 = { };
 
-              # ----- system-wide post-build-hook upload -----
               services.niks3-auto-upload = {
                 enable = true;
                 package = niks3Pkgs.niks3-hook;
@@ -190,8 +182,7 @@
                       inherit (config.clan.core.settings) domain;
                       dotDomain = if domain != null then ".${domain}" else "";
                     in
-                    # the s3 web endpoint picks the bucket by Host, so lan clients
-                    # dial the <machine>.lan alias; garage rejects ip aliases
+                    # s3 web routes by Host and rejects IP aliases, so lan clients use <machine>.lan
                     flip map (attrNames serverMachines) (
                       machineName:
                       let

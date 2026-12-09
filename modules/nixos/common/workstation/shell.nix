@@ -5,8 +5,7 @@
       useBabelfish = true;
     };
 
-    # desktop uses home-manager for zsh - disable system completion to avoid duplication
-    # see: https://redirect.github.com/nix-community/home-manager/issues/3965
+    # home-manager runs compinit (https://redirect.github.com/nix-community/home-manager/issues/3965)
     programs.zsh = {
       enableGlobalCompInit = false;
       enableCompletion = false;

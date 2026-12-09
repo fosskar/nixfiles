@@ -1,10 +1,5 @@
 {
-  # /etc as an overlay of an erofs image, with userborn and nixpkgs' perlless
-  # profile for perl-free activation. mutable by default: runtime writes go to
-  # /.rw-etc/upper. a machine sets mutable = false once its remaining /etc
-  # writers are handled (.updated, .pwd.lock, tuned state); ha-green does.
-  # the profile's forbidden-dependency check stays off: grub installs through
-  # install-grub.pl, and packages still pull perl in (xdg-utils, git, exiftool)
+  # perlless erofs /etc overlay (mutable default); forbiddenDependenciesRegexes off for grub/git/etc.
   flake.modules.nixos.immutable =
     {
       config,
@@ -23,8 +18,7 @@
         mutable = lib.mkDefault true;
       };
 
-      # hide the etc-metadata erofs loop device from udisks, so udiskie stops
-      # trying to mount it and triggering a polkit prompt
+      # hide etc-metadata erofs loop device from udisks/udiskie
       services.udev.extraRules = ''
         SUBSYSTEM=="block", KERNEL=="loop[0-9]*", ATTR{loop/backing_file}=="*-etc-metadata.erofs", ENV{UDISKS_IGNORE}="1"
       '';

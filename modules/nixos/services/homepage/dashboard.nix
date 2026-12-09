@@ -10,21 +10,16 @@
           searchDescriptions = true;
           provider = "custom";
           url = "https://search.${flake-self.domains.local}/search?q=";
-          # phones have no keyboard to start quicklaunch by typing
           mobileButtonPosition = "bottom-right";
         };
 
-        # sections come from the apply in homepage.nix; bookmark groups take
-        # a tab the same way
         settings.layout = [
-          # two groups per row: apps | tools, management | monitoring
           { apps.tab = "Apps"; }
           { tools.tab = "Apps"; }
           { management.tab = "Apps"; }
           { monitoring.tab = "Apps"; }
           { admin.tab = "Admin"; }
           { "arr-stack".tab = "Admin"; }
-          # the beszel module's machine tiles; machines.nix renders the tab over them
           {
             machines = {
               tab = "Machines";
@@ -41,7 +36,6 @@
           { "Hosting".tab = "Bookmarks"; }
         ];
 
-        # tiles the cross-host collector can't provide: external non-NixOS devices and local-only endpoints
         services = [
           {
             "admin" = [
@@ -67,8 +61,7 @@
                 };
               }
               {
-                # no siteMonitor: JetKVM HA sits in lan (192.168.10.30) and the
-                # router firewall rejects srv -> lan traffic from nixbox
+                # no siteMonitor: srv -> lan traffic from nixbox is blocked by router firewall
                 "JetKVM HA" = {
                   href = "http://jetkvm-ha.lan";
                   icon = "sh-jetkvm";
@@ -84,8 +77,7 @@
                 };
               }
               {
-                # no siteMonitor: this is nixbox's own BMC on the shared NIC, and
-                # the host cannot reach it (no ping, no tcp) although the LAN can
+                # no siteMonitor: nixbox cannot reach its own BMC on the shared NIC
                 "Nixbox BMC" = {
                   href = "https://${flake-self.devices.nixboxBmc}";
                   icon = "mdi-server-network";
@@ -286,8 +278,7 @@
           }
         ];
 
-        # mkBefore keeps base glass tokens/styles and the accent switcher ahead
-        # of machines.{css,js}
+        # mkBefore keeps base styles/scripts ahead of machines.{css,js}
         customJS = lib.mkBefore (builtins.readFile ./dashboard.js);
         customCSS = lib.mkBefore ''
           :root { --font-sans: "${sansFont}"; }

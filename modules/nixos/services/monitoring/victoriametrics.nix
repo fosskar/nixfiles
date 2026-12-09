@@ -68,7 +68,6 @@
 
         services.grafana.provision.alerting.rules.settings.groups = lib.importJSON ./victoria.alerts.json;
 
-        # grafana datasource
         services.grafana.provision.datasources.settings.datasources = [
           {
             name = "VictoriaMetrics";
@@ -80,8 +79,6 @@
             isDefault = true;
           }
         ];
-
-        # --- homepage ---
 
         services.homepage-dashboard.services = [
           {
@@ -98,12 +95,10 @@
           }
         ];
 
-        # --- gatus ---
-
         services.gatus.settings.endpoints = [
           {
             name = "VictoriaMetrics";
-            # backend check on purpose: the edge is forward-auth, tinyauth answers 302 without reaching the service
+            # check backend directly; tinyauth returns 302 on the public edge
             url = listenUrl;
             enabled = true;
             alerts = [ { type = "matrix"; } ];
@@ -111,8 +106,6 @@
             conditions = [ "[STATUS] == 200" ];
           }
         ];
-
-        # --- caddy ---
 
         services.caddy.virtualHosts.${localHost}.extraConfig = ''
           ${lib.optionalString config.services.tinyauth.enable "import tinyauth"}

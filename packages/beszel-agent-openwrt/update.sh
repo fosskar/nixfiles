@@ -1,8 +1,7 @@
 #!/usr/bin/env nix
 #!nix shell nixpkgs#bash nixpkgs#curl nixpkgs#jq nixpkgs#gnused nixpkgs#nix -c bash
 # shellcheck shell=bash
-# Updates version, OpenWrt pkgRelease (-rN), and SRI hash from the latest
-# GitHub release asset for aarch64_cortex-a53.
+# Updates version, pkgRelease (-rN), and SRI hash from the latest aarch64_cortex-a53 release.
 set -euo pipefail
 
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

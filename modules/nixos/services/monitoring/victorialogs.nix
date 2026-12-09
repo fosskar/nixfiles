@@ -40,7 +40,6 @@
               }
             ];
 
-        # grafana datasource
         services.grafana.provision.datasources.settings.datasources = [
           {
             name = "VictoriaLogs";

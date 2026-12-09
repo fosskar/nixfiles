@@ -18,9 +18,7 @@ in
       listenUrl = "http://${listenAddress}:${toString listenPort}";
       startupModelAlias = "qwen4-35b-a3b-mtp";
       modelsDir = "/var/lib/llama-cpp-models";
-      # pinned to immutable HF revisions: resolve/main lets upstream re-upload
-      # weights in place, and llama.cpp's etag check then silently re-downloads
-      # the swapped file on the next model load
+      # pinned HF revisions prevent silent weight re-downloads on etag changes
       models = {
         "unsloth/Qwen3.8-27B-GGUF" = {
           rev = "4ca720788d1e01f1bff70c033e0d0028fd02e502";
@@ -120,14 +118,11 @@ in
               image-min-tokens = 1024;
               alias = startupModelAlias;
               load-on-startup = true;
-              # 2 slots sharing 122880; kv is only unified by default when parallel is auto.
-              # ubatch 2048 cuts per-chunk expert copies over pcie: +68% prompt speed
+              # 2 slots sharing 122880; ubatch 2048 cuts pcie expert copies
               ctx-size = 122880;
               parallel = 2;
               kv-unified = true;
-              # read the 21.8 GB Q8_0 per-layer n-gram table (engram) on demand from disk
-              # instead of holding it in host ram; keep moe experts on cpu with 7500 MiB
-              # of hot experts cached in vram (~4 GiB free for resident stt/tts)
+              # stream engram from disk; moe on cpu with 7500 MiB vram cache (~4 GiB free for stt/tts)
               load-mode = "mmap";
               lazy-mode = "on";
               cpu-moe = true;
@@ -154,8 +149,7 @@ in
               model = modelPath "LiquidAI/d1-2B-GGUF" "d1-2B-Q8_0.gguf";
               mmproj = modelPath "LiquidAI/d1-2B-GGUF" "mmproj-d1-2B-F16.gguf";
               alias = "d1";
-              # decision model for /v1/systemone; runs on the arc b50 in nixworker
-              # (llamaCppRpcServer), the child still opens a ~220 MiB cuda context here
+              # runs on nixworker arc b50 via llamaCppRpcServer
               rpc = "${flake-self.hosts.nixworker.lan}:${toString rpcPort}";
               device = "RPC0";
               n-gpu-layers = 999;
@@ -168,8 +162,6 @@ in
             "Qwen/Qwen3-Embedding-0.6B-GGUF:Q8_0" = {
               model = modelPath "Qwen/Qwen3-Embedding-0.6B-GGUF" "Qwen3-Embedding-0.6B-Q8_0.gguf";
               alias = "qwen3-embedding-0.6b";
-              # silo embeds library items with it for recommendations; runs on
-              # the arc b50 like d1
               embeddings = true;
               pooling = "last";
               rpc = "${flake-self.hosts.nixworker.lan}:${toString rpcPort}";
@@ -283,9 +275,7 @@ in
         }
       ];
 
-      # the openai api stays open to lan clients (hermes calls /v1 from its vm);
-      # the web ui and the model management routes (/models downloads, load,
-      # unload) need an admin login
+      # keep /v1/* open to lan clients; gate web ui and model management behind tinyauth
       services.caddy.virtualHosts.${localHost}.extraConfig = ''
         @api path /v1/* /health
         handle @api {

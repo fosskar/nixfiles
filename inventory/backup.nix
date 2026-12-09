@@ -1,9 +1,5 @@
 _: {
   flake.clan.inventory.instances = {
-    # backups
-
-    # creates filesystem snapshots and exposes those snapshot paths as clan.core.state;
-    # clan-core borgbackup consumes the state and performs the actual backup.
     snapshot-backup = {
       module = {
         name = "snapshot-backup";
@@ -32,17 +28,13 @@ _: {
 
     borgbackup =
       let
-        # borg anchors a bare path at the filesystem root, so "/var/log"
-        # never matches inside a snapshot source like /persist/.borg-backup.
-        # sh: enables **/, which matches at any depth; the bare globs below
-        # already match at any depth under the default fnmatch style.
+        # sh:**/ matches inside snapshot paths; bare globs already match at any depth
         exclude = [
           "sh:**/var/cache"
           "sh:**/var/log"
           "sh:**/var/tmp"
           "sh:**/var/lib/systemd/coredump"
-          # raw cluster files; the per-database dumps in /var/backup/postgres
-          # are the supported restore path
+          # backed up via /var/backup/postgres dumps instead
           "sh:**/var/lib/postgresql"
           "*.pyc"
           "*.o"
@@ -56,28 +48,22 @@ _: {
         };
         roles = {
           client = {
-            # clan-core's restore pipes `y` into borg, which would also accept a
-            # repository swapped for an unknown unencrypted one; answer no here
+            # block clan restore's piped `y` from accepting an unencrypted repo swap
             extraModules = [
               {
                 services.borgbackup.jobs.storagebox.environment.BORG_UNKNOWN_UNENCRYPTED_REPO_ACCESS_IS_OK = "no";
               }
-              # /root is wiped on boot on preservation hosts; a lost cache makes the
-              # next run re-read every file. StateDirectory is writable under the
-              # job's ProtectSystem=strict
+              # keep borg cache off ephemeral /root; StateDirectory works under ProtectSystem=strict
               {
                 services.borgbackup.jobs.storagebox.environment.BORG_BASE_DIR = "/var/lib/borgbackup";
                 systemd.services.borgbackup-job-storagebox.serviceConfig = {
-                  # the root pre-backup hooks write database dumps; "+" does not
-                  # exempt UMask, so new dumps and staging dirs are root-only
+                  # keep root pre-backup db dumps and staging dirs root-only
                   UMask = "0077";
                   StateDirectory = "borgbackup";
                   StateDirectoryMode = "0700";
                 };
               }
-              # host key published at https://docs.hetzner.com/storage/storage-box/general/
-              # (SHA256:XqONwb1S0zuj5A1CDxpOSuD2hnAArV1A3wKY7Z3sdgM); without it the
-              # job's accept-new trusts whatever answers after /root is wiped
+              # pin Hetzner storagebox host key so ephemeral /root doesn't TOFU on reboot
               {
                 programs.ssh.knownHosts.storagebox = {
                   hostNames = [ "[u499127.your-storagebox.de]:23" ];
@@ -94,15 +80,12 @@ _: {
             machines = {
               "gateway".settings = {
                 startAt = "*-*-* 04:00:00";
-                # the sql dump in /var/backup/netbird-server is the consistent
-                # copy; store.db and access_logs.db are large rolling databases
-                # that are torn at snapshot time and never restored from
+                # backed up via /var/backup/netbird-server sql dump; live dbs are torn at snapshot
                 exclude = exclude ++ [
                   "sh:**/var/lib/netbird-server/store.db*"
                   "sh:**/var/lib/netbird-server/access_logs.db*"
                 ];
-                # one storage box sub-account per machine, homed in its own repo
-                # directory, so a machine's key cannot reach the other repos
+                # isolated per-machine storagebox sub-accounts
                 destinations = {
                   "storagebox" = {
                     repo = "ssh://u499127-sub2@u499127.your-storagebox.de:23/./";
@@ -112,10 +95,10 @@ _: {
               "nixbox".settings = {
                 startAt = "*-*-* 03:00:00";
                 exclude = exclude ++ [
-                  # regenerable media; originals remain backed up: https://docs.immich.app/administration/backup-and-restore/#filesystem
+                  # regenerable immich media (originals stay backed up)
                   "sh:**/tank/apps/immich/encoded-video"
                   "sh:**/tank/apps/immich/thumbs"
-                  # regenerable/transient opencloud runtime caches (user files live on /tank/apps/opencloud; storage/ and idm/ stay backed up)
+                  # regenerable opencloud caches
                   "sh:**/var/lib/opencloud/search"
                   "sh:**/var/lib/opencloud/nats"
                   "sh:**/var/lib/opencloud/thumbnails"

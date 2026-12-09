@@ -1,7 +1,4 @@
-// opencloud-ocr adds a text layer to scanned pdfs uploaded to opencloud. it
-// reads UploadReady events from the main-queue jetstream stream, runs
-// ocrmypdf on each pdf without text and uploads the result as a new version
-// through the reva gateway as the opencloud service account.
+// opencloud-ocr OCRs uploaded PDFs from main-queue and uploads new versions via Reva.
 package main
 
 import (
@@ -40,8 +37,7 @@ func main() {
 	}
 }
 
-// opencloud starts its embedded nats server after the opencloud unit is up,
-// so the first connect can come too early
+// OpenCloud starts its embedded NATS after the unit is up; retry until ready.
 func connectNATS(ctx context.Context) (*nats.Conn, error) {
 	for {
 		nc, err := nats.Connect(natsAddress, nats.Name(consumerName), nats.MaxReconnects(-1))
@@ -70,8 +66,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	// the grpc default of 4 MiB is too small to list large folders; this is
-	// the limit reva's own clients use
+	// Match Reva's 10 MB recv limit; gRPC's 4 MiB default fails on large folders.
 	conn, err := grpc.NewClient(gatewayAddress,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(10240000)),
@@ -103,9 +98,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	// a durable consumer keeps its position while the service is down; new
-	// starts at the first event after its creation, not at the stream's
-	// seven days of history
+	// Durable + DeliverNewPolicy resumes across restarts without replaying 7 days of history.
 	cons, err := js.CreateOrUpdateConsumer(ctx, stream, jetstream.ConsumerConfig{
 		Durable:       consumerName,
 		DeliverPolicy: jetstream.DeliverNewPolicy,
@@ -117,9 +110,7 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("consumer %s on %s: %w", consumerName, stream, err)
 	}
-	// events waiting for a retry count against MaxAckPending, so it is above
-	// one to keep a failing file from blocking the queue. fetching one event
-	// at a time keeps buffered events from timing out during a long ocr run.
+	// Pull 1 at a time to avoid ack timeouts during OCR, while MaxAckPending>1 allows retries.
 	msgs, err := cons.Messages(jetstream.PullMaxMessages(1))
 	if err != nil {
 		return err

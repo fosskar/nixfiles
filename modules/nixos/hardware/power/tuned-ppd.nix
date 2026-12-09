@@ -4,7 +4,7 @@
     imports = [ config.flake.modules.nixos.tuned ];
 
     services.tuned = {
-      ppdSupport = true; # overrides base mkDefault false
+      ppdSupport = true;
       settings.dynamic_tuning = true;
       ppdSettings = {
         battery.balanced = "laptop-battery-powersave";

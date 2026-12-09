@@ -11,11 +11,7 @@
       keep = 3;
     in
     {
-      # same datasets as sanoid, so a broken migration can be restored from
-      # right before the switch. sanoid prunes only its autosnap_ snapshots, so
-      # this keeps the newest ${toString keep} itself. a failed snapshot warns
-      # instead of blocking the switch. clan runs "boot" and then "switch" for
-      # the same system; the marker in /run makes the second call a no-op
+      # snapshot sanoid datasets pre-switch (keep 3, warn-only); /run marker deduplicates boot+switch
       system.preSwitchChecks.zfs-snapshot =
         lib.mkIf (config.boot.zfs.enabled && config.services.sanoid.enable)
           ''

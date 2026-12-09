@@ -16,8 +16,6 @@
     in
     {
       config = {
-        # --- service ---
-
         services.radarr = {
           enable = true;
           openFirewall = false;
@@ -36,12 +34,8 @@
 
         systemd.services.radarr = {
           unitConfig.RequiresMountsFor = [ "/tank/media" ];
-          # preserve group-write on created files/dirs so other media-group
-          # services (bazarr) can write subtitles into per-movie subdirs.
           serviceConfig.UMask = lib.mkForce "0002";
         };
-
-        # --- homepage ---
 
         services.homepage-dashboard.services = [
           {
@@ -58,12 +52,10 @@
           }
         ];
 
-        # --- gatus ---
-
         services.gatus.settings.endpoints = [
           {
             name = "Radarr";
-            # backend check on purpose: the edge is forward-auth, tinyauth answers 302 without reaching the service
+            # check backend directly; edge tinyauth returns 302
             url = "${listenUrl}/ping";
             enabled = true;
             alerts = [ { type = "matrix"; } ];
@@ -72,14 +64,10 @@
           }
         ];
 
-        # --- caddy ---
-
         services.caddy.virtualHosts.${localHost}.extraConfig = ''
           ${lib.optionalString config.services.tinyauth.enable "import tinyauth"}
           reverse_proxy ${listenUrl}
         '';
-
-        # --- backup ---
 
         clan.core.state.radarr = {
           folders = [ "/var/backup/radarr" ];

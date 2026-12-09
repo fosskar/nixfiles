@@ -1,8 +1,6 @@
 --!nonstrict
--- All mutations go to the service via the "command" state channel; this file
--- only renders published state.
 
-local MAX_SLOTS = 6 -- per-output callback slots declared at the bottom
+local MAX_SLOTS = 6
 local SCALES = { 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0 }
 
 local outputsState = { list = {}, count = 0, enabled = 0, state = "loading", error = "" }
@@ -11,7 +9,7 @@ local kanshiState = { enabled = false, available = false, active = "", profiles 
 local mirrorState = { available = false, active = false, source = "", destination = "", error = "" }
 local gamemodeState = { available = false, active = false, output = "", mode = "", umbriel = false }
 
-local selectedProfile = "" -- follows kanshi.active until the user picks one
+local selectedProfile = ""
 local userPickedProfile = false
 local typedProfileName = ""
 local profileInputNonce = 0 -- bumped to reset the uncontrolled input after a save
@@ -21,10 +19,9 @@ local mirrorDestination = ""
 
 local cmdNonce = math.random(1, 1000000)
 
--- slot -> per-output callback payloads for the current render
 local powerSlots = {}
-local modeSlots = {} -- { output = name, keys = { modeKey } }
-local scaleSlots = {} -- { output = name, values = { number } }
+local modeSlots = {}
+local scaleSlots = {}
 
 local render
 
@@ -44,8 +41,6 @@ local function formatRefresh(hz)
   return s .. "Hz"
 end
 
--- Group near-duplicate refresh variants: the first (highest-refresh) mode per
--- resolution shows "2560×1440  165Hz", later ones an indented "    144Hz".
 local function modeOptions(o)
   local options = {}
   local keys = {}
@@ -83,7 +78,6 @@ local function scaleOptions(o)
     table.insert(values, s)
   end
   if not matched then
-    -- current scale is off-grid (e.g. set by kanshi); show it as first entry
     table.insert(options, 1, formatScale(o.scale))
     table.insert(values, 1, o.scale)
     selectedIndex = 0
@@ -554,7 +548,7 @@ end
 
 function onProfileName(text)
   typedProfileName = tostring(text or "")
-  render() -- keeps the Save button's enabled state in sync
+  render()
 end
 
 function onProfileSave()
@@ -566,7 +560,7 @@ function onProfileSave()
   selectedProfile = name
   userPickedProfile = true
   typedProfileName = ""
-  profileInputNonce += 1 -- fresh key resets the uncontrolled input
+  profileInputNonce += 1
   render()
 end
 
@@ -689,7 +683,6 @@ end)
 
 noctalia.state.watch("kanshi", function(value)
   if type(value) == "table" then
-    -- a profile change (switch, hotplug) makes the selection follow kanshi again
     if value.active ~= kanshiState.active then
       userPickedProfile = false
     end

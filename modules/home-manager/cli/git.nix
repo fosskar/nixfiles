@@ -2,11 +2,9 @@ _: {
   flake.modules.homeManager.git =
     { pkgs, ... }:
     let
-      # default identity (used when no conditional match)
       defaultEmail = "fosskar.educated493@passmail.net";
       defaultName = "fosskar";
 
-      # forge-specific identities
       github = {
         name = "fosskar";
         email = "117449098+fosskar@users.noreply.github.com";
@@ -27,7 +25,6 @@ _: {
       programs.git = {
         enable = true;
         lfs.enable = true;
-        #riff.enable = true; # maybe?
         settings = {
           branch = {
             autosetuprebase = "always";
@@ -124,19 +121,15 @@ _: {
           signByDefault = true;
         };
 
-        # conditional includes based on remote URL
         includes = [
-          # github (ssh)
           {
             condition = "hasconfig:remote.*.url:git@github.com:*/**";
             contents.user = github;
           }
-          # github (https)
           {
             condition = "hasconfig:remote.*.url:https://github.com/**";
             contents.user = github;
           }
-          # github (ssh://)
           {
             condition = "hasconfig:remote.*.url:ssh://git@github.com/**";
             contents.user = github;

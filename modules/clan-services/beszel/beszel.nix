@@ -131,11 +131,7 @@
                   systems = map (system: removeAttrs system [ "icon" ]) beszelSystems;
                 };
 
-                # plain hosts a machine exports per clan network; var hosts such as
-                # tor onions are skipped. yggdrasil exports raw addresses but writes
-                # <machine>.<clan domain> into /etc/hosts on every member, so probe
-                # that name instead. netbird is skipped: its dns is off on most
-                # machines, so the .nb names do not resolve
+                # use <machine>.<domain> for yggdrasil; skip var hosts and netbird (.nb dns usually off)
                 exportedHosts =
                   machine:
                   lib.concatLists (
@@ -155,8 +151,7 @@
 
                 isPrivateIPv4 = host: builtins.match "(10|192\\.168|172\\.(1[6-9]|2[0-9]|3[01]))\\..*" host != null;
 
-                # private lan ipv4 targets are only reachable when the router
-                # forwards between agent and machine (lan -> srv, never srv -> lan)
+                # filter private lan ipv4s to routes the router forwards (lan -> srv only)
                 reachableHosts =
                   agent: machine:
                   let
@@ -164,8 +159,6 @@
                   in
                   lib.filter (host: !isPrivateIPv4 host || host == allowedLan) (exportedHosts machine);
 
-                # every agent pings every other agent machine on each network that
-                # should connect them
                 meshMonitors = lib.concatMap (
                   agent:
                   lib.concatMap (
@@ -194,13 +187,9 @@
                 );
 
                 beszelSuperuserEmail = "hub@${beszelDomain}";
-                # readonly user for consumers of the api, such as the homepage machines
-                # tab; readonly blocks every write, and beszel-reader adds it to each
-                # system, which is what grants it read access
+                # readonly api user (e.g. homepage machines tab); granted per-system read access by beszel-reconcile
                 beszelReaderEmail = "reader@${beszelDomain}";
 
-                # alerts live only in the pocketbase db and are re-created here so
-                # every system has them without clicking through the ui
                 beszelDefaultAlerts = [
                   {
                     name = "Status";
@@ -231,11 +220,7 @@
 
                 beszelApi = "http://127.0.0.1:${toString beszelPort}/api";
 
-                # upsert takes the password only as an argument, which any local uid
-                # can read from /proc/<pid>/cmdline; run it only when the password
-                # changes, with the stamp next to the database it describes. reading
-                # the env file from LoadCredential keeps the password out of the
-                # long-lived hub process environment
+                # upsert takes password via argv (visible in /proc); stamp-guard it and load via LoadCredential
                 beszelSuperuserUpsert = pkgs.writeShellScript "beszel-superuser-upsert" ''
                   set -eu
                   BESZEL_SUPERUSER_PASSWORD=$(${pkgs.gnused}/bin/sed -n 's/^BESZEL_SUPERUSER_PASSWORD=//p' "$CREDENTIALS_DIRECTORY/superuser-env")
@@ -259,9 +244,7 @@
                   }
                 );
 
-                # reconciles the readonly reader, default alerts, and declared network
-                # monitors in a single hub session (one login avoids PocketBase's 2/3s
-                # auth rate limit and fetches systems once)
+                # single login avoids PocketBase's 2/3s auth rate limit
                 beszelReconcileScript = pkgs.writeScript "beszel-reconcile" ''
                   #!${pkgs.python3}/bin/python3
                   import json
@@ -314,7 +297,7 @@
                               continue
                           raise
 
-                  # 1. readonly reader user (created/updated before alerts so readonly filtering sees it)
+                  # create/update reader before alerts so readonly filtering sees it
                   reader_filter = urllib.parse.quote(f"email='{cfg['readerEmail']}'", safe="")
                   reader_items = request("GET", f"/collections/users/records?perPage=1&fields=id&filter={reader_filter}", token=token)["items"]
                   reader_body = {
@@ -335,7 +318,6 @@
                       if reader_id not in (system.get("users") or []):
                           request("PATCH", f"/collections/systems/records/{system['id']}", {"users+": reader_id}, token=token)
 
-                  # 2. default alerts for non-readonly system users
                   alerts = request("GET", "/collections/alerts/records?perPage=500&fields=system,user,name", token=token)["items"]
                   readonly_filter = urllib.parse.quote("role='readonly'", safe="")
                   readonly_users = {
@@ -362,7 +344,6 @@
                                       token=token,
                                   )
 
-                  # 3. network monitors (keyed by system, target, protocol, tcp port)
                   monitors = request(
                       "GET",
                       "/collections/network_monitors/records?perPage=500&fields=id,system,target,protocol,port,interval,enabled",
@@ -428,8 +409,6 @@
                   '';
                 };
 
-                # consumers load the env file and log in through
-                # collections/users/auth-with-password
                 clan.core.vars.generators.beszel-reader = {
                   files.env = { };
                   runtimeInputs = [ pkgs.pwgen ];
@@ -494,9 +473,7 @@
 
                 systemd.services.beszel-reconcile = {
                   description = "Reconcile beszel reader, default alerts, and network monitors";
-                  # beszel-hub.service reruns it on every hub (re)start, which is when
-                  # config.yml systems appear; multi-user.target lets a switch start
-                  # it, and RemainAfterExit makes a switch restart it when it changes
+                  # rerun on hub restart (when config.yml loads) and on switch changes via RemainAfterExit
                   wantedBy = [
                     "multi-user.target"
                     "beszel-hub.service"
@@ -534,9 +511,7 @@
                     ];
                   }
                   {
-                    # plain tiles: the homepage module's machines.js mounts the tab over
-                    # this group and reads each icon from them; the ui routes systems
-                    # by record id, which the hub assigns, so they link to the hub root
+                    # machines.js reads icons from these tiles; links point to hub root since record ids are hub-assigned
                     "machines" = map (system: {
                       ${system.name} = {
                         id = "machine-${system.name}";
@@ -593,9 +568,7 @@
 
               port = lib.mkOption {
                 type = lib.types.port;
-                # below net.ipv4.ip_local_port_range (32768-65535): beszel's default
-                # 45876 sits inside the ephemeral range and gets stolen as an
-                # outbound source port before the agent can bind it.
+                # below ephemeral port range (32768-65535) so outbound sockets don't steal default 45876
                 default = 18876;
                 description = "beszel agent listen port";
               };

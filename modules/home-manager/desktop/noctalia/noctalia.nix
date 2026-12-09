@@ -102,7 +102,6 @@
           }
       ) shellBinds;
 
-      # palette format 2: keys are noctalia's color role names
       mkPalette = mode: ansi: {
         primary = mode.accent.primary;
         on_primary = mode.bg.base;
@@ -140,11 +139,11 @@
     {
       config = lib.mkMerge [
         {
-          # python3: kcolorscheme template apply.py post-hook (merges scheme into kdeglobals)
+          # python3: kcolorscheme apply.py post-hook.
           home.packages = [
             pkgs.ddcutil
             pkgs.python3
-            # fosskar/displays plugin: output control, mirroring, drag-arrange fallback
+            # For fosskar/displays plugin.
             pkgs.wlr-randr
             pkgs.wl-mirror
             pkgs.wdisplays
@@ -171,8 +170,7 @@
             };
           };
 
-          # home-manager's noctalia service lacks noctalia's own Type=notify, which
-          # makes units ordered after it wait until the tray watcher is up
+          # Upstream HM unit omits Type=notify; needed so dependents wait for the tray watcher.
           systemd.user.services.noctalia.Service.Type = "notify";
 
           programs.noctalia = {
@@ -222,8 +220,7 @@
                 source = lib.mkDefault "custom";
                 custom_palette = lib.mkDefault "grey-teal";
                 templates = {
-                  # niri, gtk3/gtk4, btop and wezterm are themed in nix; their
-                  # templates rewrite those home-manager-owned files at runtime
+                  # Exclude niri/gtk/btop/wezterm: themed in Nix, templates would overwrite HM files.
                   builtin_ids = [
                     "qt"
                     "kcolorscheme"
@@ -387,8 +384,7 @@
                 dnd = lib.mkDefault true;
               };
 
-              # widgets and login boxes are placed per output in absolute
-              # coordinates, so each machine declares its own in machines/<machine>/home
+              # Per-output widget coordinates live in machines/<machine>/home.
               lockscreen_widgets.enabled = lib.mkDefault true;
 
               location.auto_locate = lib.mkDefault true;
@@ -407,11 +403,7 @@
             };
           };
 
-          # fosskar/displays saves ad-hoc kanshi profiles into this mutable file:
-          # deliberate runtime state, not drift; declarative profiles stay in
-          # services.kanshi.settings. mkBefore: kanshi applies the first matching
-          # profile, so UI-saved layouts shadow declarative ones for the same
-          # monitor set.
+          # Prepend mutable UI-saved kanshi profiles so they shadow declarative ones.
           services.kanshi.settings = lib.mkBefore [
             { include = "${config.xdg.configHome}/kanshi/noctalia.conf"; }
           ];

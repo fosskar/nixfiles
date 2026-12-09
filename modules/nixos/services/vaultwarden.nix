@@ -19,8 +19,6 @@
         "-a always,exit -F dir=/var/lib/vaultwarden -F perm=wa -F uid!=vaultwarden -k vaultwarden_tamper"
       ];
 
-      # dashboard tile + health check via the default options (collected
-      # clan-wide by the homepage/gatus collectors)
       services.homepage-dashboard.services = [
         {
           "apps" = [
@@ -144,8 +142,6 @@
           SSO_CLIENT_ID = "vaultwarden";
           SSO_AUTHORITY = "https://auth.${flake-self.domains.public}";
           SSO_CLIENT_CACHE_EXPIRATION = 3600;
-
-          # decouple vaultwarden session from sso token lifetime
           SSO_AUTH_ONLY_NOT_SESSION = true;
         };
       };
@@ -155,8 +151,7 @@
         create.enable = false;
         restore.stopOnRestore = [ "vaultwarden.service" ];
       };
-      # attachments, sends and rsa_key.pem live outside the database:
-      # https://github.com/dani-garcia/vaultwarden/wiki/Backing-up-your-vault
+      # attachments, sends, and rsa_key.pem live outside the database
       clan.core.state.vaultwarden.folders = [ "/var/lib/vaultwarden" ];
     };
 }

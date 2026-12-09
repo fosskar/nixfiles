@@ -1,10 +1,8 @@
 _: {
-  # desktop-specific niri settings
   wayland.windowManager.niri.settings = {
     # outputs managed by kanshi
 
     _children = [
-      # workspace->output assignments
       {
         workspace = {
           _args = [ "1" ];
@@ -18,14 +16,13 @@ _: {
         };
       }
 
-      # element to secondary workspace (desktop only, has second monitor)
       {
         window-rule = {
           _children = [
             { match._props.app-id = "^Element$"; }
             { match._props.app-id = "^element$"; }
             { match._props.app-id = "^io\\.element\\.desktop$"; }
-            # Element reports `electron` as app-id here; keep specific IDs for builds that set them correctly.
+            # Element reports app-id "electron" here
             {
               match._props = {
                 app-id = "^electron$";
@@ -55,8 +52,7 @@ _: {
       }
     ];
 
-    # steam is desktop-only; running `steam` against the silent instance
-    # surfaces the main window
+    # spawning steam against the silent instance surfaces the main window
     binds."Mod+S".spawn = [
       "focus-or-spawn"
       "steam"

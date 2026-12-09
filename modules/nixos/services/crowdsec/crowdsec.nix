@@ -44,8 +44,7 @@
             acquisitions = [
               {
                 source = "journalctl";
-                # dev-log is world-writable and SYSLOG_IDENTIFIER is sender-chosen; only root
-                # (sshd) entries may feed the ban scenarios
+                # only root syslog entries may feed ban scenarios (/dev/log is world-writable)
                 journalctl_filter = [
                   "_TRANSPORT=syslog"
                   "_UID=0"
@@ -70,8 +69,7 @@
           registerBouncer.enable = true;
         };
 
-        # custom nftables rulesets: run before traefik-connlimit (filter - 1)
-        # and nixos-fw (filter), and attach counters so dropped traffic is visible
+        # run before traefik-connlimit (filter - 1) and nixos-fw (filter)
         networking.nftables.tables = {
           crowdsec = {
             family = "ip";
@@ -103,13 +101,10 @@
           };
         };
 
-        # StateDirectory creates a symlink for this DynamicUser unit, which
-        # conflicts with nixpkgs' tmpfiles directory rule
+        # avoid tmpfiles conflict with DynamicUser StateDirectory symlink
         systemd.tmpfiles.settings."10-crowdsec-firewall-bouncer" = lib.mkForce { };
 
-        # crowdsec and cscli default to /etc/crowdsec/config.yaml (and merge
-        # config.yaml.local beside it) when invoked without -c; provide static
-        # read-only entries in /etc that redirect all mutable paths to /var/lib
+        # redirect default /etc/crowdsec paths to /var/lib for bare cscli/crowdsec invocations
         environment.etc = {
           "crowdsec/config.yaml".source =
             "${config.services.crowdsec.package}/share/crowdsec/config/config.yaml";
@@ -142,9 +137,7 @@
           };
         };
 
-        # nixpkgs module installs settings yamls via tmpfiles;
-        # nothing restarts crowdsec when they change, so rule edits would
-        # silently never load until the next manual restart/reboot
+        # upstream installs settings via tmpfiles without restarting crowdsec on edits
         systemd.services.crowdsec.restartTriggers = [
           (builtins.toJSON {
             inherit (config.services.crowdsec.settings)

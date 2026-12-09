@@ -1,7 +1,5 @@
 { self, ... }:
 {
-  # alt+shift+space toggles listening; mic -> audio-input model on openrouter with
-  # a shell tool -> fish audio voice, with turn detection and interruption from pipecat
   flake.modules.homeManager.voiceAssistant =
     {
       config,
@@ -30,13 +28,11 @@
         name = "voice-assistant-start";
         runtimeInputs = [ config.programs.pi-coding-agent.package ];
         text = ''
-          # the toggle key sends SIGUSR1, which kills a process that has no handler
-          # yet; an ignored signal stays ignored across exec until python installs one
+          # Ignore SIGUSR1 until Python installs its handler (avoids early toggle crash).
           trap "" USR1
-          # pi holds the openrouter login; no separate secret
           OPENROUTER_API_KEY=$(pi auth print-bearer-token --provider openrouter)
           export OPENROUTER_API_KEY
-          # the shell tool needs the user's tools; the unit starts with the manager's PATH
+          # Expose user and system tools to the shell tool.
           export PATH="$PATH:/etc/profiles/per-user/$USER/bin:/run/current-system/sw/bin"
           exec ${lib.getExe pkgs.local.voice-assistant}
         '';
@@ -46,7 +42,6 @@
       systemd.user.services.voice-assistant = {
         Unit = {
           Description = "Voice assistant";
-          # the shell tool reaches the compositor through the session's environment
           PartOf = [ "graphical-session.target" ];
           After = [ "graphical-session.target" ];
         };
@@ -54,11 +49,9 @@
           ExecStart = lib.getExe start;
           Environment = [
             "VOICE_ASSISTANT_PROMPT=${systemPrompt}"
-            # hears the audio itself: 1.2 s to a first sentence, against 1.9 s for
-            # gpt-4o-mini-transcribe followed by claude-haiku-5.5
+            # Native audio input (~1.2s latency vs ~1.9s with separate STT).
             "VOICE_ASSISTANT_MODEL=openai/gpt-audio-mini"
-            # fish audio is not zdr: it receives the text of every reply. it needs zdr
-            # off for "all other models" in the openrouter account and its guardrail
+            # Fish Audio is non-ZDR; requires ZDR off for "all other models" on OpenRouter.
             "VOICE_ASSISTANT_TTS_MODEL=fish-audio/s2.1-pro"
             # the rocky voice from https://github.com/cgro00/desk-robot, a fan clone
             "VOICE_ASSISTANT_VOICE=6dd07916890445e59c5f019ad0fc7879"
@@ -69,7 +62,7 @@
         Install.WantedBy = [ "graphical-session.target" ];
       };
 
-      # the process starts deaf; SIGUSR1 toggles listening, with a beep either way
+      # SIGUSR1 toggles listening.
       programs.umbriel.settings.keybinds."Alt+Shift+Space" = {
         action = "spawn systemctl --user kill --kill-whom=main --signal=SIGUSR1 voice-assistant.service";
         repeat = false;

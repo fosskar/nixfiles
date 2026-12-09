@@ -22,8 +22,7 @@
 
   services.lact.enable = lib.mkForce false;
 
-  # overdrive ppfeaturemask (0xfffd7fff) clears PP_GFXOFF_MASK; gfxoff is
-  # required for s0i3 entry on strix point -> suspend never reached hw sleep
+  # overdrive clears PP_GFXOFF_MASK, breaking s0i3 hw sleep on strix point
   hardware.amdgpu.overdrive.enable = lib.mkForce false;
 
   clan.core.deployment.requireExplicitUpdate = true;

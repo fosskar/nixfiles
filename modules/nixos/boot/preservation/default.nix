@@ -129,20 +129,12 @@ in
           }
         ];
 
-        # userborn's mutableUsers=false read-only guards can't be umounted
-        # under the shared /var/lib/nixos bind-mount, breaking the next
-        # activation's db rename() (EBUSY). users stay declarative regardless.
+        # userborn mutableUsers=false ro-guards fail umount on /var/lib/nixos bind-mount (EBUSY)
         users.mutableUsers = lib.mkIf config.services.userborn.enable (lib.mkForce true);
 
         fileSystems.${persistPath}.neededForBoot = true;
 
-        # clan uploads the age key and activation secrets here on install and
-        # mounts made in initrd carry x-initrd.mount, which tells systemd to
-        # leave them alone until final shutdown. the marker is lost after
-        # switch-root when libmount cannot match the /sysroot utab entry
-        # (zfs, bind mounts), so they get regular local-fs ordering. early
-        # units (userborn) need them, which forms a stop ordering cycle at
-        # shutdown. restore the intent.
+        # initrd mounts lose x-initrd.mount after switch-root (zfs/bind), causing shutdown cycles
         systemd.units = lib.listToAttrs (
           map
             (
@@ -182,8 +174,7 @@ in
             directories =
               map toPreservationDir (
                 [
-                  # blanket: all service state survives without per-module wiring.
-                  # cost: state of since-removed services lingers in /persist.
+                  # blanket persist; trade-off: state of removed services lingers in /persist
                   "/var/cache"
                   "/var/lib"
                   "/var/lib/nixos"
@@ -209,7 +200,6 @@ in
                 how = "bindmount";
                 inInitrd = true;
               }
-              # clan's secret-bunker store (sealed host identity.cred and offline mirror.sqlite)
               ++ lib.optional (config.clan.core.vars.settings.secretStore == "secret-bunker") {
                 directory = "/var/lib/bunker-creds";
                 mode = "0700";
@@ -225,8 +215,7 @@ in
                 inInitrd = true;
                 createLinkTarget = true;
               }
-              # the nixos manual recommends persisting the zfs cachefile. zfs
-              # rewrites it in place (spa_config_write), so the symlink survives.
+              # zfs rewrites zpool.cache in place (spa_config_write), so symlink survives
               ++ lib.optional config.boot.zfs.enabled {
                 file = "/etc/zfs/zpool.cache";
                 how = "symlink";

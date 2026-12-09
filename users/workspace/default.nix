@@ -11,8 +11,7 @@ let
   # a file, not a literal: git only takes a bare literal for "ssh-" key types
   phoneSshKey = pkgs.writeText "id_phonetpm.pub" "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBA4qpyAJl0h2gsRP1vLiCjuo+SCXwJ24jEMviE6tMouu/pR+3lnuG+RRNqaZ3MpeiahOYnbZxDK7hsTY9VlA1Mk=";
   yubikeySshKey = config.clan.core.vars.generators.yubikey.files."id_yubikey.pub".path;
-  # sign with the yubikey while a client forwards its agent (socket relay),
-  # else with the phone; git and jj pass the configured key as -f
+  # Sign with forwarded YubiKey if present in ssh-agent, else fall back to phone.
   sshKeygen = pkgs.writeShellScript "ssh-keygen-agent-key" ''
     args=("$@")
     case " $* " in
@@ -73,7 +72,6 @@ in
         username = "simon";
         homeDirectory = "/home/simon";
         packages = [
-          # nix language servers for zed ssh remoting
           pkgs.nil
           pkgs.nixd
           pkgs.nixfmt
@@ -88,12 +86,10 @@ in
         stateVersion = "25.11";
       };
 
-      # exported in shellInit, not sessionVariables: herdr panes are non-login
-      # shells and never source hm-session-vars
+      # Export in shellInit: non-login herdr panes skip hm-session-vars.
       programs.fish.shellInit = ''
         set -gx EDITOR ${lib.getExe pkgs.micro}
-        # sops: the forwarded yubikey gpg-agent first, the phone ("age" is the
-        # key label in the phonetpm app) when no client is attached
+        # Prefer forwarded YubiKey GPG for sops; fall back to phonetpm "age" key.
         set -gx SOPS_AGE_KEY_CMD "phonetpm identity age"
         set -gx SOPS_DECRYPTION_ORDER pgp,age
       '';
@@ -112,13 +108,10 @@ in
   programs.fish.enable = true;
   users.users.simon.shell = pkgs.fish;
   users.users.simon.linger = true;
-  # keep the old workspace user's uid: /home data ownership and the hardcoded
-  # /run/user/1000 gpg-agent forward path (modules/home-manager/workspace/client.nix) survive the rename
+  # Keep uid 1000 so /home ownership and /run/user/1000 socket forwards stay valid.
   users.users.simon.uid = 1000;
 
-  # reserve RAM for the interactive dev user against nix builds. MemoryMin/Low
-  # only apply when every ancestor slice reserves at least as much, so
-  # user.slice carries the same values
+  # Reserve RAM against nix builds; ancestor user.slice must reserve at least as much.
   systemd.slices."user".sliceConfig = {
     MemoryMin = "16G";
     MemoryLow = "32G";

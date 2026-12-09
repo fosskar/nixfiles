@@ -47,11 +47,7 @@ def _excluded(unit: str, patterns: list[str]) -> bool:
 
 
 def discover_inputs(repo: Path, exclude: list[str]) -> list[FlakeInput]:
-    """Every root input of every flake.nix with a lock file, exclusions applied.
-
-    Exclude patterns match the unit name: `<name>` for the root flake,
-    `<dir>#<name>` for nested flakes; `<dir>#*` excludes a whole flake.
-    """
+    """Discover root flake inputs matching exclusions (`<name>` or `<dir>#<name>`)."""
     found: list[FlakeInput] = []
     for flake_nix in sorted(repo.rglob("flake.nix")):
         if _IGNORED_DIRS.intersection(flake_nix.parts):
@@ -123,12 +119,7 @@ def _touched_paths(repo: Path, roots: list[str]) -> list[str]:
 
 
 def refresh_package_hashes(repo: Path, inp: FlakeInput) -> list[str]:
-    """Run executable update.sh --hash-only scripts when a root nixpkgs input
-    moves; return touched files.
-
-    Fixed-output hashes such as caddy.withPlugins depend on nixpkgs, so the
-    input bump must carry them or its own build fails.
-    """
+    """Run update.sh --hash-only on root nixpkgs bumps (e.g. caddy.withPlugins)."""
     if inp.flake_dir != "." or not (
         inp.name == "nixpkgs" or inp.name.startswith("nixpkgs-")
     ):

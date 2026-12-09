@@ -34,17 +34,13 @@
           }
         ];
 
-        # caldav/carddav backend; auth only works behind opencloud proxy (X-Remote-User)
         services.radicale = {
           enable = true;
           settings = {
-            # omit server.hosts so nixpkgs enables IPAddressAllow=localhost;
-            # radicale defaults to 127.0.0.1:5232.
+            # omit server.hosts so nixpkgs enables IPAddressAllow=localhost (defaults to 127.0.0.1:5232)
             server.ssl = false;
             auth.type = "http_x_remote_user";
             web.type = "none";
-            # native collection sharing (map-based); database_path defaults to
-            # "" (<filesystem_folder>/collection-db/files).
             sharing = {
               type = "files";
               collection_by_map = true;

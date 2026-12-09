@@ -9,7 +9,6 @@
     let
       cfg = config.preservation;
 
-      # find bcachefs partition from disko config
       findBcachefsPartition = lib.pipe (config.disko.devices.disk or { }) [
         (lib.mapAttrsToList (
           diskName: disk:
@@ -34,8 +33,7 @@
       devicePath = "/dev/disk/by-partlabel/${effectivePartLabel}";
       deviceUnit = "${utils.escapeSystemdPath devicePath}.device";
 
-      # mirror the bcachefs.nix logic so we wait for the actual first unlock
-      # service instead of hardcoding unlock-bcachefs--.service.
+      # mirror bcachefs.nix so we wait on the actual first unlock service
       bcachefsBootFs = lib.filterAttrs (
         _: fs: fs.fsType == "bcachefs" && utils.fsNeededForBoot fs
       ) config.fileSystems;

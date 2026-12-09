@@ -25,8 +25,7 @@ if [[ ${1:-} != --hash-only ]]; then
 	fi
 fi
 
-# a fixed-output path depends only on name and hash, so a stale hash still
-# matches the old store path; fake it to force the fetch and read the real one
+# Fake the hash to force a re-fetch of the fixed-output derivation and read the new hash.
 sed -i -E 's|hash = "sha256-[^"]+";|hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";|' "$file"
 set +e
 output="$(nix build "$root#caddy.src" --no-link 2>&1)"

@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.netbirdServerStack = # netbird server (management + signal + relay + stun + embedded IdP)
+  flake.modules.nixos.netbirdServerStack =
     {
       config,
       lib,
@@ -12,12 +12,9 @@
       cfg = config.services.netbird.server;
       stateDir = "/var/lib/netbird-server";
       settingsFormat = pkgs.formats.yaml { };
-      # config without secrets: secrets injected at runtime
       configFile = settingsFormat.generate "netbird-server.yaml" cfg.settings;
     in
     {
-      # --- options ---
-
       options.services.netbird.server = {
         enable = lib.mkEnableOption "netbird server";
 
@@ -75,8 +72,6 @@
 
       config = lib.mkIf cfg.enable (
         {
-          # --- service ---
-
           services.netbird.server.settings = {
             server = {
               listenAddress = lib.mkDefault "127.0.0.1:8081";
@@ -93,8 +88,7 @@
                 enabled = lib.mkDefault false;
               };
 
-              # traefik connects from loopback; the listener still binds all
-              # interfaces because the combined server drops the listenAddress host
+              # combined server ignores listenAddress host and binds all interfaces
               reverseProxy = {
                 trustedHTTPProxies = lib.mkDefault [
                   "127.0.0.1/32"
@@ -115,7 +109,6 @@
                 cliRedirectURIs = lib.mkDefault [
                   "http://localhost:53000/"
                 ];
-                # owner placeholder, replaced in preStart via envsubst
                 owner = {
                   email = cfg.ownerEmail;
                   password = "$OWNER_HASH";
@@ -124,7 +117,6 @@
 
               store.engine = lib.mkDefault "sqlite";
 
-              # secrets are placeholders, replaced in preStart via envsubst
               authSecret = "$AUTH_SECRET";
               store.encryptionKey = "$ENCRYPTION_KEY";
             };
@@ -139,14 +131,11 @@
           # STUN: netbird clients connect directly, not through traefik
           networking.firewall.allowedUDPPorts = [ 3478 ];
 
-          # export netbird metrics via telegraf scrape endpoint
           services.telegraf.extraConfig.inputs.prometheus = lib.mkIf config.services.telegraf.enable [
             {
               urls = [ "http://127.0.0.1:${toString cfg.settings.server.metricsPort}/metrics" ];
             }
           ];
-
-          # --- backup ---
 
           clan.core.state.netbird-server = {
             folders = [ "/var/backup/netbird-server" ];
@@ -159,9 +148,7 @@
               }
               umask 077
               install -d -m 0700 /var/backup/netbird-server
-              # access_log_entries is a rolling 7-day request log: ~99% of store.db
-              # and a constant writer, so a whole-file .backup restarts forever and
-              # never completes. dump every other table as sql instead.
+              # exclude access_log_entries (~99% of store.db, constant writer stalls .backup)
               tables=$(sqlite3 -nofollow /var/lib/netbird-server/store.db ".timeout 120000" \
                 "select name from sqlite_master where type = 'table' and name <> 'access_log_entries' and name not like 'sqlite_%';" | tr '\n' ' ')
               sqlite3 -nofollow /var/lib/netbird-server/store.db ".timeout 120000" ".dump $tables" > /var/backup/netbird-server/store.sql
@@ -169,8 +156,6 @@
               sqlite3 -nofollow /var/lib/netbird-server/idp.db ".timeout 120000" ".backup '/var/backup/netbird-server/idp.db'"
             '';
           };
-
-          # --- systemd ---
 
           systemd.services.netbird-server = {
             description = "netbird server (management + signal + relay)";
@@ -203,7 +188,6 @@
               UMask = "0077";
               WorkingDirectory = stateDir;
 
-              # hardening
               AmbientCapabilities = [ "" ];
               CapabilityBoundingSet = [ "" ];
               LockPersonality = true;
@@ -247,7 +231,6 @@
           };
         }
         // lib.optionalAttrs (options ? preservation) {
-          # --- persistence ---
           preservation.preserveAt."/persist".directories = [
             {
               directory = "/var/lib/netbird-server";

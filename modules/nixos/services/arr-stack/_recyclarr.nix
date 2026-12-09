@@ -10,15 +10,10 @@
     in
     {
       config = {
-        # --- service ---
-
         services.recyclarr = {
           enable = true;
           schedule = "weekly";
           configuration =
-            # quality profiles are guide-backed: importing by trash_id auto-syncs
-            # every custom format the profile scores (tiers, HDR, unwanted, streaming,
-            # audio, repack), so no separate custom_formats / custom_format_groups needed
             lib.optionalAttrs config.services.sonarr.enable {
               sonarr.series = {
                 base_url = "http://127.0.0.1:${toString config.services.sonarr.settings.server.port}";
@@ -37,8 +32,7 @@
                     reset_unmatched_scores.enabled = true;
                   }
                 ];
-                # not carried by the profile: block DV-only (green/purple on non-DV
-                # clients). SDR left allowed (WEB-only profile, lets 4k WEB upgrade)
+                # block DV-only (green/purple on non-DV clients); keep SDR WEB
                 custom_formats = [
                   {
                     trash_ids = [
@@ -65,8 +59,7 @@
                     reset_unmatched_scores.enabled = true;
                   }
                 ];
-                # not carried by the profile: block DV-only (green/purple on non-DV
-                # clients) and SDR remux/bluray, but allow SDR WEB so 4k WEB still upgrades
+                # block DV-only and SDR remux/bluray; keep SDR WEB
                 custom_formats = [
                   {
                     trash_ids = [
@@ -80,15 +73,10 @@
             };
         };
 
-        # --- systemd ---
-
-        # the nixpkgs module turns _secret into LoadCredential, so the keyfiles
-        # must exist before the unit starts
+        # wait for api keyfiles (used by LoadCredential) and keep rendered config.yml 0600/0700
         systemd.services.recyclarr = {
           after = apiUnits;
           wants = apiUnits;
-          # preStart resolves _secret into config.yml as plaintext; the nixpkgs
-          # defaults (umask 0022, state dir 0755) leave it world-readable
           serviceConfig = {
             UMask = "0077";
             StateDirectoryMode = "0700";

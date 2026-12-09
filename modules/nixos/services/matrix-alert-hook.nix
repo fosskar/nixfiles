@@ -67,8 +67,7 @@ _: {
         environment = {
           HTTP_ADDRESS = listenAddress;
           HTTP_PORT = toString listenPort;
-          # the homeserver runs on this host; the public url would route alerts
-          # through gateway and netbird, which may be what is failing
+          # hit local homeserver directly so alerts still work when gateway/netbird fails
           MX_HOMESERVER = "http://127.0.0.1:${toString matrixPort}";
           MX_ID = "@alerts:${matrixServerName}";
           MX_ROOMID = "!V9AbNBfBhczqH2WRQr_0wAT6q6ycq7tfSFuw9nM7t3s";

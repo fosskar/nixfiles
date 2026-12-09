@@ -16,8 +16,6 @@
     imports = [
       self.modules.homeManager.bash
       self.modules.homeManager.bat
-      # brave and brave-origin were removed from nixpkgs
-      #self.modules.homeManager.brave
       self.modules.homeManager.btop
       self.modules.homeManager.cursor
       self.modules.homeManager.dircolors
@@ -33,7 +31,6 @@
       self.modules.homeManager.jujutsu
       self.modules.homeManager.llm
       self.modules.homeManager.k8s
-      #self.modules.homeManager.ladybird
       self.modules.homeManager.mpris-proxy
       self.modules.homeManager.mpv
       self.modules.homeManager.niri

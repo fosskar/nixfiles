@@ -28,8 +28,7 @@
           enable = true;
           package = pkgs.local.caddy;
           email = flake-self.domains.acmeEmail;
-          # the default tcp admin endpoint accepts /load from any local uid;
-          # ExecReload reads this address from the config
+          # unix socket avoids default tcp admin endpoint accepting /load from any local uid
           globalConfig = ''
             admin unix//run/caddy/admin.sock
             acme_dns desec {
@@ -57,7 +56,6 @@
           virtualHosts."*.${flake-self.domains.local}".extraConfig = "";
         };
 
-        # per-host request and status metrics from the loopback metrics site
         services.telegraf.extraConfig.inputs.prometheus = lib.mkIf config.services.telegraf.enable [
           {
             urls = [ "http://127.0.0.1:2019/metrics" ];
@@ -76,8 +74,7 @@
           ];
         };
 
-        # alert while renewal can still be fixed: caddy renews at 1/3 lifetime
-        # remaining (~30d); a cert under 10d means renewal has failed for weeks
+        # caddy renews at ~30d left; <10d means renewal has failed
         services.gatus.settings.endpoints = [
           {
             name = "Caddy TLS wildcard";

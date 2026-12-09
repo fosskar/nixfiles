@@ -17,8 +17,7 @@
         "lidarr"
       ];
 
-      # shared usenet provider credentials (kept under generator name "sabnzbd"
-      # to reuse existing persisted clan vars across sabnzbd and weaver)
+      # kept under "sabnzbd" generator to reuse persisted clan vars for sabnzbd and weaver
       usenetServers = [
         "primary"
         "secondary"
@@ -59,8 +58,7 @@
 
         users.groups.media = { };
 
-        # setgid: subdirs the apps create inherit group media, so UMask 0002
-        # alone does not have to carry group ownership
+        # setgid so app-created subdirs inherit group media
         systemd.tmpfiles.rules = map (dir: "d ${mediaRoot}/${dir} 2775 root media -") [
           "books"
           "books/audiobooks"

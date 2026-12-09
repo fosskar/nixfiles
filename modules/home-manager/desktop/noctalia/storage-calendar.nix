@@ -1,11 +1,8 @@
 _: {
-  # the secrets behind the settings below; import on hosts whose users get
-  # homeManager.noctalia
   flake.modules.nixos.noctalia =
     { pkgs, ... }:
     {
-      # master key for noctalia private storage (clipboard history, calendar cache);
-      # noctalia requires exactly 64 lowercase hex chars and never rotates it
+      # Noctalia private storage key: requires exactly 64 lowercase hex chars.
       clan.core.vars.generators.noctalia-storage = {
         files.key.owner = "simon";
         runtimeInputs = [ pkgs.openssl ];
@@ -14,7 +11,6 @@ _: {
         '';
       };
 
-      # caldav password for the noctalia opencloud calendar account
       clan.core.vars.generators.noctalia-caldav = {
         files.password.owner = "simon";
         prompts.password = {

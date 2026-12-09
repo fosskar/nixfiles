@@ -9,8 +9,6 @@
       };
     in
     {
-      # passwords carried over from the haos mosquitto app; devices and the
-      # restored mqtt integration keep their credentials
       clan.core.vars.generators.mosquitto = {
         prompts = {
           homeassistant-password = {
@@ -51,7 +49,6 @@
                 "readwrite zigbee2mqtt/#"
                 "readwrite homeassistant/#"
               ];
-              # iot vlan clients only touch tasmota discovery and device topics, never zigbee2mqtt or ha discovery
               tasmota = user "tasmota" [
                 "readwrite tasmota/#"
                 "readwrite cmnd/#"
@@ -63,7 +60,7 @@
         ];
       };
 
-      # tasmota devices on the iot network reach the broker (router rule iot_mqtt)
+      # tasmota devices on iot vlan (router rule iot_mqtt)
       networking.firewall.allowedTCPPorts = [ 1883 ];
     };
 }

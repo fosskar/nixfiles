@@ -1,4 +1,3 @@
-# fetch script: prints the device's changes from factory defaults as nix for uci.settings
 {
   pkgs,
   lib,

@@ -7,12 +7,7 @@ _: {
       ...
     }:
     let
-      # upstream's signal adapter sends raw local file paths to signal-cli over
-      # http json-rpc, which fails with Permission denied because signal-cli
-      # runs as its own user and hermes chmods HERMES_HOME to 0700. it also
-      # omits voiceNote: true on send_voice. encoding attachments as RFC 2397
-      # data URIs keeps both services isolated and renders voice replies as
-      # native inline Signal voice bubbles
+      # inline attachments as data URIs (0700 HERMES_HOME vs signal-cli user) and set voiceNote: true
       signalAttachmentsPlugin = pkgs.runCommand "signal-attachments" { } ''
         mkdir -p "$out"
         cat > "$out/plugin.yaml" <<'EOF'
@@ -132,7 +127,6 @@ _: {
         };
 
         managed.environment = {
-          # signal-cli.nix binds its http daemon to this loopback address
           SIGNAL_HTTP_URL = "http://127.0.0.1:18081";
           SIGNAL_ALLOW_ALL_USERS = "false";
         };

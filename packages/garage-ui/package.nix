@@ -55,8 +55,7 @@ buildGoModule (finalAttrs: {
   # behind the smoke build tag, they test a garage started by docker compose
   excludedPackages = [ "tests/smoke" ];
 
-  # routes.go hardcodes FrontendPath=./frontend/dist (cwd-relative); ship dist
-  # alongside and pin cwd with --chdir.
+  # routes.go hardcodes cwd-relative ./frontend/dist; pin cwd with --chdir.
   postInstall = ''
     mkdir -p $out/share/garage-ui/frontend
     cp -r ${frontend} $out/share/garage-ui/frontend/dist
@@ -65,8 +64,6 @@ buildGoModule (finalAttrs: {
 
   passthru = {
     inherit frontend;
-    # --subpackage updates the frontend npmDepsHash, which nix-update
-    # otherwise never touches (nested buildNpmPackage in a let binding).
     updateScript = nix-update-script {
       extraArgs = [
         "--subpackage"

@@ -1,5 +1,4 @@
 let
-  # artcraft crafting apps share one static wasm site layout; the attr name is the repo and module name
   apps = {
     photocraft = {
       name = "PhotoCraft";

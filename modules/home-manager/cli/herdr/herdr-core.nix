@@ -14,8 +14,7 @@
       jq = lib.getExe pkgs.jq;
       machines = config.programs.herdr-core.machines;
 
-      # pi-subagent-manager agents as hc templates: thinkingLevel and tools.allow
-      # become pi flags, the body stays the opening instructions
+      # Convert pi-subagent-manager agents to hc templates.
       templates = pkgs.runCommand "herdr-core-templates" { nativeBuildInputs = [ pkgs.yq-go ]; } ''
         mkdir $out
         for f in ${inputs.pi-subagent-manager}/agents/*.md; do
@@ -46,7 +45,6 @@
         home.packages = [ herdr-core ];
 
         xdg.configFile = {
-          # off by default: show a lost kept program's last screen above the new shell
           "herdr-core/config.toml".text = ''
             restore_screen = true
           '';
@@ -57,10 +55,7 @@
           externalSkills.herdr-core = "${herdr-core}/share/skills/herdr-core/herdr-core/SKILL.md";
         };
 
-        # the core keeps machines in its state with the remote core's id, so
-        # nix cannot write machines.json; add the missing ones instead.
-        # `machine add` needs ssh to the target, hence a retrying service
-        # rather than an activation step.
+        # Core stores remote IDs in machines.json, so register missing targets via retrying SSH unit.
         systemd.user.services.herdr-core-machines = lib.mkIf (machines != [ ]) {
           Unit.Description = "add herdr-core machines";
           Service = {

@@ -1,6 +1,4 @@
-# forward-auth shim for *.nx3.eu, delegating login via oidc to authelia on
-# auth.fosskar.eu so every app (internal forward-auth and oidc alike) shares
-# one auth domain and one passkey rp id
+# forward-auth shim for *.nx3.eu delegating to authelia so all apps share one passkey rp id
 {
   flake.modules.nixos.tinyauth =
     {

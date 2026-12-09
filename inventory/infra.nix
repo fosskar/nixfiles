@@ -9,14 +9,10 @@
         name = "garage";
         input = "self";
       };
-      # cluster-wide; role-level so both nodes agree on the set.
       roles.node.settings.buckets = {
         backup = { };
-        # media and durable git data for the buzz relay (inventory/apps.nix);
-        # the relay reads it S3-locally on nixbox, no web endpoint.
         buzz-media = { };
-        # protomaps basemap for grid; served via the s3 web endpoint and
-        # exposed publicly through netbird-proxy (peer target :3902).
+        # protomaps basemap for grid; public via netbird-proxy (:3902)
         maps = {
           website = true;
           # protomaps-cors sets the bucket cors rules with this key
@@ -26,11 +22,7 @@
             "maps.${config.flake.domains.local}"
           ];
         };
-        # nix binary cache objects for niks3; clients read anonymously via
-        # the s3 web endpoint (http://nixworker.lan:3902 from the home lan,
-        # http://nixworker.nb.<public>:3902 over netbird, http://nixworker.s:3902
-        # fallback). the public cache maps niks3.<public> here too, so only
-        # reads leave the mesh
+        # niks3 binary cache; public niks3.<public> maps here so only reads leave the mesh
         niks3-cache = {
           website = true;
           aliases = [
@@ -71,7 +63,6 @@
           # root on the public edge must not become a trusted nix user on the builder
           writeOnlyClients = [ "gateway" ];
         };
-        # service no-ops client config on builder machines
         client.tags = [ "all" ];
       };
     };

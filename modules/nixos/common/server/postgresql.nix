@@ -5,8 +5,7 @@
       services.postgresql = {
         package = pkgs.postgresql_18;
 
-        # sized for the postgres hosts (nixbox 62 GiB, nixworker 92 GiB, both
-        # on ssd); databases are under 1 GB and zfs arc caches the rest
+        # sized for SSD postgres hosts (<1 GB DBs, ZFS ARC caches the rest)
         settings = {
           shared_buffers = lib.mkDefault "2GB";
           effective_cache_size = lib.mkDefault "16GB";

@@ -1,8 +1,7 @@
 let
   transcodePort = 8190;
   transcodeNodeName = "nixworker";
-  # servers disable fontconfig by default; give libass noto fonts for text
-  # subtitle burn-in when a client cannot render them natively
+  # libass needs fontconfig + noto fonts for subtitle burn-in
   subtitleFonts =
     pkgs:
     pkgs.makeFontsConf {
@@ -39,7 +38,6 @@ in
       localHost = "media.${flake-self.domains.local}";
       # the old name stays served for apps still set to it
       legacyHost = "${serviceName}.${flake-self.domains.local}";
-      # silo binds every port to all interfaces; the firewall stays closed
       listenPort = 8190;
       jellyfinPort = 8096;
       metricsPort = 8191;
@@ -51,20 +49,14 @@ in
       redis = config.services.redis.servers.silo;
       apiUrl = "${listenUrl}/api/v2";
       generators = config.clan.core.vars.generators;
-      # the deployment document reads secrets as silo from these credentials
       credentialsDir = "/run/credentials/silo.service";
       settingsFormat = pkgs.formats.json { };
-      # catalog search moves to the meilisearch feature when this host has it
       meilisearch = config.services.meilisearch;
       llamaCpp = config.services.llama-cpp.settings;
       embeddingModel = "qwen3-embedding-0.6b";
-      # embeds library items and translates subtitles. translation is rare and
-      # slow here, 46 s for a batch of 40 lines, but the model returns every
-      # line; deepseek flash on openrouter dropped lines. reasoning is
-      # off, with "low" a batch took 72 s
+      # local model returns all subtitle lines (deepseek flash dropped lines); reasoning off for speed
       aiProvider = "llama-cpp";
       chatModel = "qwen4-35b-a3b-mtp";
-      # writes subtitles from audio; the sttServer feature on this host
       speechProvider = "whisper";
       requestsPlugin = "silo.requests.arr";
       autoscanPlugin = "silo.autoscan.arr";
@@ -73,7 +65,6 @@ in
       scryerPluginBin = "${scryerPluginPkg}/lib/silo/plugins/silo-plugin-request-scryer/plugin-linux-amd64";
       scryerEnabled = (config.systemd.services ? scryer) && (generators ? scryer-api);
       scryerPort = 8092;
-      # requests go to enabled sonarr and radarr instances of the arr-stack feature
       requestIntegrations = lib.filterAttrs (name: _: config.services.${name}.enable) {
         sonarr = {
           port = 8989;
@@ -117,8 +108,6 @@ in
       };
 
       config = {
-        # --- service ---
-
         clan.core.vars.generators.silo = {
           files."secret.env".restartUnits = [ "silo.service" ];
 
@@ -157,8 +146,7 @@ in
           '';
         };
 
-        # silo reads SILO_SMTP_*; keep non-secret fields in smtp.env and load the
-        # password through SILO_SMTP_PASSWORD_FILE so it stays out of environ
+        # keep smtp password out of environ via SILO_SMTP_PASSWORD_FILE
         clan.core.vars.generators.silo-smtp = {
           dependencies = [ "smtp" ];
           files = {
@@ -186,7 +174,6 @@ in
             "silo.tmdb" = { };
             "silo.tvdb" = { };
             "silo.theintrodb" = { };
-            # covers, narrators and series for the audiobook and ebook libraries
             "silo.audiobook-metadata" = { };
             "silo.ebook-metadata" = { };
             "silo.auth.oidc" = {
@@ -210,20 +197,15 @@ in
                 callback = "stable";
               };
             };
-            # ratings: tmdb only has its own score. mdblist adds imdb and
-            # rotten tomatoes to titles the other providers matched; a fresh
-            # install places it after them in the movie and series chains
             "silo.mdblist".config.account.api_key.fromFile = "${credentialsDir}/mdblist-api-key";
           }
           // lib.optionalAttrs (requestIntegrations != { }) {
-            # silo polls sonarr and radarr for imports and rescans those paths
             "${autoscanPlugin}" = { };
           };
           ai_providers = {
             ${aiProvider} = {
               type = "custom";
-              # silo refuses a name another provider id has; "llama-cpp" is the
-              # provider silo-sync used to create on nixbox
+              # distinct from legacy "llama-cpp" provider id
               name = "llama.cpp";
               base_url = "http://${llamaCpp.host}:${toString llamaCpp.port}";
               capabilities = [
@@ -231,7 +213,6 @@ in
                 "embeddings"
               ];
             };
-            # a whisper provider's capabilities are fixed to speech
             ${speechProvider} = {
               type = "whisper";
               name = "faster-whisper";
@@ -268,30 +249,23 @@ in
             SILO_PLUGIN_CACHE_DIR = "${dataDir}/plugins";
             HOME = dataDir;
             FONTCONFIG_FILE = subtitleFonts pkgs;
-            # settings set here are stored at startup and read-only in the admin ui
             SILO_PUBLIC_URL = "https://${localHost}";
-            # clients connect via https://media.nx3.eu; :8190 is firewalled on srv
             SILO_LAN_DISCOVERY = "false";
-            # silo sits behind caddy on loopback; keep kernel tcp send-buffer
-            # autotuning instead of warning about missing CAP_NET_ADMIN
+            # avoid CAP_NET_ADMIN warning; keep kernel tcp send-buffer autotuning
             SILO_NET_TCP_SEND_BUFFER = "off";
-            # scryer's jellyfin/silo notification plugin refreshes silo over
-            # the jellyfin-compatible api on :8096
+            # used by scryer's jellyfin/silo notification plugin
             SILO_JELLYFIN_ENABLED = "true";
             SILO_JELLYFIN_PUBLIC_URL = "https://${jellyfinHost}";
             SILO_AUDIOBOOKSHELF_ENABLED = "false";
             SILO_SMTP_ENABLED = "true";
-            # port 587 is starttls
             SILO_SMTP_SECURITY = "starttls";
             SILO_SMTP_PASSWORD_FILE = "${credentialsDir}/smtp-password";
-            # keep pre-migration and nightly backups bounded alongside borg
             SILO_BACKUP_ENABLED = "true";
             SILO_BACKUP_KEEP = "3";
             SILO_BACKUP_INCLUDE_INTRO_FINGERPRINTS = "false";
             SILO_METRICS_LISTEN = "127.0.0.1:${toString metricsPort}";
             SILO_CONFIG_FILE = settingsFormat.generate "silo-config.json" config.services.silo.settings;
-            # offload video transcoding to nixworker's arc b50; keep auto hw accel
-            # on nixbox only as fallback when nixworker is unreachable
+            # local hw accel fallback when nixworker is unreachable
             SILO_HW_ACCEL = "auto";
             SILO_TRANSCODE_NODES_FILE = settingsFormat.generate "silo-transcode-nodes.json" {
               apiVersion = 1;
@@ -329,12 +303,10 @@ in
             ExecStart = lib.getExe pkgs.local.silo-server;
             # the restart button in the admin ui exits cleanly
             Restart = "always";
-            # transcodes go to /tmp/silo-transcode
             PrivateTmp = true;
 
             NoNewPrivileges = true;
             CapabilityBoundingSet = "";
-            # allow nvidia gpu fallback when nixworker is unreachable
             DeviceAllow = [
               "char-nvidia-uvm"
               "char-nvidia-frontend"
@@ -371,8 +343,6 @@ in
           };
         };
 
-        # --- settings ---
-
         clan.core.vars.generators.silo-api = {
           prompts.api-key = {
             description = "silo admin api key (https://${localHost}/admin/api-keys, full access)";
@@ -382,7 +352,6 @@ in
           files.api-key.restartUnits = [ "silo-sync.service" ];
         };
 
-        # online subtitle search; opensubtitles needs a login, subsource a key
         clan.core.vars.generators.silo-subtitles = {
           prompts = {
             opensubtitles-username = {
@@ -457,8 +426,6 @@ in
           }
         ];
 
-        # silo keeps its settings in the database; only the fields sent here
-        # are forced, anything else set in the admin ui survives
         systemd.services.silo-sync = {
           description = "sync settings into silo";
           after = [ "silo.service" ] ++ arrKeyUnits ++ lib.optional scryerEnabled "scryer.service";
@@ -468,8 +435,7 @@ in
             SupplementaryGroups = map (name: "${name}-api") (lib.attrNames requestIntegrations);
             Type = "oneshot";
             RemainAfterExit = true;
-            # migrations can run up to SILO_MIGRATE_TIMEOUT (20m) before the
-            # listener opens, plus plugin provisioning
+            # SILO_MIGRATE_TIMEOUT (20m) + plugin provisioning
             TimeoutStartSec = "25min";
             DynamicUser = true;
             LoadCredential = [
@@ -499,15 +465,12 @@ in
                 ]
               }
 
-              # secrets reach curl and jq through files and the environment:
-              # argv is world-readable in /proc/<pid>/cmdline
+              # pass secrets via files/env, not argv (/proc/<pid>/cmdline)
               umask 077
               printf 'Authorization: Bearer %s\n' "$(cat "$CREDENTIALS_DIRECTORY/api-key")" > /tmp/api-key.header
               base=${apiUrl}
 
-              # --retry: an api key is limited to 20 requests a second, and
-              # silo answers 429 above that. buffer stdin to a file when @- is
-              # used because curl cannot rewind a pipe on retry
+              # buffer stdin for --retry (silo rate-limits at 20 req/s; curl cannot rewind pipes)
               api() {
                 method=$1
                 path=$2
@@ -524,7 +487,6 @@ in
                 curl -sfS --retry 5 -X "$method" -H @/tmp/api-key.header -H 'Content-Type: application/json' "''${args[@]}" "$base$path"
               }
 
-              # migrations run before the listener starts (SILO_MIGRATE_TIMEOUT=20m)
               ready=""
               for _ in $(seq 600); do
                 if curl -sf ${listenUrl}/api/v1/ready >/dev/null; then
@@ -538,7 +500,6 @@ in
                 exit 1
               fi
 
-              # the deployment document's plugins install after the listener starts
               for _ in $(seq 150); do
                 status=$(api GET /admin/plugins/provisioning-status)
                 if jq -e 'all(.items[]; .state != "pending")' <<<"$status" >/dev/null; then
@@ -553,7 +514,6 @@ in
                 exit 1
               fi
 
-              # prints the installation id of a plugin, installing it when missing
               plugin() {
                 id=$(api GET /admin/plugins/installations \
                   | jq -r --arg plugin "$1" '.items[] | select(.plugin_id == $plugin) | .id')
@@ -571,17 +531,13 @@ in
               }
 
               ${lib.optionalString (requestIntegrations != { }) ''
-                # requests: the router plugin is in the approved community catalog
                 api PUT /admin/plugins/catalog-settings -H 'If-Match: *' \
                   --data-binary '{"include_approved_community_plugins": true}' >/dev/null
                 router=$(plugin ${requestsPlugin})
 
-                # upserts one request integration by name. the quality profile id
-                # is looked up by name, because the id differs per install
                 integration() {
                   name=$1
-                  # *-api.service only waits for config.xml; wait for the http
-                  # listener before silo queries quality profiles
+                  # *-api.service only waits for config.xml, not the http listener
                   curl -sf --retry 60 --retry-delay 1 --retry-connrefused "$2/ping" >/dev/null
                   jq -n --arg installation "$router" --arg name "$name" --arg url "$2" \
                     --rawfile key "/run/arr-api-keys/$name/api-key" '{
@@ -615,8 +571,6 @@ in
                   ) requestIntegrations
                 )}
 
-                # autoscan reads sonarr and radarr through the request
-                # integrations' credentials
                 autoscan() {
                   name=$1
                   connection=$(api GET /admin/autoscan/connections \
@@ -652,7 +606,6 @@ in
               ''}
 
               ${lib.optionalString scryerEnabled ''
-                # install or upgrade the packaged scryer request router plugin
                 scryer_inst=$(api GET /admin/plugins/installations \
                   | jq -r --arg plugin "${scryerPlugin}" --arg ver "${scryerPluginPkg.version}" \
                     '.items[] | select(.plugin_id == $plugin and .version == $ver) | .id')
@@ -686,13 +639,10 @@ in
                 fi
                 echo "synced request integration scryer"
 
-                # route movie and series requests to scryer (standard mode picks the enabled integration)
                 api PUT /admin/request-routing -H 'If-Match: *' \
                   --data-binary '{"mode": "standard"}' >/dev/null
                 echo "routed movie and series requests to scryer"
 
-                # disable any leftover sonarr/radarr request integrations and
-                # autoscan sources when those services are off
                 for legacy in ${
                   lib.concatStringsSep " " (
                     lib.filter (n: !config.services.${n}.enable) [
@@ -743,8 +693,7 @@ in
                 echo "enabled requests"
               ''}
 
-              # an audiobook or ebook library created before its metadata plugin
-              # has no provider chain, and an install only appends to chains that exist
+              # backfill provider chains for libraries created before metadata plugins
               api GET /libraries | jq -r '.items[] | select(.type == "audiobooks" or .type == "ebooks") | "\(.id) \(.type)"' | while read -r id lib_type; do
                 [ "$(api GET "/libraries/$id/providers" | jq '.levels | length')" = 0 ] || continue
                 chain=$(api GET "/libraries/provider-defaults?library_type=$lib_type" | jq -c '{
@@ -758,8 +707,6 @@ in
                 echo "set the provider chain of $lib_type library $id"
               done
 
-              # subtitle providers: reads a provider configuration from stdin and
-              # saves it with the validator silo returns for the stored one
               subtitle_provider() {
                 api GET "/admin/subtitle-providers/$1" -o /dev/null -D /tmp/subtitle-provider.headers
                 etag=$(tr -d '\r' < /tmp/subtitle-provider.headers | sed -n 's/^[Ee][Tt]ag: //p')
@@ -797,7 +744,6 @@ in
               }' | api PUT /admin/settings -H 'If-Match: *' --data-binary @-)
               echo "updated settings"
 
-              # the embedding engine is built at startup
               if [ "$(jq -r .restart_required <<<"$result")" = true ]; then
                 api POST /admin/server/restart --data-binary '{"reason": "settings sync"}' >/dev/null
                 echo "restarted silo for: $(jq -r '.restart_required_keys | join(", ")' <<<"$result")"
@@ -805,8 +751,6 @@ in
             '';
           };
         };
-
-        # --- database ---
 
         services.postgresql.extensions = ps: [ ps.pgvector ];
 
@@ -817,8 +761,7 @@ in
           restore.stopOnRestore = [ "silo.service" ];
         };
 
-        # pgvector is not a trusted extension, so the database owner cannot
-        # create it in the migrations
+        # pgvector is untrusted so the db owner cannot create it in migrations
         systemd.services.silo-postgresql-extensions = {
           description = "create the pgvector extension for silo";
           after = [ "postgresql.service" ];
@@ -830,8 +773,6 @@ in
             ExecStart = "${lib.getExe' config.services.postgresql.package "psql"} -d silo -c 'CREATE EXTENSION IF NOT EXISTS vector'";
           };
         };
-
-        # --- homepage ---
 
         services.homepage-dashboard.services = [
           {
@@ -848,8 +789,6 @@ in
           }
         ];
 
-        # --- gatus ---
-
         services.gatus.settings.endpoints = [
           {
             name = "Silo";
@@ -861,8 +800,6 @@ in
           }
         ];
 
-        # --- metrics ---
-
         services.telegraf.extraConfig.inputs.prometheus = lib.mkIf config.services.telegraf.enable [
           {
             urls = [ "http://127.0.0.1:${toString metricsPort}/metrics" ];
@@ -870,9 +807,6 @@ in
           }
         ];
 
-        # --- caddy ---
-
-        # no proxy-auth - silo has built-in auth
         services.caddy.virtualHosts.${localHost} = {
           serverAliases = [ legacyHost ];
           extraConfig = ''
@@ -899,8 +833,6 @@ in
       };
     };
 
-  # remote video transcode worker for silo; runs on nixworker's intel arc b50
-  # and streams source bytes over the lan from nixbox (no media mount or db)
   flake.modules.nixos.siloTranscodeNode =
     {
       config,
@@ -915,9 +847,7 @@ in
       nodeUrl = "http://${flake-self.hosts.nixworker.lan}:${toString transcodePort}";
       # intel arc b50 (0x8086); keeps transcoding off the amd igpu
       hwDeviceByPath = "/dev/dri/by-path/pci-0000:0a:00.0-render";
-      # resolve the pci symlink to /dev/dri/renderD* at start: gpudetect's
-      # isIntelDevice checks /sys/class/drm/<base>/device/vendor and skips qsv
-      # when given a by-path symlink, and nodemetrics keys sessions by renderD*
+      # resolve by-path symlink to renderD*: gpudetect and nodemetrics require the renderD* name
       startScript = pkgs.writeShellScript "silo-transcode-start" ''
         set -eu
         ${lib.getExe' pkgs.coreutils "mkdir"} -p /tmp/silo-transcode
@@ -947,9 +877,7 @@ in
           SILO_NODE_HW_ACCEL = "auto";
           # cap concurrent transcodes on the arc b50 shared with ggml-rpc-server and immich-ml
           SILO_NODE_MAX_TRANSCODES = "4";
-          # align drain timeout with TimeoutStopSec (+1m margin)
           SILO_NODE_DRAIN_TIMEOUT = "2m";
-          # keep kernel tcp send-buffer autotuning without CAP_NET_ADMIN
           SILO_NET_TCP_SEND_BUFFER = "off";
           LIBVA_DRIVER_NAME = "iHD";
           FONTCONFIG_FILE = subtitleFonts pkgs;
@@ -1011,7 +939,6 @@ in
         }
       ];
 
-      # only the silo core on nixbox dials the transcode node on the lan
       networking.firewall.extraInputRules = ''
         ip saddr ${flake-self.hosts.nixbox.lan} tcp dport ${toString transcodePort} accept
       '';

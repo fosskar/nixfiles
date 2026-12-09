@@ -5,13 +5,8 @@
       ...
     }:
     {
-      # smartcard support
       services.pcscd.enable = true;
 
-      # card access is polkit-mediated via the pcsclite-with-polkit socket,
-      # and the daemon reaches the device through its own pcscd group.
-
-      # udev rules
       services.udev.packages = [
         pkgs.yubikey-personalization
       ];

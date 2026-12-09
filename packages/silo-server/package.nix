@@ -48,8 +48,7 @@ let
       pnpmConfigHook
     ];
 
-    # `pnpm run build` typechecks first with tsrs, a prebuilt binary that does
-    # not run on nixos
+    # Skip pnpm run build: it runs prebuilt tsrs binary which fails on NixOS.
     buildPhase = ''
       runHook preBuild
       pnpm exec vite build

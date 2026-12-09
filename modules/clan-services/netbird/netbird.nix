@@ -77,8 +77,6 @@
                   self.modules.nixos.traefik
                 ];
 
-                # cross-host: the server role authors homepage and gatus options on its target;
-                # the dashboard and monitoring hosts collect them.
                 services.homepage-dashboard.services = [
                   {
                     "management" = [
@@ -104,7 +102,6 @@
                   }
                 ];
 
-                # server secrets
                 clan.core.vars.generators.netbird-server = {
                   files."relay-secret" = { };
                   files."encryption-key" = { };
@@ -119,13 +116,11 @@
                   script = ''
                     openssl rand -hex 32 | tr -d '\n' > "$out/relay-secret"
                     openssl rand -base64 32 | tr -d '\n' > "$out/encryption-key"
-                    # generate owner password and its bcrypt hash for embedded IdP
                     openssl rand -base64 24 | tr -d '\n' > "$out/owner-password"
                     htpasswd -bnBC 10 "" "$(cat "$out/owner-password")" | tr -d ':\n' > "$out/owner-password-hash"
                   '';
                 };
 
-                # combined server (management + signal + relay + embedded IdP)
                 services.netbird.server = {
                   enable = true;
                   inherit (settings) domain;
@@ -137,7 +132,6 @@
                     config.clan.core.vars.generators.netbird-server.files."owner-password-hash".path;
                 };
 
-                # dashboard
                 services.netbird.server.dashboard = {
                   enable = true;
                   package = pkgs.netbird-dashboard;
@@ -151,13 +145,11 @@
                     AUTH_SILENT_REDIRECT_URI = "/nb-silent-auth";
                     NETBIRD_TOKEN_SOURCE = "idToken";
                     USE_AUTH0 = false;
-                    # sidebar hides agent network unless this build flag or the
-                    # account setting dashboard_features.agent_network is true
+                    # required to show agent network in sidebar
                     NETBIRD_AGENT_NETWORK_ENABLED = true;
                   };
                 };
 
-                # reverse proxy + traefik frontend
                 services.netbird.server.proxy = {
                   enable = true;
                   package = pkgs.netbird-proxy;
@@ -259,9 +251,7 @@
                 imports = [ self.modules.nixos.netbirdClient ];
 
                 config = {
-                  # setup key secret
                   clan.core.vars.generators.netbird-client = {
-                    # shared setup key across clients
                     share = true;
                     files."setup-key" = { };
                     prompts.setup-key = {
@@ -296,8 +286,7 @@
                     };
                   };
 
-                  # the login script already checks NeedsLogin status before acting,
-                  # so the state.json guard is unnecessary and prevents re-auth on expired sessions
+                  # drop upstream state.json guard so expired sessions can re-auth
                   systemd.services.netbird-login = {
                     script = lib.mkForce ''
                       set -x
@@ -307,15 +296,13 @@
                       }
 
                       main() {
-                        # grep for `: Connected` as well, as `Connected` appears other
-                        # places even when not connected, and before NeedsLogin
+                        # match `: Connected` specifically; bare `Connected` appears before NeedsLogin
                         until get_status | grep --quiet ': Connected\|NeedsLogin' ; do
                           sleep 1
                         done
 
                         if get_status | grep --quiet 'NeedsLogin' || ${lib.boolToString (sshArgs != [ ])}; then
-                          # setup key is in $NB_SETUP_KEY_FILE, and is
-                          # automatically picked up by the cli
+                          # cli reads $NB_SETUP_KEY_FILE automatically
                           ${config.services.netbird.clients.default.wrapper}/bin/netbird up ${lib.escapeShellArgs sshArgs}
                         fi
                       }

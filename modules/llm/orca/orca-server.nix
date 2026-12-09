@@ -1,8 +1,5 @@
 _: {
-  # binds 0.0.0.0 only (no bind flag, no ipv6), so the ipv6-only clan networks
-  # cannot reach it; clients dial the netbird ipv4 address. the port stays out
-  # of the nixos firewall, which never sees netbird traffic.
-  # pairing url: journalctl --user -u orca-server
+  # Binds IPv4 0.0.0.0 only; clients dial NetBird IPv4 (pairing URL in user journal).
   flake.modules.homeManager.orcaServer =
     {
       inputs,
@@ -22,19 +19,13 @@ _: {
         llmPackages.agent-browser
       ];
 
-      # stubs from stablyai/orca v1.4.224 skills/; they load the version-matched
-      # guide from the orca binary. computer-use is left out: on a headless
-      # server it would drive nixworker, not the client's desktop
+      # Stubs from stablyai/orca v1.4.224; computer-use omitted on headless server.
       llm.externalSkills = {
         orchestration = ./skills/orchestration/SKILL.md;
         orca-cli = ./skills/orca-cli/SKILL.md;
       };
 
-      # orca serve starts a private Xvfb on :99 for its browser panes and leaks
-      # DISPLAY into terminals; with it set, pi copies to that invisible X
-      # clipboard instead of using OSC 52. orca also gives each worktree its
-      # own fish history (fish_history=orca_<id>); switch back to the shared
-      # one, session "fish" (file fish_history; "default" is a new empty session)
+      # Unset leaked Xvfb :99 (breaks OSC 52 clipboard) and use shared fish history.
       programs.fish.interactiveShellInit = ''
         if test "$TERM_PROGRAM" = Orca; and test "$DISPLAY" = :99
           set -e DISPLAY
@@ -49,13 +40,11 @@ _: {
         Service = {
           ExecStart = "${orca}/bin/orca serve --port 6768 --pairing-address ${pairingAddress}";
           WorkingDirectory = "%h";
-          # home-manager user units get no PATH; agents (pi, omp, claude) and
-          # their tools come from the user and system profiles
+          # HM user units lack PATH; expose user and system profiles for agents.
           Environment = [
             "PATH=/run/wrappers/bin:/etc/profiles/per-user/%u/bin:/run/current-system/sw/bin"
             "ORCA_TELEMETRY_DISABLED=1"
-            # orca's terminal never answers fish's primary device attribute
-            # query, so every new shell would stall 10s and print a warning
+            # Orca terminal ignores fish's DA1 query, causing a 10s startup stall.
             "fish_features=no-query-term"
           ];
           Restart = "on-failure";

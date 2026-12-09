@@ -27,8 +27,7 @@
 
   unitName = name: forward: "${name}-forward-${toString forward.listenPort}";
 
-  # the relay only reaches the sandbox's own address; the bridge is the
-  # only network it can see
+  # relay only reaches the sandbox IP on the bridge
   hardening = ip: {
     StandardInput = "socket";
     StandardError = "journal";

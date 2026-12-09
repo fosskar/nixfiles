@@ -48,8 +48,7 @@
         services.zfs = lib.mkIf config.boot.zfs.enabled {
           autoScrub.enable = lib.mkDefault true;
           trim.enable = lib.mkDefault true;
-          # zed mail auto-enables when msmtp's sendmail wrapper is present
-          # (services.zfs.zed.enableMail default). only the recipient is missing.
+          # zed mail auto-enables when msmtp sendmail exists; only recipient is needed
           zed.settings = {
             ZED_EMAIL_ADDR = [ "zfs@${flake-self.domains.local}" ];
             ZED_NOTIFY_VERBOSE = true;

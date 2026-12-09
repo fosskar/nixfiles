@@ -25,9 +25,7 @@
         lanzaboote = {
           enable = true;
           inherit pkiBundle;
-          # firmware updates (e.g. Framework BIOS) wipe enrolled secure boot
-          # keys, dropping firmware to setup mode; systemd-boot then re-enrolls
-          # the staged keys automatically instead of failing to boot.
+          # re-enroll staged keys automatically if BIOS updates wipe secure boot keys
           autoEnrollKeys.enable = true;
         };
       };

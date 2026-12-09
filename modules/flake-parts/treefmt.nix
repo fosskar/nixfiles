@@ -16,8 +16,7 @@
       '';
     in
     {
-      # don't expose as flake check; nixbot would gate PR merge on it.
-      # run via `nix fmt` instead.
+      # Not exposed as a flake check so nixbot does not gate merges on it; run via `nix fmt`.
       formatter = pkgs.treefmt.withConfig {
         imports = [ inputs.ai-tells-lint.treefmtModules.default ];
 

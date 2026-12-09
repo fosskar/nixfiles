@@ -25,26 +25,25 @@ _: {
         ];
         userSettings = {
           theme = "VSCode Dark Modern";
-          # transparent window; niri provides blur through its window-rule.
-          # `blurred` asks Zed/GPUI to use a Wayland blur protocol, which niri does not expose here.
+          # Use transparent + compositor blur; niri lacks the Wayland blur protocol Zed expects.
           "experimental.theme_overrides" = {
             "background.appearance" = "transparent";
-            "background" = "${t.dark.bg.base}CC"; # window base
+            "background" = "${t.dark.bg.base}CC";
 
-            "panel.background" = "#00000000"; # panels: project, agent, sidebar content
-            "status_bar.background" = "${t.dark.bg.base}CC"; # bottom bar
-            "title_bar.background" = "${t.dark.bg.base}CC"; # top bar and sidebar/threads header
-            "title_bar.inactive_background" = "${t.dark.bg.base}CC"; # when Zed is not focused
-            "editor.background" = "#00000040"; # code area
-            "editor.gutter.background" = "#00000040"; # line number gutter
-            "elevated_surface.background" = "${t.dark.bg.base}D9"; # right-click popups
-            "ghost_element.background" = "#00000033"; # contrast behind buttons/areas
-            "tab_bar.background" = "#00000033"; # tab bars
-            "tab.active_background" = "#00000000"; # active tab
-            "tab.inactive_background" = "#00000040"; # inactive tabs
-            "terminal.ansi.background" = "#00000000"; # terminal ANSI default background
-            "terminal.background" = "#00000000"; # terminal pane background
-            "toolbar.background" = "#00000033"; # breadcrumbs/toolbars
+            "panel.background" = "#00000000";
+            "status_bar.background" = "${t.dark.bg.base}CC";
+            "title_bar.background" = "${t.dark.bg.base}CC";
+            "title_bar.inactive_background" = "${t.dark.bg.base}CC";
+            "editor.background" = "#00000040";
+            "editor.gutter.background" = "#00000040";
+            "elevated_surface.background" = "${t.dark.bg.base}D9";
+            "ghost_element.background" = "#00000033";
+            "tab_bar.background" = "#00000033";
+            "tab.active_background" = "#00000000";
+            "tab.inactive_background" = "#00000040";
+            "terminal.ansi.background" = "#00000000";
+            "terminal.background" = "#00000000";
+            "toolbar.background" = "#00000033";
 
             "error" = "${t.dark.semantic.error}40";
             "warning" = "${t.dark.semantic.warning}40";
@@ -90,7 +89,6 @@ _: {
             };
           };
           icon_theme = "Material Icon Theme";
-          #vim_mode = true;
           buffer_font_family = self.themes.${self.theme}.fonts.mono;
           buffer_line_height = "standard";
           ui_font_family = self.themes.${self.theme}.fonts.sans;
@@ -168,7 +166,6 @@ _: {
             "**/Thumbs.db"
             "**/.classpath"
             "**/.settings"
-            #
             "**/out"
             "**/dist"
             "**/.husky"
@@ -187,9 +184,6 @@ _: {
             hour_format = "hour24";
           };
           terminal = {
-            #env = {
-            #  EDITOR = "zeditor";
-            #};
             scrollbar = {
               show = "never";
             };
@@ -289,7 +283,7 @@ _: {
             };
             YAML = {
               formatter = "language_server";
-              # this fixes wrong error for multiple manifest documents in a single .yaml file. docker-compose extensions fault
+              # Avoid false multi-document YAML errors from docker-compose LSP.
               language_servers = [
                 "yaml-language-server"
                 "!docker-compose"
@@ -354,7 +348,8 @@ _: {
                     ignoredMessages = { };
                   };
                   yamlls = {
-                    enabled = false; # cant be enabled breaks when using non standard kubernetes yaml schemas and i dont want to add on every file a customcrd schema mal abgesehen davon that not every crd has its own schema
+                    # Breaks on custom Kubernetes CRDs without schemas.
+                    enabled = false;
                   };
                 };
               };

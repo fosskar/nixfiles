@@ -15,8 +15,6 @@
     in
     {
       config = {
-        # --- service ---
-
         services.seerr = {
           enable = true;
           port = listenPort;
@@ -27,8 +25,6 @@
           environment.HOST = listenAddress;
           serviceConfig.UMask = "0027";
         };
-
-        # --- homepage ---
 
         services.homepage-dashboard.services = [
           {
@@ -45,8 +41,6 @@
           }
         ];
 
-        # --- gatus ---
-
         services.gatus.settings.endpoints = [
           {
             name = "Seerr";
@@ -58,14 +52,9 @@
           }
         ];
 
-        # --- caddy ---
-
-        # no proxy-auth - seerr has built-in auth
         services.caddy.virtualHosts.${localHost}.extraConfig = ''
           reverse_proxy ${listenUrl}
         '';
-
-        # --- backup ---
 
         clan.core.state.seerr = {
           folders = [ "/var/backup/seerr" ];

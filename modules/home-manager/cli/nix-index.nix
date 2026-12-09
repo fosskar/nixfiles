@@ -1,6 +1,5 @@
 {
   flake.modules.homeManager.nixIndex =
-    # pre-built index for nix-locate, comma (`, htop`), and command-not-found suggestions
     {
       inputs,
       ...

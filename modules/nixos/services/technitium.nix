@@ -1,9 +1,6 @@
 {
   flake.modules.nixos.technitium =
-    # filtering recursive resolver for netbird peers. technitium keeps its
-    # config in binary files under the state dir and reads DNS_SERVER_* env
-    # only on first start, so settings are pushed through the http api after
-    # every start instead.
+    # technitium reads DNS_SERVER_* only on first start, so settings are pushed via http api
     {
       config,
       lib,
@@ -18,9 +15,7 @@
       netbirdHost = "gateway.nb.${flake-self.domains.public}";
       settings = {
         dnsServerDomain = netbirdHost;
-        # netbird owns wt0:53 and resolved owns 127.0.0.53, hence the own port;
-        # nothing opens it in the firewall, so only the mesh reaches it (netbird
-        # bypasses the nixos firewall for wt0, see docs/netbird-exposure.md)
+        # own port to avoid netbird (wt0:53) and resolved (127.0.0.53)
         dnsServerLocalEndPoints = "0.0.0.0:${toString dnsPort},[::]:${toString dnsPort}";
         webServiceLocalAddresses = "0.0.0.0,[::]";
         webServiceHttpPort = toString webPort;
@@ -32,8 +27,7 @@
         enableBlocking = "true";
         blockingType = "NxDomain";
         blockListUpdateIntervalHours = "24";
-        # same lists as the home router (openwrt/devices/router/files/adguardhome.yaml);
-        # a leading ! marks an allow list
+        # mirrors openwrt/devices/router/files/adguardhome.yaml; leading ! is allow list
         blockListUrls = lib.concatStringsSep "," [
           "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.medium.txt"
           "https://adguardteam.github.io/HostlistsRegistry/assets/filter_51.txt"
@@ -59,8 +53,6 @@
           '';
         };
 
-        # first start: technitium seeds the admin password from this file, so the
-        # stock admin/admin login never exists on this host
         systemd.services.technitium-dns-server = {
           environment.DNS_SERVER_ADMIN_PASSWORD_FILE = "%d/admin-password";
           serviceConfig.LoadCredential = [
@@ -87,8 +79,7 @@
           };
           script = ''
             set -euo pipefail
-            # the password and token reach curl through files: argv is
-            # world-readable in /proc/<pid>/cmdline
+            # pass secrets via files, not argv (/proc/<pid>/cmdline)
             umask 077
             password_file="$CREDENTIALS_DIRECTORY/admin-password"
 
@@ -105,7 +96,6 @@
               exit 1
             fi
 
-            # $1 is a curl --data-urlencode argument: pass@<file> or the literal default
             login() {
               curl -sf --data-urlencode user=admin --data-urlencode "$1" "${api}/user/login" \
                 | jq -r 'select(.status == "ok") | "Authorization: Bearer \(.token)"'
@@ -130,7 +120,6 @@
           '';
         };
 
-        # --- homepage ---
         services.homepage-dashboard.services = [
           {
             "admin" = [
@@ -146,7 +135,6 @@
           }
         ];
 
-        # --- gatus ---
         services.gatus.settings.endpoints = [
           {
             name = "Technitium DNS";
@@ -157,9 +145,6 @@
             interval = "5m";
           }
         ];
-
-        # DynamicUser service: state lives in /var/lib/private/technitium-dns-server,
-        # covered by host-level /var/lib preservation.
       };
     };
 }

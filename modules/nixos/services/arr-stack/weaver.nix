@@ -40,8 +40,7 @@
       startScript = pkgs.writeShellScript "weaver-start" ''
         set -eu
         export PATH=${lib.makeBinPath [ pkgs.coreutils ]}
-        # seed weaver.toml only on a blank state dir; weaver migrates it into
-        # ${stateDir}/weaver.db and renames it to weaver.toml.migrated
+        # seed weaver.toml only on a blank state dir; weaver migrates it into weaver.db
         if [ ! -f "${stateDir}/weaver.db" ]; then
           umask 077
           cfg="${stateDir}/weaver.toml"
@@ -82,8 +81,6 @@
     in
     {
       config = {
-        # --- secrets ---
-
         clan.core.vars.generators.weaver-api = {
           prompts.api-key = {
             description = "weaver api key (https://${localHost}, Settings -> API keys)";
@@ -95,8 +92,6 @@
           ]
           ++ lib.optional config.services.shelfmark.enable "shelfmark.service";
         };
-
-        # --- service ---
 
         systemd.services.weaver = {
           description = "Weaver Usenet and torrent downloader";
@@ -120,7 +115,6 @@
             ExecStart = startScript;
             DynamicUser = true;
             Group = "media";
-            # DynamicUser implies ProtectSystem=strict
             ReadWritePaths = [
               "${mediaRoot}/downloads"
             ];
@@ -140,15 +134,11 @@
           };
         };
 
-        # --- tinyauth ---
-
         services.tinyauth.settings = lib.mkIf config.services.tinyauth.enable {
           APPS_WEAVER_CONFIG_DOMAIN = localHost;
           APPS_WEAVER_OAUTH_GROUPS = "admin";
           APPS_WEAVER_PATH_ALLOW = "^/(graphql|jsonrpc|api|health).*";
         };
-
-        # --- homepage ---
 
         services.homepage-dashboard.services = [
           {
@@ -165,12 +155,10 @@
           }
         ];
 
-        # --- gatus ---
-
         services.gatus.settings.endpoints = [
           {
             name = "Weaver";
-            # backend check on purpose: the edge is forward-auth, tinyauth answers 302 without reaching the service
+            # check backend directly; edge tinyauth returns 302
             url = listenUrl;
             enabled = true;
             alerts = [ { type = "matrix"; } ];
@@ -179,14 +167,10 @@
           }
         ];
 
-        # --- caddy ---
-
         services.caddy.virtualHosts.${localHost}.extraConfig = ''
           ${lib.optionalString config.services.tinyauth.enable "import tinyauth"}
           reverse_proxy ${listenUrl}
         '';
-
-        # --- backup ---
 
         clan.core.state.weaver = {
           folders = [ "/var/backup/weaver" ];

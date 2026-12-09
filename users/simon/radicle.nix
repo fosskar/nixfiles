@@ -3,9 +3,7 @@
   services.radicle.node.lazy.enable = true;
 
   home.packages = [
-    # disabled: pulls playwright-browsers, and playwright-webkit fails
-    # autoPatchelf on libmanette-0.2.so.0 since playwright 1.63.0
-    # pkgs.radicle-desktop
+    # pkgs.radicle-desktop disabled: playwright-webkit fails autoPatchelf on libmanette-0.2.so.0.
     # one-shot identity fetch from proton-pass on new machine; needs prior `pass-cli login`
     (pkgs.writeShellScriptBin "radicle-fetch-key" ''
       set -euo pipefail

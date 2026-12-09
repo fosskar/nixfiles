@@ -7,18 +7,11 @@
 
       security.sudo-rs.wheelNeedsPassword = false;
 
-      # dconf - settings backend for GTK/GNOME apps
       programs.dconf.enable = true;
-
-      # gvfs: network shares/MTP/trash for non-kde file managers
       services.gvfs.enable = lib.mkDefault true;
-
-      # gnome-disks - disk management GUI (uses gvfs/udisks)
       programs.gnome-disks.enable = lib.mkDefault true;
 
-      # nixpkgs' graphical-desktop.nix defaults speech-dispatcher on for any
-      # graphical session (screen-reader support); its closure is 1.3 GB of
-      # espeak-ng and mbrola voices and nothing here speaks
+      # graphical-desktop.nix defaults speechd on (1.3 GB of espeak-ng/mbrola voices)
       services.speechd.enable = false;
 
       environment = {

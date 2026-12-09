@@ -8,8 +8,7 @@
   bash,
 }:
 let
-  # these four are not in nixpkgs. pypi wheels, because sentencex and
-  # pipecat-resampler are rust and loudness is c++ behind python bindings
+  # Not in nixpkgs; use PyPI wheels (rust/c++ extensions behind python bindings).
   wheel =
     {
       pname,

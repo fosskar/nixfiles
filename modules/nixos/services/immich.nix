@@ -46,8 +46,6 @@ in
         '';
       };
 
-      # maps authelia group membership to the immich role claim consumed
-      # via oauth.roleClaim below
       services.authelia.instances.main.settings = {
         definitions.user_attributes.immich_role.expression = ''"admin" in groups ? "admin" : "user"'';
         identity_providers.oidc.claims_policies.immich_policy.custom_claims.immich_role.attribute =
@@ -99,8 +97,7 @@ in
           "/dev/nvidia-uvm-tools"
         ];
 
-        # offloaded to immichMl on nixworker (Intel Arc Pro B50) so ML does not
-        # contend for VRAM with resident llama-cpp, stt-server, and tts-server
+        # offloaded to immichMl on nixworker to avoid VRAM contention
         machine-learning.enable = false;
 
         environment = {
@@ -176,8 +173,7 @@ in
         };
       };
 
-      # the nixpkgs unit only requires /var/lib/immich; without this a failed
-      # media mount lets immich write into the empty mount point
+      # nixpkgs unit only requires /var/lib/immich; guard media mount too
       systemd.services.immich-server.unitConfig.RequiresMountsFor = [
         config.services.immich.mediaLocation
       ];
@@ -282,7 +278,7 @@ in
           XDG_CACHE_HOME = cacheDir;
           MACHINE_LEARNING_MODEL_REVISION = "v2";
           OCL_ICD_VENDORS = "/run/opengl-driver/etc/OpenCL/vendors";
-          # gunicorn 26 creates a control socket under $HOME/.gunicorn; DynamicUser has no writable home
+          # gunicorn 26 needs writable $HOME/.gunicorn; DynamicUser has none
           GUNICORN_CMD_ARGS = "--no-control-socket";
         };
         serviceConfig = {

@@ -2,10 +2,6 @@
   flake.modules.nixos.server =
     { lib, ... }:
     {
-      # srvos.server already sets: stub-ld=false, configurationLimit=5,
-      # enableEmergencyMode=false, sleep AllowSuspend/AllowHibernation="no",
-      # systemd watchdogs, BROWSER="echo", fontconfig=false, xdg.*=false, UTC
-
       # nixos-facter enables bluetooth when hardware is detected (e.g. nixworker)
       hardware.facter.detected.bluetooth.enable = false;
       hardware.bluetooth.enable = lib.mkForce false;

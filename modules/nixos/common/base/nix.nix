@@ -7,10 +7,6 @@
       ...
     }:
     {
-      # srvos.common sets: channel.enable=false, trusted-users, optimise.automatic,
-      # daemon CPU/IO sched, nix-daemon OOMScoreAdjust, nix-command/flakes,
-      # builders-use-substitutes, connect-timeout, fallback, min-free/max-free
-
       nix = {
         package = lib.mkDefault pkgs.nixVersions.stable;
 
@@ -27,7 +23,7 @@
 
           flake-registry = lib.mkDefault "/etc/nix/registry.json";
 
-          download-buffer-size = lib.mkDefault (256 * 1024 * 1024); # 256 MB
+          download-buffer-size = lib.mkDefault (256 * 1024 * 1024);
 
           warn-dirty = lib.mkDefault false;
 
@@ -37,7 +33,6 @@
           fsync-metadata = lib.mkDefault ((config.fileSystems."/".fsType or "") != "zfs");
         };
 
-        # disable if nh.clean or harmonia-gc is enabled (they handle gc instead)
         gc = {
           automatic = lib.mkDefault (
             !((config.programs.nh.clean.enable or false) || config.services.harmonia.gc.automatic)

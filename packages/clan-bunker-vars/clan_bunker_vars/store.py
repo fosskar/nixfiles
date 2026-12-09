@@ -758,8 +758,7 @@ class SecretStore(StoreBase):
                     RunOpts(check=False),
                 )
                 if active.returncode != 0:
-                    # first deploy on the bunker host before bunker.service exists:
-                    # seed early-boot user files from legacy sops so switch starts bunker.service
+                    # Seed early-boot user files from legacy sops on first bunker-host deploy.
                     if "users" in phases:
                         with TemporaryDirectory(
                             prefix="bunker-users-",
@@ -853,8 +852,7 @@ class SecretStore(StoreBase):
         host: Host,
         username: str,
     ) -> None:
-        # Generate client.key directly on the target workstation (private key never
-        # leaves the machine) and register only its public EndpointId as service-admin.
+        # Generate client.key on the workstation and register only its public EndpointId.
         quoted_user = shlex.quote(username)
         script = (
             "if ! command -v secret-bunker-iroh >/dev/null 2>&1; then exit 0; fi; "
@@ -874,8 +872,7 @@ class SecretStore(StoreBase):
         if lines:
             admin_endpoint_id = lines[-1]
         else:
-            # First switch on a fresh machine before secret-bunker-iroh is installed:
-            # generate a key and place it directly into ~<user>/.local/share/secret-bunker-iroh/client.key.
+            # Fresh machine before secret-bunker-iroh is installed: write client.key directly.
             home_res = host.run(
                 [
                     "sh",

@@ -6,14 +6,12 @@ import (
 	"github.com/otiai10/gosseract/v2"
 )
 
-// Word represents a detected word with its bounding box
 type Word struct {
 	Text       string
 	X, Y, W, H int
 	Confidence float64
 }
 
-// runOCR performs OCR on image data and returns detected words with bounding boxes
 func runOCR(imgData []byte) ([]Word, error) {
 	client := gosseract.NewClient()
 	defer client.Close()
@@ -21,7 +19,6 @@ func runOCR(imgData []byte) ([]Word, error) {
 	if err := client.SetImageFromBytes(imgData); err != nil {
 		return nil, fmt.Errorf("setting OCR image: %w", err)
 	}
-	// get word-level bounding boxes
 	boxes, err := client.GetBoundingBoxes(gosseract.RIL_WORD)
 	if err != nil {
 		return nil, fmt.Errorf("OCR bounding boxes: %w", err)

@@ -11,8 +11,7 @@ in
 stdenv.mkDerivation {
   inherit pname version;
 
-  # upstream's static musl build; the source build needs rust, bun and a
-  # bundled duckdb
+  # Upstream static musl build (source build needs rust, bun, and bundled duckdb).
   src = fetchurl {
     url = "https://github.com/explodingcamera/liwan/releases/download/liwan-v${version}/liwan-x86_64-unknown-linux-musl.tar.gz";
     hash = "sha256-bjA6bcoX9D7W+eoXhmMPd0Pt0lycG0T1u7xS/WFvQGE=";

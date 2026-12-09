@@ -1,6 +1,5 @@
 {
   flake.modules.nixos.netbirdServerStack =
-    # netbird reverse proxy: traefik routes + nginx dashboard + proxy service; requires modules/traefik
     {
       config,
       lib,
@@ -18,9 +17,7 @@
       inherit (cfg.crowdsec) apiKeyFile;
       tcpPorts = lib.concatMapStringsSep ", " toString ([ 443 ] ++ cfg.publicTCPPorts);
       bouncerName = "netbird-proxy";
-      # upstream emits the access line only at debug, next to several other debug
-      # lines per request; raise just that line to info so crowdsec can parse it.
-      # the decoded path can hold a newline or fake fields, so quote host and path
+      # raise access log line to info for crowdsec and %q-quote host/path against log injection
       proxyPackage =
         if cfg.crowdsec.enable then
           cfg.package.overrideAttrs (old: {
@@ -34,8 +31,6 @@
           cfg.package;
     in
     {
-      # --- options ---
-
       options.services.netbird.server.proxy = {
         enable = lib.mkEnableOption "netbird reverse proxy";
 
@@ -149,17 +144,13 @@
             }
           ];
 
-          # --- systemd ---
-
           systemd.services.crowdsec-netbird-proxy-bouncer-register = lib.mkIf cfg.crowdsec.enable {
             description = "register crowdsec netbird-proxy bouncer";
             wantedBy = [ "multi-user.target" ];
             before = [ "netbird-proxy.service" ];
             after = [ "crowdsec.service" ];
             wants = [ "crowdsec.service" ];
-            # the key comes from vars, so re-registering with it is idempotent.
-            # cscli takes the key only as an argument, which any local uid can read
-            # from /proc/<pid>/cmdline, so register only when the key changed
+            # skip re-registering unchanged keys so cscli --key isn't exposed in /proc/<pid>/cmdline
             script = ''
               cscli=${lib.getExe' config.services.crowdsec.package "cscli"}
               stamp=/var/lib/crowdsec/${bouncerName}.key.sha256
@@ -242,7 +233,6 @@
               NB_PROXY_GEO_DATA_DIR = "${stateDir}/geolocation";
               # embedded client default state dir /var/lib/netbird is root-owned; redirect
               NB_STATE_DIR = stateDir;
-              # PROXY protocol v2 from traefik passthrough: real client IPs in events
               NB_PROXY_PROXY_PROTOCOL = "true";
               NB_PROXY_TRUSTED_PROXIES = "127.0.0.1/32";
               # capability flag: allows per-service NetBird-Only access mode
@@ -278,7 +268,6 @@
               ]
               ++ lib.optional cfg.crowdsec.enable "crowdsec-api-key:${cfg.crowdsec.apiKeyFile}";
 
-              # hardening
               LockPersonality = true;
               NoNewPrivileges = true;
               PrivateDevices = true;
@@ -310,7 +299,6 @@
                 "~@privileged"
                 "~@resources"
               ];
-              # the embedded client runs in netstack mode and needs no capability
               AmbientCapabilities = [ "" ];
               CapabilityBoundingSet = [ "" ];
               # not netbird: the internet-facing proxy must not read netbird-server state
@@ -337,7 +325,6 @@
             '';
           };
 
-          # generate proxy access token on first boot
           systemd.services.netbird-proxy-token = {
             description = "generate netbird proxy access token";
             after = [ "netbird-server.service" ];
@@ -351,12 +338,10 @@
               Group = "netbird";
               StateDirectory = "netbird-server";
               UMask = "0077";
-              # pid1 writes the token into the root-only directory; the script
-              # prints nothing else on stdout
+              # pid1 writes token to root-only dir; script must print only the token on stdout
               StandardOutput = "truncate:${cfg.tokenFile}";
             };
             script = ''
-              # wait for server to be ready; /api/instance answers without auth
               ready=0
               for _ in $(seq 1 30); do
                 if ${pkgs.curl}/bin/curl -sf http://localhost:${toString cfg.serverPort}/api/instance >/dev/null 2>&1; then
@@ -380,7 +365,6 @@
             '';
           };
 
-          # parse info-level `response:` journal lines into http_access-log shape for stock http-* scenarios
           services.crowdsec.settings.parsers.s01Parse = lib.mkIf cfg.crowdsec.enable [
             {
               onsuccess = "next_stage";
@@ -439,10 +423,7 @@
             }
           ];
 
-          # signal and management.ProxyService are bidirectional grpc streams: a
-          # nonzero readTimeout/writeTimeout cuts active streams. idleTimeout
-          # only reaps idle keep-alive sockets between requests; traefik-connlimit
-          # bounds concurrent connections per source address
+          # zero read/write/responseHeader timeouts keep bidirectional grpc streams alive
           services.traefik.staticConfigOptions = {
             entryPoints.websecure = {
               allowACMEByPass = true;
@@ -458,8 +439,7 @@
             };
           };
 
-          # busiest legitimate source held 14 connections in 2026-09; group ipv6
-          # by /48 so a single allocation cannot multiply the cap across /64s
+          # cap concurrent connections per IPv4 / IPv6 /48
           networking.nftables.tables.traefik-connlimit = {
             family = "inet";
             content = ''
@@ -480,7 +460,6 @@
           services.traefik.dynamicConfigOptions = {
             http = {
               routers = {
-                # gRPC: needs h2c backend (highest priority)
                 netbird-grpc = {
                   rule = "Host(`${serverCfg.domain}`) && (PathPrefix(`/signalexchange.SignalExchange/`) || PathPrefix(`/management.ManagementService/`) || PathPrefix(`/management.ProxyService/`))";
                   service = "netbird-server-h2c";
@@ -488,7 +467,6 @@
                   tls.certResolver = "letsencrypt";
                   priority = 100;
                 };
-                # HTTP/WS: API, oauth2, relay, websocket proxies
                 netbird-backend = {
                   rule = "Host(`${serverCfg.domain}`) && (PathPrefix(`/api`) || PathPrefix(`/oauth2`) || PathPrefix(`/relay`) || PathPrefix(`/ws-proxy/`))";
                   service = "netbird-server";
@@ -496,10 +474,8 @@
                   tls.certResolver = "letsencrypt";
                   priority = 100;
                 };
-                # dashboard catch-all lives in dashboard.nix (can route via anubis)
               };
               services = {
-                # dashboard service lives in dashboard.nix, same as the router
                 netbird-server.loadBalancer.servers = [
                   { url = "http://127.0.0.1:${toString cfg.serverPort}"; }
                 ];
@@ -508,7 +484,6 @@
                 ];
               };
             };
-            # TCP passthrough for reverse proxy (catches unmatched SNI)
             tcp = {
               routers.proxy-passthrough = {
                 rule = "HostSNI(`*`)";
@@ -517,7 +492,6 @@
                 tls.passthrough = true;
                 priority = 1;
               };
-              # send PROXY protocol v2 so netbird-proxy sees the real client ip
               serversTransports.proxy-protocol-v2.proxyProtocol.version = 2;
               services.proxy-tls.loadBalancer = {
                 serversTransport = "proxy-protocol-v2";
@@ -530,7 +504,6 @@
 
         }
         // lib.optionalAttrs (options ? preservation) {
-          # --- persistence ---
           preservation.preserveAt."/persist".directories = [
             {
               directory = "/var/lib/netbird-proxy";

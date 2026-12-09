@@ -1,8 +1,5 @@
 {
-  # shared design tokens. pure metadata, like flake.domains; reachable in
-  # home-manager modules via the self specialArg. palettes live under
-  # self.themes.<name>; self.theme selects the active one, so consumers read
-  # self.themes.${self.theme}.
+  # Design tokens exposed via self.themes.${self.theme}.
   flake.theme = "grey-teal";
 
   flake.themes.grey-teal = {

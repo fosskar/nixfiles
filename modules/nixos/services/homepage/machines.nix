@@ -1,7 +1,4 @@
 {
-  # machines tab: an export job reads the local beszel hub as its readonly
-  # reader (beszel clan service) into machines.json; machines.js renders it
-  # over the beszel module's machine tiles
   flake.modules.nixos.homepage =
     {
       config,
@@ -14,8 +11,6 @@
       hub = config.services.beszel.hub;
       api = "http://${hub.host}:${toString hub.port}/api";
 
-      # beszel collects no addresses; flake.hosts, flake.router, and flake.ap
-      # hold the static ones, keyed by beszel system name
       toAddresses = lib.mapAttrsToList (label: address: { inherit label address; });
       addresses = lib.mapAttrs (_: toAddresses) flake-self.hosts // {
         openwrt = toAddresses flake-self.router;
@@ -32,8 +27,7 @@
           ]
         }
 
-        # keep password and cached token private (0600); only machines.json is
-        # made world-readable for caddy
+        # keep cached token 0600; machines.json is chmod 0644 below for caddy
         umask 077
         auth="$RUNTIME_DIRECTORY/auth.header"
 
@@ -59,9 +53,7 @@
           fi
         }
 
-        # refresh the cached jwt every 12 h instead of running bcrypt every 30 s;
-        # pocketbase's listRule returns 200 with items:[] for an invalid token,
-        # so re-authenticate once if systems comes back empty
+        # cache jwt 12h; pocketbase returns 200+empty on invalid token, so retry once if empty
         now=$(date +%s)
         if [ ! -s "$auth" ] || [ $((now - $(stat -c %Y "$auth"))) -ge 43200 ]; then
           login
@@ -89,7 +81,6 @@
         mv "$out.tmp" "$out"
       '';
     in
-    # the reader var and the machine tiles exist only next to the hub
     lib.mkIf hub.enable {
       services.homepage-dashboard.customCSS = builtins.readFile ./machines.css;
       services.homepage-dashboard.customJS = ''
@@ -111,13 +102,11 @@
         wants = [ "beszel-reconcile.service" ];
         serviceConfig = {
           Type = "oneshot";
-          # a static user: with DynamicUser a preserved RuntimeDirectory moves
-          # under /run/private (0700), where caddy cannot reach it
+          # static user so preserved RuntimeDirectory stays /run/homepage-beszel (not /run/private 0700)
           User = "homepage-beszel";
           Group = "homepage-beszel";
           EnvironmentFile = config.clan.core.vars.generators.beszel-reader.files.env.path;
           ExecStart = exportScript;
-          # caddy reads the export, so the directory and file are world-readable
           RuntimeDirectory = "homepage-beszel";
           RuntimeDirectoryMode = "0755";
           RuntimeDirectoryPreserve = "yes";

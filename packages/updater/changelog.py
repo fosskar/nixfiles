@@ -21,10 +21,7 @@ _cache: dict[tuple[str, str, str], str | None] = {}
 
 
 def fix_stale_urls(message: str) -> str:
-    # nix-update evaluates meta.changelog before bumping the version, so a
-    # version-templated changelog URL still points at the old release.
-    # Rewrite old -> new version on Changelog: lines only; Diff: URLs are
-    # computed post-fetch by nix-update and already correct.
+    # nix-update evaluates meta.changelog pre-bump; rewrite old -> new on Changelog: lines.
     lines = message.splitlines()
     if not lines:
         return message
@@ -61,7 +58,6 @@ def _release_body(owner: str, repo: str, tag: str) -> str | None:
     if key in _cache:
         return _cache[key]
     body: str | None = None
-    # tag may or may not carry a leading "v"; try both.
     candidates = [tag, tag[1:] if tag.startswith("v") else f"v{tag}"]
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("FORGE_TOKEN")
     for candidate in candidates:

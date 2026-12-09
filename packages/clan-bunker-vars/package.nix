@@ -14,8 +14,7 @@ stdenvNoCC.mkDerivation {
     ];
   };
 
-  # unit tests import clan_lib directly and run in clan-cli-patched's
-  # installCheckPhase (and perSystem.checks.clan-bunker-vars-tests)
+  # Unit tests import clan_lib and run in clan-cli-patched's installCheckPhase.
   doCheck = false;
 
   installPhase = ''

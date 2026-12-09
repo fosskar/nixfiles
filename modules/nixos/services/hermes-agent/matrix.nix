@@ -38,8 +38,7 @@ _: {
         MATRIX_USER_ID = cfg.userId;
         MATRIX_DEVICE_ID = cfg.deviceId;
         MATRIX_ALLOWED_USERS = lib.concatStringsSep "," cfg.allowedUsers;
-        # fail closed rather than silently falling back to plaintext when
-        # crypto cannot initialise. MATRIX_ENCRYPTION is the deprecated alias
+        # fail closed instead of falling back to plaintext if crypto init fails
         MATRIX_E2EE_MODE = "required";
       }
       // lib.optionalAttrs (cfg.homeChannel != null) {

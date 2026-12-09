@@ -18,13 +18,11 @@
         services.displayManager.noctalia-greeter = {
           enable = true;
           settings.appearance.hide_logo = true;
-          # shell.greeter_sync.auto_sync syncs unattended only with a polkit rule
-          # for org.noctalia.greeter.sync-appearance.
+          # allows unattended shell.greeter_sync.auto_sync via polkit
           passwordlessSyncUsers = [ "simon" ];
         };
       }
       // lib.optionalAttrs (options ? preservation) {
-        # greeter state (synced appearance, remembered scheme) lives here.
         preservation.preserveAt."/persist".directories = [
           {
             directory = "/var/lib/noctalia-greeter";

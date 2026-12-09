@@ -28,8 +28,7 @@
       }
     ];
 
-    # the main file is applied last and would override gamemode.toml, so outputs live in an include.
-    # absolute paths: config.toml is a symlink into the nix store
+    # outputs in include so main config doesn't override gamemode.toml; absolute paths (nix store symlink)
     include = {
       files = [ "${config.xdg.configHome}/umbriel/outputs.toml" ];
       # written by the noctalia displays plugin's game mode
@@ -40,8 +39,7 @@
   xdg.configFile."umbriel/outputs.toml".source =
     (pkgs.formats.toml { }).generate "umbriel-outputs.toml"
       {
-        # mirrors kanshi.nix: a changed output section resets kanshi's live mode and position
-        # aw3423dwf qd-oled
+        # mirrors kanshi.nix (aw3423dwf qd-oled)
         output."DP-1" = {
           mode = "3440x1440@165";
           position = [

@@ -1,6 +1,3 @@
-# garage-ui web ui + its deployment glue (authelia oidc, homepage, gatus, caddy).
-# co-locate with a garage node: reads the region from `services.garage` and
-# takes the admin token via `adminTokenFile`.
 {
   flake.modules.nixos.garageUi =
     {
@@ -105,7 +102,6 @@
               "jwt_key:${uiVars.files."jwt-private-key".path}"
             ];
 
-            # hardening
             DynamicUser = true;
             CapabilityBoundingSet = "";
             LockPersonality = true;
@@ -139,7 +135,6 @@
           };
         };
 
-        # jwt-private-key is stable so sessions survive restarts.
         clan.core.vars.generators.garage-ui = {
           files."oauth-client-secret" = { };
           files."oauth-client-secret-hash" = {
@@ -188,12 +183,11 @@
           }
         ];
 
-        # garage-ui handles its own OIDC login, so no caddy forward-auth here.
         services.caddy.virtualHosts.${localHost}.extraConfig = ''
           reverse_proxy ${listenUrl}
         '';
 
-        # garage-ui maps the groups claim to its admin role and does not send PKCE
+        # garage-ui does not send PKCE
         services.authelia.instances.main.settings.identity_providers.oidc.clients = [
           {
             client_id = "garage-ui";

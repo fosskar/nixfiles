@@ -9,17 +9,11 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-# sleeps *between* attempts (attempts = len + 1), used when a rate limit
-# carries no Retry-After; geometric growth probes short burst limits cheaply
-# and still outlasts a minutes-scale bucket (185s cumulative before the final
-# attempt).
+# Fallback backoff (s) between attempts when Retry-After is absent.
 _BACKOFF = (5, 15, 45, 120)
-# cap how long a single retry will sleep; longer windows (e.g. an hourly
-# primary limit) defer to the next scheduled run instead of hanging the effect.
+# Longer waits (e.g. hourly limits) defer to the next run.
 _MAX_WAIT = 180
 _TRANSIENT_STATUS = frozenset({500, 502, 503, 504})
-# generous: a stalled connection must not hang the effect, a slow forge
-# must not fail it.
 TIMEOUT = 120
 
 
@@ -67,8 +61,6 @@ def _retry_wait(err: urllib.error.HTTPError, fallback: int) -> int | None:
 
 
 class Forge:
-    """Shared request plumbing and interface for git forges."""
-
     api: str
 
     def __init__(self, token: str) -> None:
@@ -128,8 +120,7 @@ class Forge:
                 msg = f"{method} {url} -> {e.code}: {detail}"
                 raise ForgeError(msg, status=e.code) from e
             except (urllib.error.URLError, TimeoutError) as e:
-                # the server may have acted on a write before the connection
-                # failed; retrying could e.g. open a duplicate PR.
+                # Never retry failed writes; the server may have already applied them.
                 if method != "GET":
                     msg = f"{method} {url}: {e}"
                     raise ForgeError(msg) from e
@@ -194,21 +185,11 @@ class Github(Forge):
             page += 1
         return pulls
 
-    # The check run gating direct merges; nixbot creates it per push and it
-    # succeeds only when every build attribute did.
+    # Aggregate nixbot check run that must pass before direct merge.
     REQUIRED_CHECK = "nixbot/nix-build"
 
     def merge_if_green(self, index: int) -> bool:
-        # GitHub refuses automerge on a PR whose checks already passed;
-        # this direct merge unsticks such PRs. GitHub cannot be trusted to
-        # reject the merge: branch protection is unavailable on
-        # private repos under the free plan, so an unconditional PUT merges
-        # anything (nixwork PR #28 merged 96s after creation, hours before
-        # nix-build failed). Verify CI ourselves: the latest aggregate nixbot
-        # check run on the PR head must have concluded successfully. A missing
-        # run fails closed - nixbot has not reported (or not started) yet.
-        # Branch deletion is not a merge parameter on GitHub; the repo's
-        # "automatically delete head branches" setting covers it.
+        # Free private repos lack branch protection; verify REQUIRED_CHECK passed before direct merge.
         try:
             pr = self._request("GET", f"{self.api}/pulls/{index}")
             if pr.get("state") and pr["state"] != "open":
@@ -229,8 +210,7 @@ class Github(Forge):
             ):
                 print(f":: PR {index} - {self.REQUIRED_CHECK} not green, not merging")
                 return False
-            # `sha` pins the merge to the verified head; a push racing this
-            # check is rejected with 409 instead of merging unverified work.
+            # Pin sha so a racing push fails with 409 instead of merging unverified commits.
             self._request(
                 "PUT",
                 f"{self.api}/pulls/{index}/merge",
@@ -239,16 +219,13 @@ class Github(Forge):
             print(f":: PR {index} - checks already green, merged directly")
             return True
         except ForgeError as e:
-            # 405 = not mergeable (yet), 409 = head moved during the attempt;
-            # both are expected when racing CI and covered by the next run.
+            # 405 (not mergeable yet) and 409 (head moved) are expected races.
             if e.status not in (405, 409):
                 print(f":: PR {index} - merge attempt failed: {e}")
             return False
 
     def enable_automerge(self, index: int, *, node_id: str | None = None) -> None:
-        # REST cannot enable automerge; the GraphQL mutation needs the PR
-        # node id and the repo setting "allow auto-merge". Failure is
-        # tolerable either way: sweep/next run merges green PRs directly.
+        # Automerge requires GraphQL; failures are tolerable since sweep merges green PRs.
         try:
             if node_id is None:
                 node_id = self._request("GET", f"{self.api}/pulls/{index}")["node_id"]

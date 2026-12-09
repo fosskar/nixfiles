@@ -9,9 +9,7 @@ _: {
     }:
     let
       vars = config.clan.core.vars.generators.mcp-grafana;
-      # cloud-only categories (incident, oncall, sift, asserts, pyroscope,
-      # agento11y, assistant) and the image renderer are not present here.
-      # loki tools drive victorialogs through tools/loki_backend_victorialogs.go
+      # omit cloud-only tools and image renderer; loki tools drive victorialogs
       enabledTools = [
         "search"
         "datasource"
@@ -37,7 +35,6 @@ _: {
         '';
       };
 
-      # fencr runs it once per sandbox session, on a socket only its gateway reaches
       fencr.mcpGateway.servers.grafana = {
         command = [
           "${pkgs.writeShellScript "grafana-mcp-start" ''

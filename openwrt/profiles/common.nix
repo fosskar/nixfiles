@@ -1,4 +1,3 @@
-# shared settings for all openwrt devices
 {
   config,
   lib,

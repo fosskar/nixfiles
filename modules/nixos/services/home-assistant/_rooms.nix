@@ -1,4 +1,3 @@
-# Shared room metadata used by home-assistant.nix and _dashboards/.
 [
   {
     id = "living_room";

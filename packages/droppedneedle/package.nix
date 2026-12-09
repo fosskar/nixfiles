@@ -74,8 +74,7 @@ rustPlatform.buildRustPackage {
     # upstream pins rust-version to its toolchain, which is ahead of nixpkgs rustc
     "--ignore-rust-version"
   ];
-  # upstream's suite has timing windows a loaded builder misses, and tests
-  # that need debug builds or files outside the sandbox
+  # Upstream tests are timing-sensitive or need debug builds / sandbox-external files.
   doCheck = false;
 
   # opusic-sys builds its bundled libopus through the cmake crate
@@ -85,15 +84,13 @@ rustPlatform.buildRustPackage {
   ];
   dontUseCmakeConfigure = true;
 
-  # build the bundled sqlite with the flags of upstream's Dockerfile; the
-  # cargo setup hook would link the system sqlite instead
+  # Use bundled sqlite with upstream Dockerfile flags instead of cargo hook's system sqlite.
   env.LIBSQLITE3_FLAGS = "-DSQLITE_DEFAULT_MEMSTATUS=0";
   postConfigure = ''
     export LIBSQLITE3_SYS_USE_PKG_CONFIG=0
   '';
 
-  # the web ui is copied out of the read-only store and then rewritten in place,
-  # and fs::copy keeps the 0444 mode
+  # Web UI is copied from read-only /nix/store and rewritten in place; make copies writable.
   postPatch = ''
     substituteInPlace src/web.rs \
       --replace-fail \

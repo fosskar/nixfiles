@@ -1,5 +1,3 @@
-# kanidm next to authelia: own hostname, no oidc clients yet. persons and
-# group membership stay runtime state; only the groups themselves are declared.
 {
   flake.modules.nixos.kanidm =
     {
@@ -11,7 +9,6 @@
     let
       serviceName = "idm";
       publicHost = "${serviceName}.${flake-self.domains.public}";
-      # mesh-reachable for the netbird-proxy peer target; the nixos firewall never sees wt0
       listenAddress = "0.0.0.0";
       listenPort = 8443;
       backupDir = "/var/backup/kanidm";
@@ -76,7 +73,6 @@
           adminPasswordFile = config.clan.core.vars.generators.kanidm.files."admin-password".path;
           idmAdminPasswordFile = config.clan.core.vars.generators.kanidm.files."idm-admin-password".path;
 
-          # mirror the lldap groups behind authelia's "users" and "admins" policies;
           # "admin" is taken by the builtin admin account
           groups = {
             users = {
@@ -105,8 +101,7 @@
       services.gatus.settings.endpoints = [
         {
           name = "Kanidm";
-          # the public host is netbird-private and gatus runs on this host;
-          # insecure because the cert is self-signed
+          # local self-signed probe; public host is netbird-private
           url = "https://127.0.0.1:${toString listenPort}/status";
           client.insecure = true;
           enabled = true;

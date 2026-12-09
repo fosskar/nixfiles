@@ -24,7 +24,6 @@ let
 
   outdoorColor = "#ffca28";
 
-  # one card per nina slot, shown only while that slot holds an active warning
   ninaWarning =
     slot:
     let
@@ -113,12 +112,10 @@ in
                 type = "custom:weather-radar-card";
                 data_source = "DWD";
                 past_minutes = 60;
-                # dwd nowcast; refetch it so forecast frames do not go stale
                 forecast_minutes = 120;
                 forecast_refresh_minutes = 15;
                 zoom_level = 8;
                 height = "450px";
-                # the mouse wheel scrolls the dashboard; zoom with the buttons
                 disable_wheel_zoom = true;
                 show_zoom = true;
                 show_playback = true;

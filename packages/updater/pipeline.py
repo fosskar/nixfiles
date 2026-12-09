@@ -26,8 +26,6 @@ class UnitFailure(Exception):
 def run(
     cmd: list[str], repo: Path, check: bool = True
 ) -> subprocess.CompletedProcess[str]:
-    # Stream stdout/stderr straight to the effect log so command output
-    # (nix-update errors, git progress) is visible live.
     return subprocess.run(cmd, cwd=repo, text=True, check=check)
 
 
@@ -62,8 +60,7 @@ def parse_origin(url: str) -> tuple[str, str, str]:
 
 
 def default_branch(repo: Path) -> str:
-    # HEAD of the origin remote = the repo's default branch; works in
-    # shallow/single-branch clones without any API call.
+    # Read remote HEAD without an API call (works in shallow clones).
     out = capture(
         repo=repo, cmd=["git", "ls-remote", "--symref", "origin", "HEAD"], check=False
     ).stdout
@@ -105,9 +102,7 @@ def checkout(
     prs: list[dict],
     forge: Forge | None = None,
 ) -> None:
-    """Check out `branch` on a clean tree: merge an already-green open PR
-    first; else rebase the open PR's branch onto base so human commits
-    survive; else start fresh from base."""
+    """Merge green PR, else rebase open PR onto base, else branch from base."""
     run(repo=repo, cmd=["git", "reset", "--hard"])
     run(repo=repo, cmd=["git", "clean", "-fd"])
     pr = _find_pr(prs, branch)
@@ -149,8 +144,7 @@ def checkout(
 def push_rebase(
     repo: Path, branch: str, forge: Forge | None, prs: list[dict]
 ) -> int | None:
-    """Push an open PR's branch after `checkout` rebased it onto a newer base,
-    so fixes on the base reach the PR without a new update; the PR number."""
+    """Push a rebased open PR branch so base fixes reach it; returns PR number."""
     pr = _find_pr(prs, branch)
     if forge is None or pr is None:
         return None
@@ -217,11 +211,7 @@ def publish(
         print(f":: {branch} - dry-run, not pushing\n{message}\n")
         return None
 
-    # The effect clone is `--depth 1` of main only, so the remote-tracking
-    # ref for a leftover update branch (unmerged PR) is absent: the
-    # up-to-date check below would be skipped and --force-with-lease would
-    # reject with "stale info" for lack of a lease. Fetch it explicitly;
-    # missing branch (first push) is fine.
+    # Fetch branch ref explicitly; shallow single-branch clones lack it for diff/lease checks.
     run(
         repo=repo,
         cmd=[
@@ -233,11 +223,7 @@ def publish(
         check=False,
     )
 
-    # The branch is recreated or rebased each run, so the commit hash differs;
-    # compare tree + commit message against the remote branch to avoid a
-    # nightly force-push (and CI rerun) when nothing changed. Message is
-    # part of the identity so convention changes still refresh the PR;
-    # parents are ignored so main moving underneath does not force a re-push.
+    # Compare tree and commit message (not hash/parents) to skip no-op force-pushes.
     remote = capture(
         repo=repo,
         cmd=["git", "rev-parse", "--verify", "--quiet", f"origin/{branch}"],
@@ -259,19 +245,12 @@ def publish(
         print(f":: {branch} - remote branch up to date, skipping push")
         existing = _find_pr(prs, branch)
         if existing is not None:
-            # existing PR whose checks finished before automerge was scheduled
-            # (green race) is stuck forever; one targeted attempt unsticks it.
+            # Unstick PRs whose checks passed before automerge was enabled.
             forge.merge_if_green(existing["number"])
             return None
-        # branch was pushed but PR creation failed (e.g. rate limited);
-        # fall through to create it now.
+        # Branch exists but PR creation previously failed; fall through to create it.
     else:
-        # Explicit lease value: the effect clone is single-branch, so git has
-        # no fetch refspec for this branch and a bare --force-with-lease
-        # assumes "must not exist on the remote" - rejecting the push with
-        # "stale info" whenever a leftover branch exists (e.g. from an
-        # unmerged or manually merged PR), even when the tracking ref matches
-        # the remote exactly.
+        # Single-branch clones need an explicit lease value or --force-with-lease rejects existing refs.
         lease = remote.stdout.strip() if remote.returncode == 0 else ""
         run(
             repo=repo,
@@ -286,8 +265,6 @@ def publish(
 
     display = pr_message or message
     title, _, rest = display.partition("\n\n")
-    # rest is empty for single-unit branches; keep the full message
-    # so the PR body is not blank.
     body = changelog.enrich(rest or display)
 
     existing = _find_pr(prs, branch)
@@ -308,9 +285,7 @@ def publish(
 
 
 def sweep(forge: Forge | None, indexes: list[int]) -> None:
-    # GitHub refuses automerge on a PR whose checks already passed, so a
-    # PR that went green before enable_automerge stays open. By the end of the run CI is finished; one
-    # merge attempt per touched PR either merges it now or no-ops.
+    # Merge PRs that went green before enable_automerge (GitHub rejects automerge on green PRs).
     if forge is None:
         return
     for index in indexes:
@@ -320,9 +295,6 @@ def sweep(forge: Forge | None, indexes: list[int]) -> None:
 def run_units(
     units: dict[str, Callable[[], int | None]], forge: Forge | None, kind: str
 ) -> int:
-    """Process each unit in isolation, then sweep touched PRs; exit code."""
-    # One failing unit must not abort the rest of the run. All units are
-    # attempted; a failure still fails the run (red) so it is visible.
     failures: list[str] = []
     touched: list[int] = []
     rate_limited = False
@@ -337,8 +309,7 @@ def run_units(
             failures.extend(e.failed)
         except ForgeError as e:
             if e.rate_limited:
-                # branch state is already reconciled next run (push dedupe +
-                # missing-PR creation); a throttled forge is not a failure.
+                # Next run reconciles pushed branches and missing PRs.
                 print(
                     f":: {unit} - rate limited, deferring remaining {kind}s to next run: {e}"
                 )
@@ -350,8 +321,6 @@ def run_units(
             print(f":: {unit} - FAILED, skipping: {e}")
             failures.append(unit)
 
-    # PRs that went green before enable_automerge got no automerge. CI is
-    # done by now: merge whatever is green.
     if not rate_limited:
         sweep(forge, touched)
 

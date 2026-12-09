@@ -1,7 +1,4 @@
-/* machines tab (machines.js); base tokens come from dashboard.css (mkBefore).
-   plain machine tiles remain as fallback until #machines-view mounts */
-/* the panel carries tailwind's layered block!, which outranks unlayered
-   !important, so hide the list inside it */
+/* hide inner list because panel has tailwind's layered block! */
 .services-group:has(> #machines-view) .services-list {
   display: none;
 }
@@ -23,7 +20,6 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
 
-    /* focus: everything but the open card steps back */
     &.has-open .mv-card:not(.sel) {
       opacity: 0.45;
     }
@@ -447,7 +443,6 @@
     align-content: start;
   }
 
-  /* pool members: one row per drive, grouped under its vdev */
   .mv-members {
     display: grid;
     grid-template-columns: 14px auto minmax(0, 1fr) auto auto auto auto;
@@ -488,7 +483,6 @@
     }
   }
 
-  /* usage rings: conic fill with a punched-out centre */
   .mv-rings {
     display: flex;
     flex-wrap: wrap;

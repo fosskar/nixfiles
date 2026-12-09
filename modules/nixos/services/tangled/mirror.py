@@ -69,9 +69,6 @@ def http(method, url, *, headers=None, body=None):
         return err.code, err.headers, payload
 
 
-# --- GitHub -----------------------------------------------------------------
-
-
 def github_page(page, etag=None):
     query = urllib.parse.urlencode(
         {
@@ -113,9 +110,6 @@ def github_parent(name):
     if status != 200:
         return None
     return (body.get("parent") or {}).get("full_name")
-
-
-# --- atproto / knot -----------------------------------------------------------
 
 
 class Skip(Exception):
@@ -174,7 +168,6 @@ class Atproto:
         return body["token"]
 
     def put_declaration(self, name, repo_did):
-        # Makes the repo show up under the owner on Tangled.
         status, _, body = http(
             "POST",
             f"{self.pds()}/xrpc/com.atproto.repo.putRecord",
@@ -238,8 +231,6 @@ def create_repo(atp, name, meta):
     return body["did"]
 
 
-# --- git ----------------------------------------------------------------------
-
 REFSPECS = ["+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*"]
 
 
@@ -251,7 +242,6 @@ def fetch(name):
     path = REPOS_DIR / f"{name}.git"
     if not path.exists():
         git("init", "--quiet", "--bare", "--object-format=sha1", str(path))
-    # Only objects that are new since the last run are transferred.
     git(
         "fetch",
         "--quiet",
@@ -273,7 +263,6 @@ def fetch(name):
 
 def push(atp, path, repo_did):
     token = atp.service_auth("org.tangled.git.receivePack")
-    # Mirrors skip CI; --prune deletes branches/tags that are gone on GitHub.
     res = subprocess.run(
         [
             "git",
@@ -294,9 +283,6 @@ def push(atp, path, repo_did):
         raise RuntimeError(
             f"git push to {repo_did} failed with exit status {res.returncode}"
         )
-
-
-# --- main ---------------------------------------------------------------------
 
 
 def load_state():
@@ -330,8 +316,7 @@ def discover(state):
     mirrored = [repo for repo in listed if wanted(repo)]
     if full:
         state["last_full_scan"] = now()
-        # Deleted, now-private, excluded or un-allowlisted repos stop being
-        # synced; their existing mirrors on the knot are left alone.
+        # Unlisted repos stop syncing; existing mirrors on the knot are left alone.
         names = {repo["name"] for repo in mirrored}
         for name, entry in state["repos"].items():
             entry["listed"] = name in names

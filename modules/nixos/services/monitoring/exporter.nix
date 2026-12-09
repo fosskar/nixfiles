@@ -38,8 +38,6 @@
         };
       };
 
-      # --- grafana ---
-
       services.grafana.provision = lib.mkIf config.services.prometheus.exporters.zfs.enable {
         dashboards.settings.providers = [
           {

@@ -27,8 +27,7 @@ def load_model():
 
 
 def release_when_idle(idle_seconds):
-    # dropping the model keeps a 240 MiB cuda context; only an exit frees
-    # all vram. systemd restarts the server with nothing loaded
+    # exiting frees the 240 MiB cuda context; systemd restarts clean
     while True:
         time.sleep(5)
         with lock:
@@ -73,10 +72,8 @@ def pick_language(m, audio, asked: str, vad_filter: bool):
 def transcribe(
     file: Annotated[UploadFile, File()],
     language: Annotated[str, Form()] = "",
-    # on unless a client says otherwise: without it whisper turns silence into
-    # repeated filler words. silo sends the field itself
+    # default on to stop whisper hallucinating filler words on silence
     vad_filter: Annotated[bool, Form()] = True,
-    # openai's default; silo asks for verbose_json
     response_format: Annotated[str, Form()] = "json",
 ):
     global model, last_used
@@ -95,7 +92,6 @@ def transcribe(
             condition_on_previous_text=False,
             temperature=0,
         )
-        # silo joins the words with spaces, so they have to be whole words
         result = [
             {
                 "id": index,
@@ -133,7 +129,6 @@ if __name__ == "__main__":
             daemon=True,
         ).start()
     else:
-        # preload when staying resident so the first request has no cold start
         model = load_model()
     uvicorn.run(
         app,

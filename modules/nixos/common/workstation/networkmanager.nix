@@ -6,8 +6,7 @@
 
       hardware.wirelessRegulatoryDatabase = true;
 
-      # nm manages every nic; facter's per-interface useDHCP would add scripted
-      # network-addresses-<if> units that fight it
+      # avoid facter's per-interface DHCP units fighting NetworkManager
       hardware.facter.detected.dhcp.enable = false;
 
       # resolve .local on trusted networks without advertising the workstation on public wifi
@@ -17,17 +16,16 @@
         useDHCP = lib.mkDefault false;
         useNetworkd = lib.mkForce false;
 
-        # primary dns servers (privacy-focused, non-us); fallbacks are below
         nameservers = [
-          # mullvad swedish
+          # mullvad
           "194.242.2.2"
           "2a07:e340::2"
-          # dns.sb germany
+          # dns.sb
           "45.11.45.11"
           "185.222.222.222"
           "2a11::"
           "2a09::"
-          # quad9 swiss
+          # quad9
           "9.9.9.9"
           "149.112.112.112"
           "2620:fe::fe"
@@ -36,17 +34,11 @@
 
         networkmanager = {
           enable = lib.mkDefault true;
-          # declared profiles live in /run; keep hand-made ones out of /etc, in
-          # the persisted state dir, so an immutable /etc can't lose them
+          # keep manual profiles in /var/lib so an immutable /etc won't lose them
           settings.keyfile.path = "/var/lib/NetworkManager/system-connections";
-          # use systemd-resolved for DNS (enabled in base/network.nix)
           dns = lib.mkDefault "systemd-resolved";
-          # nm drives autoconnect: with iwd's own autoconnect nm ignores
-          # autoconnect-priority and attaches whatever profile it mirrored from
-          # iwd's known network first, which races nm-ensure-profiles at boot
+          # let NM drive autoconnect so iwd doesn't race nm-ensure-profiles at boot
           settings.device."wifi.iwd.autoconnect" = false;
-          # on workstations, let NM manage normal desktop interfaces incl ethernet
-          # iwd backend with privacy defaults
           wifi = {
             backend = lib.mkDefault "iwd";
             macAddress = lib.mkDefault "random";
@@ -54,7 +46,6 @@
           };
         };
 
-        # iwd settings
         wireless.iwd.settings = {
           Scan.DisablePeriodicScan = true;
           General = {
@@ -69,7 +60,6 @@
 
       systemd.network.enable = lib.mkForce false;
 
-      # used only when neither the primary servers nor the link's servers answer
       services.resolved.settings.Resolve.FallbackDNS = [
         # cloudflare
         "1.1.1.1"

@@ -91,8 +91,7 @@ _: {
                   script = "openssl rand -hex 32 > $out/password";
                 };
 
-                # nut config files don't need to be world-readable; silences upsd
-                # "world readable" warning. upsmon.conf and upsd.users already 0400.
+                # silence upsd "world readable" warning
                 environment.etc = {
                   "nut/nut.conf".mode = lib.mkForce "0640";
                   "nut/ups.conf".mode = lib.mkForce "0640";
@@ -117,7 +116,6 @@ _: {
                     upsmon = "primary";
                   };
 
-                  # remote secondaries authenticate as this user
                   users.${secondaryUser} = {
                     passwordFile = config.clan.core.vars.generators.ups.files.password.path;
                     upsmon = "secondary";
@@ -145,7 +143,6 @@ _: {
                   };
                 };
 
-                # expose upsd to secondaries over the yggdrasil mesh only
                 networking.firewall.interfaces.ygg.allowedTCPPorts = [ 3493 ];
 
                 services.gatus.settings.endpoints = [
@@ -192,7 +189,6 @@ _: {
                     # wants, not requires: usb race can fail upsdrv; failed Requires start is never retried
                     wants = [ "upsdrv.service" ];
                     before = [ "upsmon.service" ];
-                    # restart covers runtime crashes only (hence wants above)
                     unitConfig.StartLimitIntervalSec = 0;
                     serviceConfig = {
                       Restart = "on-failure";
@@ -238,8 +234,7 @@ _: {
 
                 environment.etc = {
                   "nut/nut.conf".mode = lib.mkForce "0640";
-                  # the module links it to /run/nut/upsd.users, which only upsd's
-                  # prestart writes; a netclient runs no upsd
+                  # avoid dangling symlink to /run/nut/upsd.users (netclient runs no upsd)
                   "nut/upsd.users".enable = false;
                 };
 

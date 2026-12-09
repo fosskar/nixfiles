@@ -1,10 +1,6 @@
 {
   flake.modules.nixos.netbirdAuthelia =
-    # authelia as external oidc connector for the netbird embedded idp.
-    # the connector itself is registered once through the management api
-    # (POST /api/identity-providers) with the plain secret from this
-    # generator. netbird 0.78 sends /oauth2/callback without the connector
-    # id suffix the docs list.
+    # netbird 0.78 sends /oauth2/callback without the connector id suffix
     {
       config,
       flake-self,
@@ -35,8 +31,7 @@
         '';
       };
 
-      # dex (netbird's embedded idp) reads name/email from the id token and the
-      # groups claim feeds netbird's jwt group sync
+      # dex reads name/email/groups from id_token for jwt group sync
       services.authelia.instances.main.settings.identity_providers.oidc.claims_policies.netbird.id_token =
         [
           "name"

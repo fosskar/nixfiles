@@ -24,24 +24,21 @@ import (
 )
 
 type overlayState struct {
-	words    []Word
-	selected map[int]bool
-	img      image.Image
-	imgOp    paint.ImageOp
-	imgW     int
-	imgH     int
-	// scaling
-	scale   float32
-	offsetX float32
-	offsetY float32
-	// drag
-	dragging  bool
-	dragMulti bool
-	dragX0    float32
-	dragY0    float32
-	dragX1    float32
-	dragY1    float32
-	// last clicked word index for shift+click range
+	words       []Word
+	selected    map[int]bool
+	img         image.Image
+	imgOp       paint.ImageOp
+	imgW        int
+	imgH        int
+	scale       float32
+	offsetX     float32
+	offsetY     float32
+	dragging    bool
+	dragMulti   bool
+	dragX0      float32
+	dragY0      float32
+	dragX1      float32
+	dragY1      float32
 	lastClicked int
 }
 
@@ -99,7 +96,6 @@ func runOverlay(w *app.Window, state *overlayState) error {
 		case app.FrameEvent:
 			gtx := app.NewContext(&ops, e)
 
-			// handle keys
 			for {
 				ev, ok := gtx.Event(
 					key.Filter{Name: key.NameEscape},
@@ -131,13 +127,8 @@ func runOverlay(w *app.Window, state *overlayState) error {
 				}
 			}
 
-			// handle pointer events
 			handlePointer(gtx, state)
-
-			// draw
 			drawFrame(gtx, th, state)
-
-			// request keyboard focus
 			gtx.Execute(key.FocusCmd{Tag: w})
 
 			e.Frame(gtx.Ops)
@@ -146,7 +137,6 @@ func runOverlay(w *app.Window, state *overlayState) error {
 }
 
 func handlePointer(gtx layout.Context, state *overlayState) {
-	// register pointer input area
 	area := clip.Rect{Max: gtx.Constraints.Max}.Push(gtx.Ops)
 	event.Op(gtx.Ops, state)
 	area.Pop()
@@ -180,11 +170,9 @@ func handlePointer(gtx layout.Context, state *overlayState) {
 				dy := state.dragY1 - state.dragY0
 
 				if math.Sqrt(float64(dx*dx+dy*dy)) < 5 {
-					// click
 					ix, iy := screenToImg(state, pe.Position.X, pe.Position.Y)
 					idx := wordAt(state, ix, iy)
 					if shift && state.lastClicked >= 0 && idx >= 0 {
-						// shift+click: select range between last clicked and this
 						lo, hi := state.lastClicked, idx
 						if lo > hi {
 							lo, hi = hi, lo
@@ -194,7 +182,6 @@ func handlePointer(gtx layout.Context, state *overlayState) {
 							state.selected[j] = true
 						}
 					} else if ctrl {
-						// ctrl+click: toggle individual word
 						if idx >= 0 {
 							if state.selected[idx] {
 								delete(state.selected, idx)
@@ -203,9 +190,7 @@ func handlePointer(gtx layout.Context, state *overlayState) {
 							}
 						}
 					} else {
-						// plain click: replace selection or deselect
 						if idx >= 0 && len(state.selected) == 1 && state.selected[idx] {
-							// clicking the only selected word deselects it
 							state.selected = make(map[int]bool)
 						} else {
 							state.selected = make(map[int]bool)
@@ -218,7 +203,6 @@ func handlePointer(gtx layout.Context, state *overlayState) {
 						state.lastClicked = idx
 					}
 				} else {
-					// drag select
 					if !state.dragMulti {
 						state.selected = make(map[int]bool)
 					}
@@ -235,17 +219,14 @@ func drawFrame(gtx layout.Context, th *material.Theme, state *overlayState) {
 	winH := float32(gtx.Constraints.Max.Y)
 	imgAreaH := winH - barHeight
 
-	// calculate scaling to fit image above status bar
 	scaleX := winW / float32(state.imgW)
 	scaleY := imgAreaH / float32(state.imgH)
 	state.scale = min32(scaleX, scaleY)
 	state.offsetX = (winW - float32(state.imgW)*state.scale) / 2
 	state.offsetY = (imgAreaH - float32(state.imgH)*state.scale) / 2
 
-	// black background
 	paint.Fill(gtx.Ops, color.NRGBA{A: 255})
 
-	// draw image
 	imgStack := op.Offset(image.Pt(int(state.offsetX), int(state.offsetY))).Push(gtx.Ops)
 	imgAffine := op.Affine(f32.Affine2D{}.Scale(f32.Pt(0, 0), f32.Pt(state.scale, state.scale))).Push(gtx.Ops)
 	state.imgOp.Add(gtx.Ops)
@@ -253,10 +234,8 @@ func drawFrame(gtx layout.Context, th *material.Theme, state *overlayState) {
 	imgAffine.Pop()
 	imgStack.Pop()
 
-	// semi-transparent overlay
 	paint.Fill(gtx.Ops, color.NRGBA{A: 77})
 
-	// draw word boxes
 	for i, w := range state.words {
 		sx := state.offsetX + float32(w.X)*state.scale
 		sy := state.offsetY + float32(w.Y)*state.scale
@@ -275,7 +254,6 @@ func drawFrame(gtx layout.Context, th *material.Theme, state *overlayState) {
 		}
 	}
 
-	// drag rectangle
 	if state.dragging {
 		x0 := min32(state.dragX0, state.dragX1)
 		y0 := min32(state.dragY0, state.dragY1)
@@ -289,24 +267,19 @@ func drawFrame(gtx layout.Context, th *material.Theme, state *overlayState) {
 		drawBorder(gtx.Ops, rect, color.NRGBA{R: 77, G: 153, B: 255, A: 153}, 1)
 	}
 
-	// status bar
 	drawStatusBar(gtx, th, state, int(winW), int(winH))
 }
 
 func drawBorder(ops *op.Ops, rect image.Rectangle, c color.NRGBA, width int) {
-	// top
 	s := clip.Rect{Min: rect.Min, Max: image.Pt(rect.Max.X, rect.Min.Y+width)}.Push(ops)
 	paint.Fill(ops, c)
 	s.Pop()
-	// bottom
 	s = clip.Rect{Min: image.Pt(rect.Min.X, rect.Max.Y-width), Max: rect.Max}.Push(ops)
 	paint.Fill(ops, c)
 	s.Pop()
-	// left
 	s = clip.Rect{Min: rect.Min, Max: image.Pt(rect.Min.X+width, rect.Max.Y)}.Push(ops)
 	paint.Fill(ops, c)
 	s.Pop()
-	// right
 	s = clip.Rect{Min: image.Pt(rect.Max.X-width, rect.Min.Y), Max: rect.Max}.Push(ops)
 	paint.Fill(ops, c)
 	s.Pop()
@@ -315,12 +288,10 @@ func drawBorder(ops *op.Ops, rect image.Rectangle, c color.NRGBA, width int) {
 func drawStatusBar(gtx layout.Context, th *material.Theme, state *overlayState, width, height int) {
 	barY := height - barHeight
 
-	// separator line
 	sep := clip.Rect{Min: image.Pt(0, barY), Max: image.Pt(width, barY+1)}.Push(gtx.Ops)
 	paint.Fill(gtx.Ops, color.NRGBA{R: 255, G: 255, B: 255, A: 40})
 	sep.Pop()
 
-	// background
 	barRect := image.Rect(0, barY+1, width, height)
 	stack := clip.Rect(barRect).Push(gtx.Ops)
 	paint.Fill(gtx.Ops, color.NRGBA{R: 18, G: 18, B: 24, A: 240})
@@ -390,8 +361,7 @@ func copySelected(state *overlayState) {
 		sel = append(sel, indexedWord{i, state.words[i]})
 	}
 
-	// sort strictly by (Y, X) first so comparator is a valid strict weak ordering,
-	// then group into lines by vertical overlap and sort each line by X
+	// Sort by (Y, X) for strict weak ordering before grouping lines by vertical overlap.
 	sort.Slice(sel, func(a, b int) bool {
 		wa, wb := sel[a].word, sel[b].word
 		if wa.Y != wb.Y {

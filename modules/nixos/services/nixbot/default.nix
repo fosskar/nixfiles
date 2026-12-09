@@ -23,9 +23,6 @@
         ];
         environment.variables.NIXBOT_URL = "https://${publicHost}";
 
-        # cross-host: declared here on nixworker via the default options; nixbot
-        # has no homepage/gatus locally, so these are inert until the homepage/
-        # gatus host collects them across the clan.
         services.homepage-dashboard.services = [
           {
             "management" = [
@@ -66,8 +63,7 @@
             ${pkgs.openssl}/bin/openssl rand -hex 32 | tr -d '\n' >$out/webhook-secret
           '';
         };
-        # shared with the authelia host (oidc-client.nix); clan requires
-        # identical file sets (including deploy) on all definers
+        # shared with oidc-client.nix; clan requires identical file sets on all definers
         clan.core.vars.generators.nixbot-oidc = {
           share = true;
           files."oauth-client-secret".restartUnits = [ "nixbot.service" ];
@@ -97,14 +93,13 @@
 
           # group:admin only: private build logs can leak secrets
           privateRepoViewers."*" = [ "oidc:auth.${flake-self.domains.public}:group:admin" ];
-          # binfmt-emulated systems build locally, e.g. aarch64 checks for ha-green
           buildSystems = lib.mkDefault (
             [ pkgs.stdenv.hostPlatform.system ] ++ config.boot.binfmt.emulatedSystems
           );
           # instance-wide: emulated systems here build every repo's aarch64 checks under qemu
           evalSystems = [ pkgs.stdenv.hostPlatform.system ];
           buildConcurrency = 8;
-          # buildGoModule buffers verbose output until Go finishes; large builds can be silent for over 20 minutes
+          # buildGoModule buffers output; large builds can be silent >20m
           buildMaxSilentTime = 3600;
           # 16 cores / 92G; nixos evals eat 2-5G each, 12x4G leaves headroom
           evalWorkerCount = 12;
@@ -118,9 +113,7 @@
           evalWritablePaths = [ evalCacheDir ];
           cacheFailedBuilds = true;
 
-          # hold pull requests from outside contributors until a repo writer approves ci.
-          # CONTRIBUTOR is any account with one merged commit; own and bot prs stay
-          # ungated (OWNER, and branches pushed to this repo)
+          # omit CONTRIBUTOR (any account with one merged commit) so outside PRs require approval
           prApproval = {
             enable = true;
             trustedAssociations = [
@@ -160,8 +153,7 @@
           "d ${evalCacheDir} 0750 nixbot nixbot -"
         ];
 
-        # nix-eval-jobs / iets runs as a child of this unit, not nix-daemon, so
-        # the daemon's batch/idle policy does not reach evals
+        # iets runs under this unit, not nix-daemon, so inherit batch/idle scheduling here
         systemd.services.nixbot.serviceConfig = {
           CPUSchedulingPolicy = "batch";
           IOSchedulingClass = "idle";

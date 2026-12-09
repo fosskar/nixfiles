@@ -1,16 +1,12 @@
 { config, ... }:
 {
-  # read through flake-self by consumers such as silo and hermes-agent
   flake.sttServer = {
     port = 8178;
     url = "http://127.0.0.1:${toString config.flake.sttServer.port}";
-    # the server loads one model and ignores the name a request sends
     model = "whisper-large-v3-turbo";
   };
 
-  # openai-style speech-to-text with whole words and word times, on the
-  # nvidia gpu. whisper.cpp returns sub-word tokens as words, which silo
-  # joins with spaces
+  # faster-whisper instead of whisper.cpp, which splits sub-word tokens for silo
   flake.modules.nixos.sttServer =
     {
       cudaPkgs,
@@ -57,8 +53,6 @@
           STT_PORT = toString port;
           STT_MODEL = model;
           STT_UI_HTML = "${./stt-server.html}";
-          # restrict auto-detection to languages spoken here; explicit request
-          # language still overrides this
           STT_LANGUAGES = "de,en";
           # 0 keeps the model resident in vram alongside llama-cpp and tts-server
           STT_IDLE_SECONDS = "0";

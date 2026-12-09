@@ -16,8 +16,6 @@
     in
     {
       config = {
-        # --- service ---
-
         services.lidarr = {
           enable = true;
           openFirewall = false;
@@ -36,19 +34,14 @@
 
         systemd.services.lidarr = {
           unitConfig.RequiresMountsFor = [ "/tank/media" ];
-          # preserve group-write on created files/dirs so other media-group
-          # services can write into per-album subdirs.
           serviceConfig.UMask = lib.mkForce "0002";
         };
 
-        # tmpfiles creates the implicit parent of dataDir as root, and a root dir
-        # inside the lidarr-owned state dir is an "unsafe path transition"
+        # prevent root-owned implicit parent inside lidarr state dir (tmpfiles unsafe path transition)
         systemd.tmpfiles.settings."10-lidarr"."/var/lib/lidarr/.config".d = {
           inherit (config.services.lidarr) user group;
           mode = "0700";
         };
-
-        # --- homepage ---
 
         services.homepage-dashboard.services = [
           {
@@ -65,12 +58,10 @@
           }
         ];
 
-        # --- gatus ---
-
         services.gatus.settings.endpoints = [
           {
             name = "Lidarr";
-            # backend check on purpose: the edge is forward-auth, tinyauth answers 302 without reaching the service
+            # check backend directly; edge tinyauth returns 302
             url = "${listenUrl}/ping";
             enabled = true;
             alerts = [ { type = "matrix"; } ];
@@ -79,14 +70,10 @@
           }
         ];
 
-        # --- caddy ---
-
         services.caddy.virtualHosts.${localHost}.extraConfig = ''
           ${lib.optionalString config.services.tinyauth.enable "import tinyauth"}
           reverse_proxy ${listenUrl}
         '';
-
-        # --- backup ---
 
         clan.core.state.lidarr = {
           folders = [ "/var/backup/lidarr" ];

@@ -1,9 +1,4 @@
-// focus-or-spawn focuses a window by exact app id, or spawns the command and
-// focuses the new window. Supports niri and umbriel over their IPC sockets.
-//
-// Usage: focus-or-spawn <app_id> <command...>
-//
-// Forked from https://github.com/piv-pav/niri-focus-or-spawn (public domain).
+// focus-or-spawn focuses or spawns a window by app_id on niri/umbriel (forked from piv-pav/niri-focus-or-spawn).
 package main
 
 import (
@@ -29,8 +24,6 @@ type compositor interface {
 	spawn(command []string) error
 }
 
-// request writes one JSON line and reads one JSON line back; both compositors
-// use this framing.
 func request(socketPath string, req any) ([]byte, error) {
 	conn, err := net.Dial("unix", socketPath)
 	if err != nil {
@@ -57,8 +50,6 @@ func request(socketPath string, req any) ([]byte, error) {
 	}
 	return scanner.Bytes(), nil
 }
-
-// --- niri ---
 
 type niri struct{ socket string }
 
@@ -117,8 +108,6 @@ func (n niri) spawn(command []string) error {
 	return err
 }
 
-// --- umbriel ---
-
 type umbriel struct{ socket string }
 
 func (u umbriel) call(req any) (json.RawMessage, error) {
@@ -173,10 +162,7 @@ func (u umbriel) spawn(command []string) error {
 	return err
 }
 
-// --- detection ---
-
-// connectable rejects stale socket paths: after switching sessions the systemd
-// user environment can still name the previous compositor's socket.
+// Reject stale compositor socket paths left in the systemd user env after session switches.
 func connectable(path string) bool {
 	if path == "" {
 		return false
@@ -243,7 +229,6 @@ func main() {
 		os.Exit(1)
 	}
 
-	// poll up to 2.5s for the new window, then focus it
 	for range 50 {
 		if windows, err := c.windows(); err == nil {
 			if w := find(windows, appID); w != nil {

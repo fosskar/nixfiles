@@ -127,8 +127,7 @@ let
                     neededFor
                     restartUnits
                     ;
-                  # Keep unit name short so systemd's abstract AF_UNIX peer name
-                  # (<16hex>/unit/<unit>/<cred>) stays well under Linux's 108-byte sun_path limit.
+                  # Short slug keeps systemd's abstract AF_UNIX peer name under Linux's 108-byte sun_path limit.
                   slug = builtins.substring 0 10 (builtins.hashString "sha256" "${file.rel_dir}/${fileName}");
                   bunkerGroup = if gen.share then "clan-shared-${genName}--${fileName}" else "clan-host-${hostName}";
                   credentialName = if gen.share then "value" else "${genName}--${fileName}";
@@ -222,8 +221,7 @@ let
                         mode
                         ;
                       credentials = [ f.credentialName ];
-                      # neededFor = "users" files are read by userborn in early boot;
-                      # adding userborn to restartUnits creates a sysinit/basic.target cycle.
+                      # Avoid sysinit/basic.target cycle: userborn reads "users" secrets in early boot.
                       restartUnits =
                         if f.neededFor == "users" then [ ] else map (lib.removeSuffix ".service") f.restartUnits;
                     }
@@ -279,8 +277,7 @@ let
                     null;
               };
 
-              # snapshot only the encrypted DB (not operational.key) so backups
-              # neither tear under WAL writes nor expose online decryption keys
+              # Snapshot only the encrypted DB (not operational.key) to avoid WAL tearing and key exposure.
               clan.core.state.secret-bunker = {
                 folders = [ "/var/backup/secret-bunker" ];
                 preBackupScript = ''

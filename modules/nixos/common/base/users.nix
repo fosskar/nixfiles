@@ -8,8 +8,7 @@
     }:
     {
       config = {
-        # preservation module forces this true on its hosts (mutableUsers=false
-        # deadlocks userborn under the shared /var/lib/nixos bind-mount).
+        # preservation forces this true (userborn deadlocks on /var/lib/nixos bind-mount)
         users.mutableUsers = false;
 
         services.userborn = {
@@ -19,8 +18,7 @@
         };
       }
       // lib.optionalAttrs (options ? clan) {
-        # uids and gids are auto-allocated and recorded here. without this map a
-        # restored host hands out different numbers than the ownership on disk.
+        # preserve auto-allocated uid/gid map across restores
         clan.core.state.userborn.folders = [ config.services.userborn.passwordFilesLocation ];
       };
     };

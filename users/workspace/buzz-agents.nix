@@ -10,8 +10,7 @@
   services.buzz-agents = {
     enable = true;
     relayUrl = "wss://buzz.${self.domains.public}";
-    # DMs are always owner-gated in buzz-acp (author_allowed); without this
-    # every direct message is dropped. respondTo still governs channels
+    # DMs are owner-gated in buzz-acp; without this every DM is dropped.
     ownerPubkey = "1c9f5bb1b4adb233b8c383c1ee98cf40a90d6194d63bee11e6d332955836e6a2";
     openrouterEnvironmentFile =
       osConfig.clan.core.vars.generators.workspace-openrouter.files."openrouter.env".path;

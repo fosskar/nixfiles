@@ -1,4 +1,3 @@
-# diff script: shows what a deploy would change, computed on the device
 {
   pkgs,
   lib,

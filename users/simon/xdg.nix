@@ -57,7 +57,6 @@ in
       setSessionVariables = true;
       createDirectories = true;
 
-      # disable unused home dirs
       videos = null;
       desktop = null;
       publicShare = null;
@@ -71,7 +70,6 @@ in
 
     mimeApps = {
       enable = true;
-      #associations.added = associations;
       defaultApplications = associations;
     };
   };

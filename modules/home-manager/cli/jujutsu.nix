@@ -22,9 +22,7 @@ _: {
                 auto-track-bookmarks = "glob:*";
               };
             };
-            # signing.key is set per-user; backend/behavior are common
-            # "keep" so local rewrites (fetch, snapshot, rebase) never reach for
-            # the yubikey through the agent relay; git-sign-on-push still signs.
+            # signing.key is per-user; "keep" avoids YubiKey prompts on local rewrites (git-sign-on-push signs).
             signing = {
               backend = "ssh";
               behavior = "keep";

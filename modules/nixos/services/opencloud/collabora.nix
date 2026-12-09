@@ -10,8 +10,7 @@
       localHost = "opencloud.${flake-self.domains.local}";
       officeHost = "collabora.${flake-self.domains.local}";
       collaboraPort = 9980;
-      # collabora lists fonts via /usr/share/fonts; coolwsd-systemplate-setup
-      # copies that dir into the jail systemplate, so provide it via bind mount.
+      # bind-mounted to /usr/share/fonts/collabora so coolwsd-systemplate-setup copies them into the jail
       collaboraFonts = pkgs.symlinkJoin {
         name = "collabora-fonts";
         paths = [
@@ -35,9 +34,7 @@
         };
       };
 
-      # coolwsd is Type=simple and opens 9980 seconds after startup; wait so
-      # opencloud's collaboration service sees /hosting/discovery immediately.
-      # re-run systemplate setup and restart coolwsd when collaboraFonts changes.
+      # wait for coolwsd to serve /hosting/discovery before opencloud starts
       systemd.services.coolwsd-systemplate-setup = {
         unitConfig.RequiresMountsFor = [ "/usr/share/fonts/collabora" ];
         restartTriggers = [ collaboraFonts ];

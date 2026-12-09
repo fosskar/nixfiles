@@ -13,18 +13,11 @@
   ]
   ++ (nflib.scanPaths ./. { });
 
-  # srvos.hardware-hetzner-cloud sets: qemuGuest, grub /dev/sda, networkd
-  # srvos.server sets: emergency mode suppression
-
-  # sshd is not reachable from the internet; reach it via netbird (wt0
-  # bypasses this firewall), yggdrasil, or p2p-ssh-iroh (loopback)
+  # no public sshd; reach via netbird (wt0), yggdrasil, or iroh-ssh
   services.openssh.openFirewall = false;
   networking.firewall.interfaces.ygg.allowedTCPPorts = [ 22 ];
 
-  # no lan peers on a hetzner vps: stop yggdrasil and systemd-resolved from
-  # opening or listening on multicast discovery ports. home peers connect
-  # inbound over tls://...:6446 (hetzner fw drops 6443); clan-core's exported
-  # peers are unreachable RFC1918 LAN IPs or hairpin *.nb names
+  # hetzner vps: disable multicast; home peers connect on :6446 (6443 blocked by hetzner fw)
   services.yggdrasil = {
     openMulticastPort = lib.mkForce false;
     settings = {
@@ -34,9 +27,7 @@
   };
   services.resolved.settings.Resolve.MulticastDNS = "false";
 
-  # clan-core's recommended defaults still add udp 5353 to nixos-fw; drop it on
-  # eth0. prerouting guards gateway's overlays and hetzner metadata against wt0
-  # exit traffic (netbird prepends `iifname "wt0" accept` to input/forward)
+  # drop clan-core's mDNS 5353 on eth0; block wt0 exit traffic to ygg and link-local/metadata
   networking.nftables.tables.gateway-edge = {
     family = "inet";
     content = ''
@@ -53,11 +44,8 @@
     '';
   };
 
-  # virtual machine has no firmware updates; disks, network, users, and ssh are
-  # managed declaratively, so cloud-init is not needed after provisioning
   services.fwupd.enable = false;
   services.cloud-init.enable = false;
 
-  # don't retain .drvs on this server (keep-outputs already defaults off)
   nix.settings.keep-derivations = false;
 }

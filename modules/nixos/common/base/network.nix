@@ -3,8 +3,7 @@
     { config, lib, ... }:
     {
       networking = {
-        # srvos.common sets these via useNetworkd, which workstation/networkmanager
-        # forces off; keep them explicitly so workstations don't fall back to dhcpcd
+        # keep explicit so workstations (useNetworkd=false) don't fall back to dhcpcd
         dhcpcd.enable = lib.mkDefault false;
         nftables.enable = lib.mkDefault true;
       };
@@ -12,16 +11,11 @@
       systemd.services = lib.mkMerge (
         [
           {
-            # clan deploys over these meshes and a restart kills the deploy's own ssh
-            # session, so new versions only take effect after a manual restart or reboot
+            # avoid killing clan deploy ssh sessions on switch
             yggdrasil.restartIfChanged = false;
             p2p-ssh-iroh-iroh-ssh.restartIfChanged = false;
 
-            # resolved opens one udp socket per upstream transaction; a lookup burst
-            # past the 1024 default hits EMFILE in accept4 and sd-event disables the
-            # varlink listener for good, after which every nss lookup on the host
-            # stalls until resolved restarts (sd-varlink.c connect_callback does not
-            # treat EMFILE as retryable)
+            # 1024 default hits EMFILE on lookup bursts, permanently disabling resolved's varlink listener
             systemd-resolved.serviceConfig.LimitNOFILE = 65536;
           }
         ]

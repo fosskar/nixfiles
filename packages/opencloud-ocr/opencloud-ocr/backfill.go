@@ -14,17 +14,13 @@ import (
 	types "github.com/cs3org/go-cs3apis/cs3/types/v1beta1"
 )
 
-// backfill processes every pdf that already exists in a personal or project
-// space, the same way as an uploaded one. it lists spaces unrestricted, which
-// the service account role allows through Drives.List. all pdfs are listed
-// before the first is processed, so the listing token cannot expire midway.
+// List all PDFs upfront so the listing token cannot expire during OCR.
 func backfill(ctx context.Context, p *processor) error {
 	listCtx, _, err := p.authenticate(ctx)
 	if err != nil {
 		return err
 	}
-	// one request per type: the gateway keeps filters in a map keyed by filter
-	// type, so a second space type filter replaces the first
+	// Gateway maps filters by type, so query each space type separately.
 	var spaces []*provider.StorageSpace
 	for _, spaceType := range []string{"personal", "project"} {
 		res, err := p.gwc.ListStorageSpaces(listCtx, &provider.ListStorageSpacesRequest{
@@ -88,8 +84,6 @@ func backfill(ctx context.Context, p *processor) error {
 	return nil
 }
 
-// walk calls fn for every file below root. a folder that cannot be listed
-// stops the walk of that space.
 func walk(ctx context.Context, gwc gateway.GatewayAPIClient, root *provider.ResourceId, fn func(*provider.ResourceInfo)) error {
 	dirs := []*provider.ResourceId{root}
 	for len(dirs) > 0 {

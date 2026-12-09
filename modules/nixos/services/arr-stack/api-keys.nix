@@ -15,8 +15,6 @@
         pattern = arrPattern;
       };
 
-      # the apps generate their own key on first start; we only read it back out.
-      # each unit runs as the app user so it can read the app's private config dir
       sources = lib.filterAttrs (name: _: config.services.${name}.enable) {
         sonarr = arrConfig config.services.sonarr.user "${config.services.sonarr.dataDir}/config.xml";
         radarr = arrConfig config.services.radarr.user "${config.services.radarr.dataDir}/config.xml";
@@ -26,8 +24,7 @@
           configFile = "/var/lib/${config.services.sabnzbd.stateDir}/sabnzbd.ini";
           pattern = "^api_key\\s*=\\s*\\K\\S+";
         };
-        # prowlarr is a DynamicUser; a unit with the same dynamic user name and
-        # StateDirectory shares its uid and reaches the private state dir
+        # matching DynamicUser + StateDirectory shares prowlarr's uid to read its private dir
         prowlarr = arrConfig "prowlarr" "/var/lib/prowlarr/config.xml" // {
           serviceConfig = {
             DynamicUser = true;
@@ -112,9 +109,7 @@
           _: { }
         );
 
-        # one setgid dir per app, writable only through the <app>-api group. the
-        # long-running app is not in that group: root reads these paths through
-        # LoadCredential, which follows a symlink the app could otherwise plant
+        # keep long-running apps out of <app>-api group so they can't plant symlinks for LoadCredential
         systemd.tmpfiles.rules = [
           "d ${keyDir} 0755 root root -"
         ]

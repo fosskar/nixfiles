@@ -1,4 +1,3 @@
-# deploy script: renders apply.uc with secrets, runs it on the device, confirms the rollback
 {
   pkgs,
   lib,
@@ -105,8 +104,7 @@ pkgs.writeShellApplication {
       exit "$ssh_rc"
     fi
 
-    # fresh connections prove the device is still reachable after the reload;
-    # the device restores the old state 120s after the apply unless confirmed
+    # fresh ssh confirms reachability; device rolls back after 120s unless confirmed
     deadline=$((SECONDS + 90))
     until ssh -o ConnectTimeout=5 -o ControlPath=none -o BatchMode=yes "$HOST" test -e "$dir/reloaded" 2>/dev/null; do
       if [ "$SECONDS" -ge "$deadline" ]; then

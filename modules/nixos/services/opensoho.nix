@@ -71,7 +71,6 @@
           Restart = "on-failure";
           RestartSec = 5;
 
-          # hardening
           DynamicUser = true;
           CapabilityBoundingSet = "";
           LockPersonality = true;

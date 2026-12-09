@@ -17,7 +17,6 @@ let
     };
   };
 
-  # daily min, mean and max from long-term statistics
   daily = title: entity: color: {
     type = "statistics-graph";
     inherit title;
@@ -33,7 +32,6 @@ let
     chart_type = "line";
   };
 
-  # on narrow screens the room switcher shows one room at a time; options are the room ids and "house"
   roomSelect = "input_select.climate_room";
   wide = {
     condition = "screen";
@@ -79,7 +77,6 @@ let
     backdrop_blur = "6";
   };
 
-  # current temperature large, humidity and heating state beside it
   nowCard = room: {
     type = "custom:button-card";
     entity = "${room.sensor}_temperature";
@@ -237,7 +234,6 @@ let
     (
       if room ? thermostat then
         [
-          # same schedule every day; the trv_<room>_weekly_schedule automation writes it to the valve
           (popup "#${room.id}-heating" "${room.name} heating" "mdi:calendar-clock" [
             {
               type = "entities";
@@ -366,7 +362,6 @@ in
             }
             {
               type = "markdown";
-              # binary_sensor.<room>_ventilate is on at a gap of at least 1 g/m³ (template in home-assistant.nix)
               content = ''
                 ${builtins.concatStringsSep "\n" (
                   map (
@@ -409,7 +404,6 @@ in
               }
             ];
         })
-        # bubble-card pop-ups stay hidden until their hash is opened
         {
           type = "grid";
           column_span = 3;
