@@ -164,6 +164,17 @@ PAGE = """\
     padding-left: 2.5rem;
     border-left: 1px solid var(--border);
   }}
+  .pane-left pre.nix {{
+    overflow-x: visible;
+  }}
+  .left-hint {{
+    min-height: 1.85em;
+    color: var(--dim);
+    white-space: pre-wrap;
+  }}
+  :root[data-hints="false"] .left-hint {{
+    visibility: hidden;
+  }}
   @media (max-width: 72rem) {{
     main {{
       padding: 2.5rem 1.25rem 2rem;
@@ -175,6 +186,10 @@ PAGE = """\
     }}
     .pane-left {{
       position: static;
+    }}
+    .pane-left pre.nix {{
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }}
     .pane-right {{
       padding-left: 0;
@@ -317,6 +332,7 @@ PAGE = """\
   <div class="split">
     <section class="pane-left" aria-label="knot configuration">
       <pre class="nix" id="nix"><code>{left_code}</code></pre>
+      <div class="left-hint" id="left-hint" aria-hidden="true">&nbsp;</div>
     </section>
     <section class="pane-right" aria-label="repositories">
       <pre class="nix" id="repos-pre"><code>{right_code}</code></pre>
@@ -341,6 +357,7 @@ SCRIPT = r"""
 (() => {
   const data = JSON.parse(document.getElementById("knot-data").textContent);
   const nix = document.getElementById("nix");
+  const leftHint = document.getElementById("left-hint");
   const reposEl = document.getElementById("repos-block");
   const reposComment = document.getElementById("repos-comment");
   const modified = document.getElementById("modified");
@@ -545,6 +562,34 @@ SCRIPT = r"""
     getSelection().addRange(range);
   }
 
+  let activeRow = null;
+  const updateLeftHint = (row) => {
+    const text = row && row.dataset.hint;
+    leftHint.textContent = text ? `# ${text}` : "\u00a0";
+  };
+  for (const row of nix.querySelectorAll(".line-row[data-hint]")) {
+    row.addEventListener("pointerenter", () => {
+      activeRow = row;
+      updateLeftHint(row);
+    });
+    row.addEventListener("pointerleave", () => {
+      if (activeRow === row) {
+        activeRow = null;
+        updateLeftHint(null);
+      }
+    });
+    row.addEventListener("focusin", () => {
+      activeRow = row;
+      updateLeftHint(row);
+    });
+    row.addEventListener("focusout", () => {
+      if (activeRow === row) {
+        activeRow = null;
+        updateLeftHint(null);
+      }
+    });
+  }
+
   const settingsEls = [...nix.querySelectorAll("[data-setting]")];
   const resets = [];
   for (const el of settingsEls) {
@@ -554,10 +599,11 @@ SCRIPT = r"""
     if (values) {
       const next = () =>
         values[(values.indexOf(current[name]) + 1) % values.length];
-      const hint = el.closest(".line-row").querySelector(".hint");
+      const row = el.closest(".line-row");
       const show = () => {
         el.textContent = String(current[name]);
-        hint.textContent = `  # click: ${current[name]} → ${next()}`;
+        row.dataset.hint = `click: ${current[name]} → ${next()}`;
+        if (activeRow === row) updateLeftHint(row);
       };
       show();
       el.addEventListener("click", () => {
@@ -821,19 +867,19 @@ def render(repos: list[dict[str, Any]], indexed: str) -> str:
         "",
         '  <span class="c"># links</span>',
         '  <span class="k">links</span> <span class="p">=</span> <span class="p">{</span>',
-        f'<span class="line-row">    <span class="k">homepage</span> <span class="p">=</span> <a class="ext" href="{escape(HOME_URL)}">{escape(nix_str(HOME_URL))}<span class="arrow" aria-hidden="true">↗</span></a><span class="p">;</span><span class="hint" aria-hidden="true">  # opens {escape(urllib.parse.urlparse(HOME_URL).netloc)}</span></span>',
-        f'<span class="line-row">    <span class="k">tangled</span> <span class="p">=</span> <a class="ext" href="{escape(tangled_url)}">{escape(nix_str(tangled_url))}<span class="arrow" aria-hidden="true">↗</span></a><span class="p">;</span><span class="hint" aria-hidden="true">  # opens tangled.org</span></span>',
-        f'<span class="line-row">    <span class="k">github</span> <span class="p">=</span> <a class="ext" href="{escape(GITHUB_URL)}">{escape(nix_str(GITHUB_URL))}<span class="arrow" aria-hidden="true">↗</span></a><span class="p">;</span><span class="hint" aria-hidden="true">  # opens github.com</span></span>',
+        f'<span class="line-row" data-hint="opens {escape(urllib.parse.urlparse(HOME_URL).netloc)}">    <span class="k">homepage</span> <span class="p">=</span> <a class="ext" href="{escape(HOME_URL)}">{escape(nix_str(HOME_URL))}<span class="arrow" aria-hidden="true">↗</span></a><span class="p">;</span></span>',
+        f'<span class="line-row" data-hint="opens tangled.org">    <span class="k">tangled</span> <span class="p">=</span> <a class="ext" href="{escape(tangled_url)}">{escape(nix_str(tangled_url))}<span class="arrow" aria-hidden="true">↗</span></a><span class="p">;</span></span>',
+        f'<span class="line-row" data-hint="opens github.com">    <span class="k">github</span> <span class="p">=</span> <a class="ext" href="{escape(GITHUB_URL)}">{escape(nix_str(GITHUB_URL))}<span class="arrow" aria-hidden="true">↗</span></a><span class="p">;</span></span>',
         '  <span class="p">};</span>',
         "",
         '  <span class="c"># click a value to change it</span>',
         '  <span class="k">knot.settings</span> <span class="p">=</span> <span class="p">{</span>',
-        '<span class="line-row">    <span class="k">colorScheme</span> <span class="p">=</span> <span class="set">"<button class="v" type="button" data-setting="colorScheme" data-key="knot.settings.colorScheme" aria-label="knot.settings.colorScheme">system</button>"</span><span class="p">;</span><span class="hint" aria-hidden="true"></span></span>',
-        '<span class="line-row">    <span class="k">protocol</span> <span class="p">=</span> <span class="set">"<button class="v" type="button" data-setting="protocol" data-key="knot.settings.protocol" aria-label="knot.settings.protocol">https</button>"</span><span class="p">;</span><span class="hint" aria-hidden="true"></span></span>',
-        '<span class="line-row">    <span class="k">sort</span> <span class="p">=</span> <span class="set">"<button class="v" type="button" data-setting="sort" data-key="knot.settings.sort" aria-label="knot.settings.sort">last-pushed</button>"</span><span class="p">;</span><span class="hint" aria-hidden="true"></span></span>',
-        '<span class="line-row filter-wrap">    <span class="k">filter</span> <span class="p">=</span> <span class="set">"<input class="v" type="text" spellcheck="false" autocomplete="off" data-setting="filter" data-key="knot.settings.filter" aria-label="knot.settings.filter" value="">"</span><span class="p">;</span><span class="hint" aria-hidden="true">  # click and type to filter</span></span>',
-        '<span class="line-row">    <span class="k">fontSize</span> <span class="p">=</span> <span class="set"><span class="v" contenteditable="plaintext-only" spellcheck="false" role="textbox" data-setting="fontSize" data-key="knot.settings.fontSize" aria-label="knot.settings.fontSize">18</span></span><span class="p">;</span><span class="hint" aria-hidden="true">  # type a number</span></span>',
-        '<span class="err" data-err="knot.settings.fontSize" style="padding-left: 4ch" role="alert" hidden></span><span class="line-row">    <span class="k">hints.enable</span> <span class="p">=</span> <span class="set"><button class="v" type="button" data-setting="hints.enable" data-key="knot.settings.hints.enable" aria-label="knot.settings.hints.enable">true</button></span><span class="p">;</span><span class="hint" aria-hidden="true"></span></span>',
+        '<span class="line-row" data-hint="">    <span class="k">colorScheme</span> <span class="p">=</span> <span class="set">"<button class="v" type="button" data-setting="colorScheme" data-key="knot.settings.colorScheme" aria-label="knot.settings.colorScheme">system</button>"</span><span class="p">;</span></span>',
+        '<span class="line-row" data-hint="">    <span class="k">protocol</span> <span class="p">=</span> <span class="set">"<button class="v" type="button" data-setting="protocol" data-key="knot.settings.protocol" aria-label="knot.settings.protocol">https</button>"</span><span class="p">;</span></span>',
+        '<span class="line-row" data-hint="">    <span class="k">sort</span> <span class="p">=</span> <span class="set">"<button class="v" type="button" data-setting="sort" data-key="knot.settings.sort" aria-label="knot.settings.sort">last-pushed</button>"</span><span class="p">;</span></span>',
+        '<span class="line-row filter-wrap" data-hint="click and type to filter">    <span class="k">filter</span> <span class="p">=</span> <span class="set">"<input class="v" type="text" spellcheck="false" autocomplete="off" data-setting="filter" data-key="knot.settings.filter" aria-label="knot.settings.filter" value="">"</span><span class="p">;</span></span>',
+        '<span class="line-row" data-hint="type a number (12–24)">    <span class="k">fontSize</span> <span class="p">=</span> <span class="set"><span class="v" contenteditable="plaintext-only" spellcheck="false" role="textbox" data-setting="fontSize" data-key="knot.settings.fontSize" aria-label="knot.settings.fontSize">18</span></span><span class="p">;</span></span>',
+        '<span class="err" data-err="knot.settings.fontSize" style="padding-left: 4ch" role="alert" hidden></span><span class="line-row" data-hint="">    <span class="k">hints.enable</span> <span class="p">=</span> <span class="set"><button class="v" type="button" data-setting="hints.enable" data-key="knot.settings.hints.enable" aria-label="knot.settings.hints.enable">true</button></span><span class="p">;</span></span>',
         '  <span class="p">};</span>',
         '<span class="p">}</span>',
     ]
