@@ -1,8 +1,4 @@
 <p align="center">
-  <img src="docs/logo/logo.svg" width="120px" alt="nixfiles logo"/>
-</p>
-
-<p align="center">
   <a href="https://nixbot.fosskar.eu/repos/github/fosskar/nixfiles"><img src="https://nixbot.fosskar.eu/badge/a90f69ca-78e7-4d60-b303-b411de630dcc.svg" alt="nixbot"/></a>
 </p>
 
@@ -59,6 +55,7 @@ imports are the enable mechanism. each feature owns its integrations: dashboard 
 
 **network & security**
 
+- [secret-bunker clan vars backend](packages/clan-bunker-vars/) - custom `clan vars` store backed by `secret-bunker-iroh` (zero secrets in git, encrypted offline mirrors on hosts); [why](docs/decisions/secret-management.md)
 - [netbird](modules/clan-services/netbird/) - self-hosted overlay network and public ingress; [why netbird](docs/decisions/overlay-network.md)
 - sso with authelia and lldap; [why](docs/decisions/sso-stack.md)
 - [openwrt](openwrt/) - router and access points managed declaratively from nix
