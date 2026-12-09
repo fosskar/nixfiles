@@ -2,18 +2,19 @@
   fetchFromGitHub,
   jellyfin-ffmpeg,
   lib,
+  nix-update-script,
   nv-codec-headers-12,
   nv-codec-headers-13,
   python3,
 }:
 let
-  version = "8.1.3-silo3";
+  version = "8.1.3-silo5";
 
   siloOverlay = fetchFromGitHub {
     owner = "Silo-Server";
     repo = "silo-ffmpeg";
     tag = "v${version}";
-    hash = "sha256-1G618QEhYAj3Ss9DxcYM0Oq60ApB8/ASVB1fZgdxc9M=";
+    hash = "sha256-UN48x5w0zplXnVW+vlJq4dGZ9E0VOiiM85pxSKUFwh8=";
   };
 in
 jellyfin-ffmpeg.overrideAttrs (old: {
@@ -39,6 +40,23 @@ jellyfin-ffmpeg.overrideAttrs (old: {
     bash ${siloOverlay}/scripts/apply-overlay.sh .
     chmod -R u+w libavfilter
   '';
+
+  passthru = (old.passthru or { }) // {
+    inherit siloOverlay;
+    updateScript = nix-update-script {
+      extraArgs = [
+        "--override-filename"
+        "packages/silo-ffmpeg/package.nix"
+        "--url"
+        "https://github.com/Silo-Server/silo-ffmpeg"
+        "--version-regex"
+        "^v([0-9.]+-silo[0-9]+)$"
+        "--no-src"
+        "--subpackage"
+        "siloOverlay"
+      ];
+    };
+  };
 
   meta = (old.meta or { }) // {
     description = "FFmpeg distribution for Silo with custom HDR tone-mapping and GPU subtitle filters";
