@@ -1,6 +1,35 @@
 _: {
   flake.modules.homeManager.llm =
-    { inputs, pkgs, ... }:
+    {
+      inputs,
+      pkgs,
+      ...
+    }:
+    let
+      # Temporary override until numtide/llm-agents.nix bumps pi to 1.9.0.
+      piVersion = "1.9.0";
+      piSrc = pkgs.runCommand "pi-${piVersion}-src-with-lock" { } ''
+        mkdir -p $out
+        tar -xzf ${
+          pkgs.fetchurl {
+            url = "https://registry.npmjs.org/@earendil-works/pi-coding-agent/-/pi-coding-agent-${piVersion}.tgz";
+            hash = "sha256-HnPYPov2mIeJOjvq/A5frPLyVHcvlxzTTqh2exkva90=";
+          }
+        } -C $out --strip-components=1
+        rm -f $out/npm-shrinkwrap.json
+        cp ${./package-lock.json} $out/package-lock.json
+      '';
+      piPackage = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.pi.overrideAttrs {
+        version = piVersion;
+        src = piSrc;
+        npmDeps = pkgs.fetchNpmDeps {
+          fetcherVersion = 2;
+          name = "pi-${piVersion}-npm-deps";
+          src = piSrc;
+          hash = "sha256-A+2LJGFoDGbfBa3027oKF8/Tju39F3kf3WcrMQl22P0=";
+        };
+      };
+    in
     {
       imports = [ inputs.pi-pack.homeModules.default ];
 
@@ -10,7 +39,7 @@ _: {
 
       programs.pi-coding-agent = {
         enable = true;
-        package = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.pi;
+        package = piPackage;
         context = ../AGENTS.md;
 
         settings = {
