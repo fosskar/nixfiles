@@ -89,6 +89,7 @@
             clan-cli-patched
             inputs'.iets.packages.default
             inputs'.nixbot.packages.nixbot-cli
+            inputs'.secret-bunker-iroh.packages.secret-bunker-tui
             pkgs.nix-fast-build
           ];
         };

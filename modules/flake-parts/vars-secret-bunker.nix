@@ -234,6 +234,7 @@ let
             (lib.mkIf (bCfg.adminMachines ? ${hostName}) {
               environment.systemPackages = [
                 inputs.secret-bunker-iroh.packages.${pkgs.stdenv.hostPlatform.system}.secret-bunker-iroh
+                inputs.secret-bunker-iroh.packages.${pkgs.stdenv.hostPlatform.system}.secret-bunker-tui
               ];
             })
             (lib.mkIf isBunkerServer {
