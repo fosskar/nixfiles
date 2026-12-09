@@ -39,7 +39,7 @@ net effect: caddy's secure state is the default state; nginx's secure state is t
 ## accepted tradeoffs
 
 - custom plugin build (desec dns) means hash churn: plugin/go-module updates regularly need hash bumps in the caddy module.
-- smaller ecosystem than nginx: fewer battle-tested reference configs for exotic setups.
+- smaller ecosystem than nginx: fewer proven reference configs for exotic setups.
 
 ## repo wiring
 
