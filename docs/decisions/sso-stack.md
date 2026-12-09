@@ -33,15 +33,15 @@ machine config is code; human identity is state. that split is a design choice, 
 
 ## alternatives
 
-| criterion           | authelia + lldap + tinyauth            | kanidm + tinyauth                                      | pocket-id + tinyauth                    | authentik                          | keycloak             | zitadel              |
-| ------------------- | -------------------------------------- | ------------------------------------------------------ | --------------------------------------- | ---------------------------------- | -------------------- | -------------------- |
-| oidc provider       | yes                                    | yes                                                    | yes                                     | yes                                | yes                  | yes                  |
-| forward-auth        | tinyauth (1 oidc client)               | tinyauth (1 oidc client)                               | tinyauth (1 oidc client)                | built-in (embedded outpost)        | via middleware       | via middleware       |
-| declarative clients | yes (nix -> yaml, pbkdf2 hash)         | yes (`services.kanidm.provision` + `basicSecretFile`)  | no (admin ui / api, secrets in its db)  | partial (blueprints applied to db) | no (db, ui/api)      | no (db, ui/api)      |
-| user management     | lldap web ui                           | self-service web ui; admin crud is cli-heavy           | built-in web ui                         | built-in ui                        | built-in ui          | built-in ui          |
-| passkeys            | yes, plus password+totp fallback       | yes, passkey-first with password+totp fallback         | passkey-only (email otp fallback only)  | yes                                | yes                  | yes                  |
-| policy / claims     | claims policies, expressions, lifespans| `scopeMaps`, `claimMaps`, account session policies     | group access, manual custom claims      | full, via db objects               | full, via db objects | full, via db objects |
-| weight              | 4 units (authelia, lldap, redis, tiny) | 2 units (kanidm, tinyauth)                             | 2 units (pocket-id, tinyauth)           | django + postgres + redis + worker | jvm + postgres       | go + postgres        |
+| criterion           | authelia + lldap + tinyauth             | kanidm + tinyauth                                     | pocket-id + tinyauth                   | authentik                          | keycloak             | zitadel              |
+| ------------------- | --------------------------------------- | ----------------------------------------------------- | -------------------------------------- | ---------------------------------- | -------------------- | -------------------- |
+| oidc provider       | yes                                     | yes                                                   | yes                                    | yes                                | yes                  | yes                  |
+| forward-auth        | tinyauth (1 oidc client)                | tinyauth (1 oidc client)                              | tinyauth (1 oidc client)               | built-in (embedded outpost)        | via middleware       | via middleware       |
+| declarative clients | yes (nix -> yaml, pbkdf2 hash)          | yes (`services.kanidm.provision` + `basicSecretFile`) | no (admin ui / api, secrets in its db) | partial (blueprints applied to db) | no (db, ui/api)      | no (db, ui/api)      |
+| user management     | lldap web ui                            | self-service web ui; admin crud is cli-heavy          | built-in web ui                        | built-in ui                        | built-in ui          | built-in ui          |
+| passkeys            | yes, plus password+totp fallback        | yes, passkey-first with password+totp fallback        | passkey-only (email otp fallback only) | yes                                | yes                  | yes                  |
+| policy / claims     | claims policies, expressions, lifespans | `scopeMaps`, `claimMaps`, account session policies    | group access, manual custom claims     | full, via db objects               | full, via db objects | full, via db objects |
+| weight              | 4 units (authelia, lldap, redis, tiny)  | 2 units (kanidm, tinyauth)                            | 2 units (pocket-id, tinyauth)          | django + postgres + redis + worker | jvm + postgres       | go + postgres        |
 
 why each loses (for now):
 

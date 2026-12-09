@@ -59,7 +59,11 @@ def main() -> None:
             return
 
         content_length = resp.headers.get("content-length")
-        if content_length and content_length.isdigit() and int(content_length) > MAX_BYTES:
+        if (
+            content_length
+            and content_length.isdigit()
+            and int(content_length) > MAX_BYTES
+        ):
             fail(url, "too_large", f"response exceeded {MAX_BYTES} bytes", status)
             return
 

@@ -281,32 +281,32 @@
           url = "https://${publicHost}/";
           enabled = true;
           alerts = [ { type = "matrix"; } ];
-            commonServiceConfig = {
-        Restart = "on-failure";
-        RestartSec = 5;
-        DynamicUser = true;
-        User = "radicle-mirror";
-        StateDirectory = "radicle-mirror";
-        NoNewPrivileges = true;
-        ProtectSystem = "strict";
-        ProtectHome = true;
-        PrivateTmp = true;
-        PrivateDevices = true;
-        ProtectKernelTunables = true;
-        ProtectKernelModules = true;
-        ProtectControlGroups = true;
-        RestrictAddressFamilies = [
-          "AF_INET"
-          "AF_INET6"
-          "AF_UNIX"
-        ];
-        RestrictNamespaces = true;
-        LockPersonality = true;
-        MemoryDenyWriteExecute = true;
-        SystemCallArchitectures = "native";
-      };
+          commonServiceConfig = {
+            Restart = "on-failure";
+            RestartSec = 5;
+            DynamicUser = true;
+            User = "radicle-mirror";
+            StateDirectory = "radicle-mirror";
+            NoNewPrivileges = true;
+            ProtectSystem = "strict";
+            ProtectHome = true;
+            PrivateTmp = true;
+            PrivateDevices = true;
+            ProtectKernelTunables = true;
+            ProtectKernelModules = true;
+            ProtectControlGroups = true;
+            RestrictAddressFamilies = [
+              "AF_INET"
+              "AF_INET6"
+              "AF_UNIX"
+            ];
+            RestrictNamespaces = true;
+            LockPersonality = true;
+            MemoryDenyWriteExecute = true;
+            SystemCallArchitectures = "native";
+          };
 
-    interval = "5m";
+          interval = "5m";
           conditions = [ "[STATUS] == 200" ];
         }
       ];

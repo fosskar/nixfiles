@@ -23,7 +23,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 GITHUB_USER = os.environ["GITHUB_USER"]
@@ -71,18 +71,25 @@ def http(method, url, *, headers=None, body=None):
 
 # --- GitHub -----------------------------------------------------------------
 
+
 def github_page(page, etag=None):
-    query = urllib.parse.urlencode({
-        "type": "owner",
-        "sort": "pushed",
-        "direction": "desc",
-        "per_page": 100,
-        "page": page,
-    })
+    query = urllib.parse.urlencode(
+        {
+            "type": "owner",
+            "sort": "pushed",
+            "direction": "desc",
+            "per_page": 100,
+            "page": page,
+        }
+    )
     headers = {"Accept": "application/vnd.github+json"}
     if etag:
         headers["If-None-Match"] = etag
-    status, res_headers, body = http("GET", f"https://api.github.com/users/{GITHUB_USER}/repos?{query}", headers=headers)
+    status, res_headers, body = http(
+        "GET",
+        f"https://api.github.com/users/{GITHUB_USER}/repos?{query}",
+        headers=headers,
+    )
     if status == 304:
         return None, etag, False
     if status != 200:
@@ -98,14 +105,18 @@ def wanted(repo):
 
 
 def github_parent(name):
-    status, _, body = http("GET", f"https://api.github.com/repos/{GITHUB_USER}/{name}",
-                           headers={"Accept": "application/vnd.github+json"})
+    status, _, body = http(
+        "GET",
+        f"https://api.github.com/repos/{GITHUB_USER}/{name}",
+        headers={"Accept": "application/vnd.github+json"},
+    )
     if status != 200:
         return None
     return (body.get("parent") or {}).get("full_name")
 
 
 # --- atproto / knot -----------------------------------------------------------
+
 
 class Skip(Exception):
     """A problem retrying won't fix; the repo is skipped until excluded or fixed by hand."""
@@ -124,14 +135,25 @@ class Atproto:
             status, _, doc = http("GET", f"https://plc.directory/{OWNER}")
             if status != 200:
                 raise RuntimeError(f"plc.directory: {status}")
-            self._pds = next(s["serviceEndpoint"] for s in doc["service"] if s["id"] == "#atproto_pds")
+            self._pds = next(
+                s["serviceEndpoint"]
+                for s in doc["service"]
+                if s["id"] == "#atproto_pds"
+            )
         return self._pds
 
     def token(self):
         if not self._session or now() - self._created > 3600:
-            password = (Path(os.environ["CREDENTIALS_DIRECTORY"]) / "app-password").read_text().strip()
-            status, _, body = http("POST", f"{self.pds()}/xrpc/com.atproto.server.createSession",
-                                   body={"identifier": OWNER, "password": password})
+            password = (
+                (Path(os.environ["CREDENTIALS_DIRECTORY"]) / "app-password")
+                .read_text()
+                .strip()
+            )
+            status, _, body = http(
+                "POST",
+                f"{self.pds()}/xrpc/com.atproto.server.createSession",
+                body={"identifier": OWNER, "password": password},
+            )
             if status != 200:
                 raise RuntimeError(f"createSession: {status} {body}")
             self._session, self._created = body["accessJwt"], now()
@@ -139,34 +161,44 @@ class Atproto:
 
     # Knots reject service tokens that live longer than 300 s.
     def service_auth(self, lxm, ttl=240):
-        query = urllib.parse.urlencode({"aud": KNOT_DID, "lxm": lxm, "exp": int(now()) + ttl})
-        status, _, body = http("GET", f"{self.pds()}/xrpc/com.atproto.server.getServiceAuth?{query}",
-                               headers={"Authorization": f"Bearer {self.token()}"})
+        query = urllib.parse.urlencode(
+            {"aud": KNOT_DID, "lxm": lxm, "exp": int(now()) + ttl}
+        )
+        status, _, body = http(
+            "GET",
+            f"{self.pds()}/xrpc/com.atproto.server.getServiceAuth?{query}",
+            headers={"Authorization": f"Bearer {self.token()}"},
+        )
         if status != 200:
             raise RuntimeError(f"getServiceAuth {lxm}: {status} {body}")
         return body["token"]
 
     def put_declaration(self, name, repo_did):
         # Makes the repo show up under the owner on Tangled.
-        status, _, body = http("POST", f"{self.pds()}/xrpc/com.atproto.repo.putRecord",
-                               headers={"Authorization": f"Bearer {self.token()}"},
-                               body={
-                                   "repo": OWNER,
-                                   "collection": "org.tangled.repo.declaration",
-                                   "rkey": name.lower(),
-                                   "record": {
-                                       "$type": "org.tangled.repo.declaration",
-                                       "repo": repo_did,
-                                       "createdAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                                   },
-                               })
+        status, _, body = http(
+            "POST",
+            f"{self.pds()}/xrpc/com.atproto.repo.putRecord",
+            headers={"Authorization": f"Bearer {self.token()}"},
+            body={
+                "repo": OWNER,
+                "collection": "org.tangled.repo.declaration",
+                "rkey": name.lower(),
+                "record": {
+                    "$type": "org.tangled.repo.declaration",
+                    "repo": repo_did,
+                    "createdAt": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                },
+            },
+        )
         if status != 200:
             raise RuntimeError(f"putRecord declaration {name}: {status} {body}")
 
 
 def existing_repo_did(name):
     query = urllib.parse.urlencode({"owner": OWNER, "name": name})
-    status, _, body = http("GET", f"https://api.tangled.org/xrpc/org.tangled.repo.getRepoByName?{query}")
+    status, _, body = http(
+        "GET", f"https://api.tangled.org/xrpc/org.tangled.repo.getRepoByName?{query}"
+    )
     if status != 200:
         return None, None
     return body["uri"].split("/")[2], body.get("knot")
@@ -175,7 +207,9 @@ def existing_repo_did(name):
 def create_repo(atp, name, meta):
     description = meta.get("description") or ""
     if meta.get("parent"):
-        description = f"Fork of {meta['parent']}" + (f": {description}" if description else "")
+        description = f"Fork of {meta['parent']}" + (
+            f": {description}" if description else ""
+        )
     record = {
         "name": name,
         "defaultBranch": meta.get("default_branch") or "main",
@@ -185,14 +219,20 @@ def create_repo(atp, name, meta):
     if description:
         record["description"] = description[:140]
     token = atp.service_auth("org.tangled.repo.createRepo", ttl=60)
-    status, _, body = http("POST", f"https://{KNOT}/xrpc/org.tangled.repo.createRepo",
-                           headers={"Authorization": f"Bearer {token}"}, body=record)
+    status, _, body = http(
+        "POST",
+        f"https://{KNOT}/xrpc/org.tangled.repo.createRepo",
+        headers={"Authorization": f"Bearer {token}"},
+        body=record,
+    )
     if status == 409:
         did, knot = existing_repo_did(name)
         if did and knot == KNOT:
             log(f"{name}: already exists on {KNOT} as {did}, adopting it")
             return did
-        raise Skip(f"name already taken on Tangled (knot {knot}); add it to exclude or rename it")
+        raise Skip(
+            f"name already taken on Tangled (knot {knot}); add it to exclude or rename it"
+        )
     if status != 200 or not (body or {}).get("did"):
         raise RuntimeError(f"createRepo {name}: {status} {body}")
     return body["did"]
@@ -212,9 +252,22 @@ def fetch(name):
     if not path.exists():
         git("init", "--quiet", "--bare", "--object-format=sha1", str(path))
     # Only objects that are new since the last run are transferred.
-    git("fetch", "--quiet", "--prune", "--no-tags", f"https://github.com/{GITHUB_USER}/{name}.git", *REFSPECS, cwd=path)
-    has_refs = subprocess.run(["git", "for-each-ref", "--count=1"], cwd=path,
-                              capture_output=True, text=True, check=True).stdout.strip()
+    git(
+        "fetch",
+        "--quiet",
+        "--prune",
+        "--no-tags",
+        f"https://github.com/{GITHUB_USER}/{name}.git",
+        *REFSPECS,
+        cwd=path,
+    )
+    has_refs = subprocess.run(
+        ["git", "for-each-ref", "--count=1"],
+        cwd=path,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
     return path, bool(has_refs)
 
 
@@ -222,16 +275,29 @@ def push(atp, path, repo_did):
     token = atp.service_auth("org.tangled.git.receivePack")
     # Mirrors skip CI; --prune deletes branches/tags that are gone on GitHub.
     res = subprocess.run(
-        ["git", "-c", f"http.extraHeader=Authorization: Bearer {token}",
-         "push", "--quiet", "--prune", "-o", "skip-ci",
-         f"https://{KNOT}/{repo_did}", *REFSPECS],
+        [
+            "git",
+            "-c",
+            f"http.extraHeader=Authorization: Bearer {token}",
+            "push",
+            "--quiet",
+            "--prune",
+            "-o",
+            "skip-ci",
+            f"https://{KNOT}/{repo_did}",
+            *REFSPECS,
+        ],
         cwd=path,
+        check=False,
     )
     if res.returncode:
-        raise RuntimeError(f"git push to {repo_did} failed with exit status {res.returncode}")
+        raise RuntimeError(
+            f"git push to {repo_did} failed with exit status {res.returncode}"
+        )
 
 
 # --- main ---------------------------------------------------------------------
+
 
 def load_state():
     if STATE_FILE.exists():
@@ -273,7 +339,10 @@ def discover(state):
         entry = state["repos"].setdefault(repo["name"], {})
         entry["listed"] = True
         entry["pushed_at"] = repo["pushed_at"]
-        entry["meta"] = {k: repo.get(k) for k in ("description", "default_branch", "html_url", "topics", "fork")}
+        entry["meta"] = {
+            k: repo.get(k)
+            for k in ("description", "default_branch", "html_url", "topics", "fork")
+        }
     return True
 
 
@@ -300,7 +369,8 @@ def main():
     save_state(state)
 
     todo = [
-        name for name, entry in sorted(state["repos"].items())
+        name
+        for name, entry in sorted(state["repos"].items())
         if entry.get("synced") != entry.get("pushed_at")
         and entry.get("listed", True)
         and not entry.get("skipped")
@@ -315,13 +385,15 @@ def main():
         except Skip as err:
             entry["skipped"] = str(err)
             log(f"{name}: SKIPPED: {err}")
-        except Exception as err:  # keep going with the other repos
+        except Exception as err:  # noqa: BLE001 - keep going with the other repos
             failures += 1
             entry["failed_at"] = now()
             log(f"{name}: FAILED: {err}")
         save_state(state)
     if failures:
-        log(f"{failures} of {len(todo)} repos failed; retrying in {RETRY_FAILED_AFTER // 60} min")
+        log(
+            f"{failures} of {len(todo)} repos failed; retrying in {RETRY_FAILED_AFTER // 60} min"
+        )
         sys.exit(1)
 
 
