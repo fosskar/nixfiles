@@ -1553,15 +1553,15 @@
         ]
       },
       "locked": {
-        "lastModified": 1796694783,
-        "narHash": "sha256-6OGP4W3tqj0eGDLbBp7fcojId1NNtRF98BgMCR/r+os=",
-        "owner": "numtide",
+        "lastModified": 1796743173,
+        "narHash": "sha256-yew+7+mcUS94Uz/mVhm8TM5Ax9ykJN7kXT4N51Ow3jg=",
+        "owner": "Mic92",
         "repo": "secret-bunker-iroh",
-        "rev": "de7323037774302caa4010e4cbdafae36305760a",
+        "rev": "7dcf0266f7390be306b93004b633ee665e3618c7",
         "type": "github"
       },
       "original": {
-        "owner": "numtide",
+        "owner": "Mic92",
         "ref": "systemd",
         "repo": "secret-bunker-iroh",
         "type": "github"
