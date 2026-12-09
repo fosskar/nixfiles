@@ -11,7 +11,7 @@ One run:
      ones) to the knot.
 
 Configuration comes from the environment (see the NixOS module), the atproto
-app password from $CREDENTIALS_DIRECTORY/app-password. State lives in
+app password from $CREDENTIALS_DIRECTORY/tangled-mirror--app-password. State lives in
 $STATE_DIRECTORY.
 """
 
@@ -129,7 +129,7 @@ class Atproto:
 
     def token(self):
         if not self._session or now() - self._created > 3600:
-            password = (Path(os.environ["CREDENTIALS_DIRECTORY"]) / "app-password").read_text().strip()
+            password = (Path(os.environ["CREDENTIALS_DIRECTORY"]) / "tangled-mirror--app-password").read_text().strip()
             status, _, body = http("POST", f"{self.pds()}/xrpc/com.atproto.server.createSession",
                                    body={"identifier": OWNER, "password": password})
             if status != 200:

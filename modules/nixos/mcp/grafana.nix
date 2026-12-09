@@ -1,14 +1,12 @@
 _: {
   flake.modules.nixos.mcpGrafana =
     {
-      config,
       flake-self,
       lib,
       pkgs,
       ...
     }:
     let
-      vars = config.clan.core.vars.generators.mcp-grafana;
       # cloud-only categories (incident, oncall, sift, asserts, pyroscope,
       # agento11y, assistant) and the image renderer are not present here.
       # loki tools drive victorialogs through tools/loki_backend_victorialogs.go
@@ -41,7 +39,7 @@ _: {
       fencr.mcpGateway.servers.grafana = {
         command = [
           "${pkgs.writeShellScript "grafana-mcp-start" ''
-            export GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE="$CREDENTIALS_DIRECTORY/token"
+            export GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE="$CREDENTIALS_DIRECTORY/mcp-grafana--token"
             exec ${lib.getExe pkgs.mcp-grafana} \
               -t stdio \
               -enabled-tools ${lib.concatStringsSep "," enabledTools}
@@ -56,9 +54,12 @@ _: {
         outbound = [ "${flake-self.hosts.nixbox.lan}/32" ];
       };
 
+      clan.core.vars.settings.secret-bunker.directUnits."fencr-mcp-backend-grafana@" = [
+        "mcp-grafana/token"
+      ];
+
       systemd.services."fencr-mcp-backend-grafana@" = {
         environment.GRAFANA_URL = "https://grafana.${flake-self.domains.local}";
-        serviceConfig.LoadCredential = [ "token:${vars.files.token.path}" ];
       };
     };
 }

@@ -37,6 +37,10 @@
         };
       };
 
+      clan.core.vars.settings.secret-bunker.directUnits.tangled-mirror = [
+        "tangled-mirror/app-password"
+      ];
+
       systemd.services.tangled-mirror = {
         description = "Mirror public GitHub repositories of ${githubUser} to ${knotHost}";
         after = [
@@ -58,9 +62,6 @@
           ExecStart = lib.getExe mirror;
           DynamicUser = true;
           StateDirectory = "tangled-mirror";
-          LoadCredential = [
-            "app-password:${config.clan.core.vars.generators.tangled-mirror.files.app-password.path}"
-          ];
           # the first run clones every repository; later runs are mostly a
           # single 304 from GitHub.
           TimeoutStartSec = "6h";

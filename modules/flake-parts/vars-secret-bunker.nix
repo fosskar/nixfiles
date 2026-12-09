@@ -53,6 +53,14 @@ let
             };
             description = "Machines that automatically get a local service-admin client.key for the given Linux user.";
           };
+          directUnits = lib.mkOption {
+            type = lib.types.attrsOf (lib.types.listOf lib.types.str);
+            default = { };
+            example = {
+              tangled-mirror = [ "tangled-mirror/app-password" ];
+            };
+            description = "Systemd units that load per-machine clan secrets directly from /run/bunker-creds.sock instead of /run/secrets files.";
+          };
           secretLocation = lib.mkOption {
             type = lib.types.str;
             default = "/var/lib/bunker-creds";
@@ -138,6 +146,11 @@ let
         ) config.clan.core.vars.generators
       );
 
+      directSecretRefs = lib.unique (lib.concatLists (lib.attrValues bCfg.directUnits));
+      fileBackedSecrets = lib.filter (
+        f: !(lib.elem "${f.genName}/${f.fileName}" directSecretRefs)
+      ) deployedSecretFiles;
+
       invalidSecretFiles = lib.filter (
         f:
         hasInvalidPart f.genName
@@ -152,7 +165,7 @@ let
           + 1
           + builtins.stringLength f.credentialName > 107
         )
-      ) deployedSecretFiles;
+      ) fileBackedSecrets;
 
       nonRootUserSecrets = lib.filter (
         f: f.neededFor == "users" && (f.owner != "root" || f.group != "root")
@@ -203,14 +216,19 @@ let
                 enable = deployedSecretFiles != [ ];
                 bunker = meta.id;
                 addr = bunkerAddrs;
-                units = lib.listToAttrs (
-                  map (
-                    f:
-                    lib.nameValuePair "bunker-file-${f.slug}" {
-                      group = f.bunkerGroup;
-                    }
-                  ) deployedSecretFiles
-                );
+                units =
+                  lib.listToAttrs (
+                    map (
+                      f:
+                      lib.nameValuePair "bunker-file-${f.slug}" {
+                        group = f.bunkerGroup;
+                      }
+                    ) fileBackedSecrets
+                  )
+                  // lib.mapAttrs (_: _: { group = "clan-host-${hostName}"; }) bCfg.directUnits;
+                consumers = lib.mapAttrs (
+                  _: refs: map (r: lib.replaceStrings [ "/" ] [ "--" ] r) refs
+                ) bCfg.directUnits;
                 files = lib.listToAttrs (
                   map (
                     f:
@@ -227,7 +245,7 @@ let
                       restartUnits =
                         if f.neededFor == "users" then [ ] else map (lib.removeSuffix ".service") f.restartUnits;
                     }
-                  ) deployedSecretFiles
+                  ) fileBackedSecrets
                 );
               };
             }

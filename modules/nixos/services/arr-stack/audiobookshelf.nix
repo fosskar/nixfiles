@@ -96,6 +96,10 @@
           "audiobookshelf-email-sync.service"
         ];
 
+        clan.core.vars.settings.secret-bunker.directUnits.audiobookshelf-email-sync = [
+          "audiobookshelf-api/api-key"
+        ];
+
         systemd.services.audiobookshelf-email-sync = {
           description = "sync smtp settings into audiobookshelf";
           after = [ "audiobookshelf.service" ];
@@ -108,7 +112,6 @@
             RestartSec = 10;
             DynamicUser = true;
             EnvironmentFile = config.clan.core.vars.generators.smtp.files."smtp-env".path;
-            LoadCredential = "api-key:${config.clan.core.vars.generators.audiobookshelf-api.files.api-key.path}";
             ProtectSystem = "strict";
             ProtectHome = true;
             PrivateDevices = true;
@@ -131,7 +134,7 @@
               # secrets reach curl and jq through files and the environment:
               # argv is world-readable in /proc/<pid>/cmdline
               umask 077
-              printf 'Authorization: Bearer %s\n' "$(cat "$CREDENTIALS_DIRECTORY/api-key")" > /tmp/api-key.header
+              printf 'Authorization: Bearer %s\n' "$(cat "$CREDENTIALS_DIRECTORY/audiobookshelf-api--api-key")" > /tmp/api-key.header
               base=${listenUrl}/audiobookshelf
 
               curl -sfS --retry 60 --retry-delay 2 --retry-max-time 120 --retry-all-errors "$base/status" >/dev/null
