@@ -1,10 +1,10 @@
-<p>
+<h1>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/logo/banner-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/logo/banner-light.svg">
     <img src="docs/logo/banner-dark.svg" alt="nixfiles" height="44">
   </picture>
-</p>
+</h1>
 
 personal nixos infrastructure managed with [clan-core](https://docs.clan.lol/). modules are feature-oriented: feature modules export reusable features through `flake.modules.*`, while clan roles and machine imports compose them into concrete systems. the repo covers host configuration, user environments, secrets, storage, networking, and self-hosted services.
 
