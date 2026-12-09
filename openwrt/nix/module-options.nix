@@ -22,7 +22,7 @@ let
         secret = lib.mkOption {
           type = lib.types.nullOr lib.types.str;
           default = null;
-          description = "sops key whose value becomes the whole file content";
+          description = "bunker secret key whose value becomes the whole file content";
         };
         mode = lib.mkOption {
           type = lib.types.strMatching "[0-7]{3,4}";
@@ -131,7 +131,7 @@ in
     rootPasswordSecret = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
-      description = "sops key holding the plaintext root password, written to /etc/shadow as a sha-crypt hash";
+      description = "bunker secret key holding the plaintext root password, written to /etc/shadow as a sha-crypt hash";
     };
 
     uci = {
@@ -153,10 +153,10 @@ in
         description = "configs fully owned by uci.settings: sections not declared there are deleted";
       };
 
-      secrets.sops.files = lib.mkOption {
+      secrets.bunker.groups = lib.mkOption {
         default = [ ];
-        type = lib.types.listOf lib.types.path;
-        description = "sops-encrypted files to decrypt and use for @placeholder@ substitution. all keys across files are merged.";
+        type = lib.types.listOf lib.types.str;
+        description = "secret-bunker-iroh groups to fetch and use for @placeholder@ substitution. all keys across groups are merged.";
       };
     };
   };

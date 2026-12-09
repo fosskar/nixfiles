@@ -2,6 +2,7 @@
 {
   perSystem =
     {
+      inputs',
       pkgs,
       lib,
       self',
@@ -66,6 +67,10 @@
             touch $out
           '';
 
+      bunkerMetaPath = self.outPath + "/vars/secret-bunker.json";
+      bunkerId =
+        if builtins.pathExists bunkerMetaPath then (lib.importJSON bunkerMetaPath).id or "" else "";
+
       scriptArgs = {
         inherit
           pkgs
@@ -75,7 +80,15 @@
           ;
       };
       deployScript = import (dir + "/nix/scripts/deploy.nix") (
-        scriptArgs // { inherit configJsons render; }
+        scriptArgs
+        // {
+          inherit
+            configJsons
+            render
+            bunkerId
+            ;
+          secret-bunker-iroh = inputs'.secret-bunker-iroh.packages.secret-bunker-iroh;
+        }
       );
       fetchScript = import (dir + "/nix/scripts/fetch.nix") scriptArgs;
       diffScript = import (dir + "/nix/scripts/diff.nix") {

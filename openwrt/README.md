@@ -30,7 +30,7 @@ shared settings live in `profiles/` (`profiles/common.nix` for base device confi
 
 1. `devices/<name>/config.nix` defines UCI settings as nix attrsets
 2. `lib.evalModules` validates config (typed options), `nix/render.nix` turns it into json
-3. deploy decrypts sops, `nix/render.jq` substitutes `@placeholders@` as data, and the result is prepended to `nix/apply.uc`
+3. deploy fetches secrets from `secret-bunker-iroh`, `nix/render.jq` substitutes `@placeholders@` as data, and the result is prepended to `nix/apply.uc`
 4. on the device `apply.uc` removes and installs packages, then stages UCI changes in a copy of `/etc/config` (pending luci changes in `/tmp/.uci` stay out)
 5. changed configs, managed files and `/etc/shadow` are snapshotted, then written atomically
 6. changed configs reload (`/etc/init.d/<config> reload`, else a `config.change` event), services listed in a changed file's `restart` restart
@@ -44,20 +44,20 @@ undeclared sections stay untouched unless the config is in `uci.exclusive`.
 
 ## device options
 
-| option                   | type           | default  | description                                                                                        |
-| ------------------------ | -------------- | -------- | -------------------------------------------------------------------------------------------------- |
-| `host`                   | string         | required | device IP (SSH target)                                                                             |
-| `packages`               | list of string | `[]`     | packages to install via apk                                                                        |
-| `externalPackages`       | list           | `[]`     | packages to install outside official feeds                                                         |
-| `removePackages`         | list of string | `[]`     | packages to remove (runs before install)                                                           |
-| `disableServices`        | list of string | `[]`     | init scripts to disable and stop                                                                   |
-| `authorizedKeys`         | list of string | `[]`     | SSH public keys for /etc/dropbear/authorized_keys                                                  |
-| `files.<path>`           | path or attrs  | `{}`     | file to push: one of `source`, `text`, `secret` (sops key = whole content), plus `mode`, `restart` |
-| `rootPasswordSecret`     | string or null | `null`   | sops key with the root password; reuses the current salt, so an unchanged password plans no change |
-| `uci.settings`           | attrset        | `{}`     | UCI config (replace mode)                                                                          |
-| `uci.delete`             | list of string | `[]`     | UCI sections or options to delete (stale sections replace semantics leave behind)                  |
-| `uci.exclusive`          | list of string | `[]`     | configs fully owned by `uci.settings`: undeclared sections are deleted                             |
-| `uci.secrets.sops.files` | list of path   | `[]`     | sops files for `@placeholder@` substitution                                                        |
+| option                      | type           | default  | description                                                                                          |
+| --------------------------- | -------------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| `host`                      | string         | required | device IP (SSH target)                                                                               |
+| `packages`                  | list of string | `[]`     | packages to install via apk                                                                          |
+| `externalPackages`          | list           | `[]`     | packages to install outside official feeds                                                           |
+| `removePackages`            | list of string | `[]`     | packages to remove (runs before install)                                                             |
+| `disableServices`           | list of string | `[]`     | init scripts to disable and stop                                                                     |
+| `authorizedKeys`            | list of string | `[]`     | SSH public keys for /etc/dropbear/authorized_keys                                                    |
+| `files.<path>`              | path or attrs  | `{}`     | file to push: one of `source`, `text`, `secret` (bunker key = whole content), plus `mode`, `restart` |
+| `rootPasswordSecret`        | string or null | `null`   | bunker key with the root password; reuses the current salt, so an unchanged password plans no change |
+| `uci.settings`              | attrset        | `{}`     | UCI config (replace mode)                                                                            |
+| `uci.delete`                | list of string | `[]`     | UCI sections or options to delete (stale sections replace semantics leave behind)                    |
+| `uci.exclusive`             | list of string | `[]`     | configs fully owned by `uci.settings`: undeclared sections are deleted                               |
+| `uci.secrets.bunker.groups` | list of string | `[]`     | `secret-bunker-iroh` groups for `@placeholder@` substitution                                         |
 
 `files.<path>.mode` defaults to `0600` when the content has `@placeholders@` or comes from `secret`, else `0644`.
 
@@ -82,26 +82,18 @@ uci.settings = {
 
 ## secrets
 
-sops + age/yubikey. secrets file at `devices/secrets.yaml`.
-
-```bash
-# create (one-time)
-sops --age <your-age-pubkey> openwrt/devices/secrets.yaml
-
-# edit
-sops openwrt/devices/secrets.yaml
-```
+stored in `secret-bunker-iroh` on `nixbox` under the `openwrt` group (manage via `secret-bunker-tui` or `secret-bunker-iroh`).
 
 usage in device config:
 
 ```nix
-uci.secrets.sops.files = [ ../secrets.yaml ];
+uci.secrets.bunker.groups = [ "openwrt" ];
 
 # in uci.settings:
 key = "@wifi_password@";
 ```
 
-deploy decrypts via sops and substitutes `@placeholders@` in UCI values and pushed files before connecting, so a sops failure leaves the device untouched. an unknown placeholder fails the render.
+deploy fetches the configured bunker groups on your workstation and substitutes `@placeholders@` in UCI values and pushed files before connecting, so a bunker or render failure leaves the device untouched. an unknown placeholder fails the render.
 plan output redacts secret values; `openwrt-fetch` prints live values unredacted.
 
 ## dns (router)

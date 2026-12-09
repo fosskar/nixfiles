@@ -5,19 +5,20 @@
   deviceNames,
   configJsons,
   render,
+  bunkerId,
+  secret-bunker-iroh,
 }:
 pkgs.writeShellApplication {
   name = "openwrt-deploy";
   runtimeInputs = [
     render
-    pkgs.age-plugin-yubikey
+    secret-bunker-iroh
     pkgs.coreutils
     pkgs.gawk
     pkgs.gnused
     pkgs.jq
     pkgs.openssh
     pkgs.openssl
-    pkgs.sops
   ];
   text = ''
     usage() {
@@ -48,7 +49,7 @@ pkgs.writeShellApplication {
           ${name})
             HOST=${lib.escapeShellArg "root@${device.host}"}
             CONFIG=${configJsons.${name}}
-            SOPS_FILES=(${lib.escapeShellArgs device.uci.secrets.sops.files})
+            BUNKER_GROUPS=(${lib.escapeShellArgs device.uci.secrets.bunker.groups})
             PASSWORD_SECRET=${
               lib.escapeShellArg (
                 lib.optionalString (device.rootPasswordSecret != null) device.rootPasswordSecret
@@ -68,10 +69,22 @@ pkgs.writeShellApplication {
     }
 
     secrets='{}'
-    for f in "''${SOPS_FILES[@]}"; do
-      decrypted=$(sops -d --output-type json "$f")
-      secrets=$(jq -s 'add' <(printf '%s' "$secrets") <(printf '%s' "$decrypted"))
-    done
+    if [ "''${#BUNKER_GROUPS[@]}" -gt 0 ]; then
+      bunker_args=(client --server ${lib.escapeShellArg bunkerId})
+      if [ -n "''${CLAN_BUNKER_ADDR:-}" ]; then
+        IFS=, read -ra addrs <<< "$CLAN_BUNKER_ADDR"
+        for a in "''${addrs[@]}"; do
+          [ -n "$a" ] && bunker_args+=(--server-addr "$a")
+        done
+      fi
+      for grp in "''${BUNKER_GROUPS[@]}"; do
+        while IFS=$'\t' read -r key _; do
+          [ -z "$key" ] && continue
+          val=$(secret-bunker-iroh "''${bunker_args[@]}" get --quiet --group "$grp" --name "$key")
+          secrets=$(jq --arg k "$key" --arg v "$val" '. + {($k): $v}' <<< "$secrets")
+        done < <(secret-bunker-iroh "''${bunker_args[@]}" ls --group "$grp")
+      done
+    fi
 
     # reuse the salt of the current hash so an unchanged password renders the same hash
     ROOT_PASSWORD_HASH=
@@ -86,7 +99,7 @@ pkgs.writeShellApplication {
     fi
     export ROOT_PASSWORD_HASH
 
-    # render before connecting, so a sops or render failure leaves the device untouched
+    # render before connecting, so a bunker or render failure leaves the device untouched
     program=$(openwrt-render "$CONFIG" <(printf '%s' "$secrets") "$MODE")
 
     if [ "$MODE" = plan ]; then
