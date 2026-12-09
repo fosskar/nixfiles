@@ -1,6 +1,6 @@
 # secret-bunker-iroh over sops-nix and agenix
 
-this repo stores all runtime secrets in [secret-bunker-iroh](https://github.com/Mic92/secret-bunker-iroh) hosted on `nixbox`, wired into `clan vars` through a custom `secret-bunker` store backend ([`packages/clan-bunker-vars/`](../../packages/clan-bunker-vars/) and [`modules/flake-parts/vars-secret-bunker.nix`](../../modules/flake-parts/vars-secret-bunker.nix)). no encrypted secret files or `sops/` metadata live in git.
+this repo stores all runtime secrets in [secret-bunker-iroh](https://github.com/numtide/secret-bunker-iroh) hosted on `nixbox`, wired into `clan vars` through a custom `secret-bunker` store backend ([`packages/clan-bunker-vars/`](../../packages/clan-bunker-vars/) and [`modules/flake-parts/vars-secret-bunker.nix`](../../modules/flake-parts/vars-secret-bunker.nix)). no encrypted secret files or `sops/` metadata live in git.
 
 scope: how `clan vars` secrets are stored, synced to hosts, rotated, and recovered across the six-host fleet. public `vars/` (`secret = false`: ssh pubkeys, yggdrasil ips, tls certs, machine ids) remain in git because nixbot ci and local builds need them at eval time without bunker access.
 
