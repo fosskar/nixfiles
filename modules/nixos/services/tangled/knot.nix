@@ -22,7 +22,7 @@
         KNOT_SSH_PORT = "2222";
         OWNER_DID = ownerDid;
         OWNER_HANDLE = ownerHandle;
-        HOME_URL = "https://${flake-self.domains.public}";
+        HOME_URL = "https://simon.${flake-self.domains.public}";
         GITHUB_URL = "https://github.com/fosskar";
       };
       index = pkgs.writers.writePython3Bin "tangled-index" {

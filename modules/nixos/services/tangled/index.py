@@ -24,7 +24,7 @@ HOST = os.environ.get("KNOT_HOST", "knot.fosskar.eu")
 SSH_PORT = os.environ.get("KNOT_SSH_PORT", "2222")
 OWNER = os.environ.get("OWNER_DID", "")
 OWNER_HANDLE = os.environ.get("OWNER_HANDLE", "fosskar.eu")
-HOME_URL = os.environ.get("HOME_URL", "https://fosskar.eu")
+HOME_URL = os.environ.get("HOME_URL", "https://simon.fosskar.eu")
 GITHUB_URL = os.environ.get("GITHUB_URL", "https://github.com/fosskar")
 STATE_DIR = Path(os.environ.get("STATE_DIRECTORY", "/var/lib/tangled-index"))
 OUT = STATE_DIR / "index.html"
@@ -821,7 +821,7 @@ def render(repos: list[dict[str, Any]], indexed: str) -> str:
         "",
         '  <span class="c"># links</span>',
         '  <span class="k">links</span> <span class="p">=</span> <span class="p">{</span>',
-        f'<span class="line-row">    <span class="k">home</span> <span class="p">=</span> <a class="ext" href="{escape(HOME_URL)}">{escape(nix_str(HOME_URL))}<span class="arrow" aria-hidden="true">↗</span></a><span class="p">;</span><span class="hint" aria-hidden="true">  # opens {escape(urllib.parse.urlparse(HOME_URL).netloc)}</span></span>',
+        f'<span class="line-row">    <span class="k">homepage</span> <span class="p">=</span> <a class="ext" href="{escape(HOME_URL)}">{escape(nix_str(HOME_URL))}<span class="arrow" aria-hidden="true">↗</span></a><span class="p">;</span><span class="hint" aria-hidden="true">  # opens {escape(urllib.parse.urlparse(HOME_URL).netloc)}</span></span>',
         f'<span class="line-row">    <span class="k">tangled</span> <span class="p">=</span> <a class="ext" href="{escape(tangled_url)}">{escape(nix_str(tangled_url))}<span class="arrow" aria-hidden="true">↗</span></a><span class="p">;</span><span class="hint" aria-hidden="true">  # opens tangled.org</span></span>',
         f'<span class="line-row">    <span class="k">github</span> <span class="p">=</span> <a class="ext" href="{escape(GITHUB_URL)}">{escape(nix_str(GITHUB_URL))}<span class="arrow" aria-hidden="true">↗</span></a><span class="p">;</span><span class="hint" aria-hidden="true">  # opens github.com</span></span>',
         '  <span class="p">};</span>',
