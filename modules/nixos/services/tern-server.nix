@@ -41,7 +41,7 @@ _: {
           PATH = lib.mkForce "/run/wrappers/bin:/etc/profiles/per-user/${user}/bin:/run/current-system/sw/bin";
           # the fish shellInit of workspaceHost sets these too; non-shell panes need them here
           SSH_AUTH_SOCK = "${runtimeDir}/ssh-agent.sock";
-          BROWSER = "remote-open";
+          BROWSER = "remote-portal";
         };
         serviceConfig = {
           Type = "exec";

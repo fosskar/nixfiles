@@ -83,7 +83,7 @@ func defaultServerConfig() serverConfig {
 	return serverConfig{
 		confirmURL:  true,
 		confirmFile: true,
-		storageDir:  filepath.Join(runtimeDir(), "remote-open"),
+		storageDir:  filepath.Join(runtimeDir(), "remote-portal"),
 		openURL:     execOpenURL,
 		confirmOpen: execConfirmFile,
 		openFile:    execOpenFile,
@@ -99,17 +99,17 @@ func runtimeDir() string {
 }
 
 func socketPath() string {
-	if p := os.Getenv("REMOTE_OPEN_SOCKET"); p != "" {
+	if p := os.Getenv("REMOTE_PORTAL_SOCKET"); p != "" {
 		return p
 	}
-	return filepath.Join(runtimeDir(), "remote-open.sock")
+	return filepath.Join(runtimeDir(), "remote-portal.sock")
 }
 
 func hasForwardedClient() bool {
-	if os.Getenv("REMOTE_OPEN_SOCKET") != "" {
+	if os.Getenv("REMOTE_PORTAL_SOCKET") != "" {
 		return true
 	}
-	matches, err := filepath.Glob(filepath.Join(runtimeDir(), "fwd", "*.remote-open"))
+	matches, err := filepath.Glob(filepath.Join(runtimeDir(), "fwd", "*.remote-portal"))
 	return err == nil && len(matches) > 0
 }
 
@@ -394,7 +394,7 @@ func execOpenURL(_ string, rawURL string, confirm bool) error {
 func execConfirmFile(host, name string, size int64) (bool, error) {
 	cmd := exec.Command(
 		"zenity", "--question",
-		"--title", fmt.Sprintf("remote-open@%s", host),
+		"--title", fmt.Sprintf("remote-portal@%s", host),
 		"--text", fmt.Sprintf("Open file %q (%s) from %s?", name, formatSize(size), host),
 		"--no-markup",
 	)
@@ -419,7 +419,7 @@ func execOpenFile(path string) error {
 
 func execNotify(host, urgency, summary, body string) error {
 	args := []string{
-		"-a", fmt.Sprintf("remote-open@%s", host),
+		"-a", fmt.Sprintf("remote-portal@%s", host),
 		"-u", urgency,
 		"--",
 		summary,
@@ -556,7 +556,7 @@ func parseNotifyArgs(args []string) (urgency, summary, body string, err error) {
 		}
 	}
 	if len(pos) == 0 {
-		return "", "", "", errors.New("usage: remote-open notify [-u low|normal|critical] <summary> [body]")
+		return "", "", "", errors.New("usage: remote-portal notify [-u low|normal|critical] <summary> [body]")
 	}
 	summary = pos[0]
 	if len(pos) > 1 {
@@ -608,7 +608,7 @@ func cmdServe(args []string) error {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: remote-open <url|file> | open <url|file> | notify <summary> [body] | serve")
+		fmt.Fprintln(os.Stderr, "usage: remote-portal <url|file> | open <url|file> | notify <summary> [body] | serve")
 		os.Exit(2)
 	}
 
@@ -620,7 +620,7 @@ func main() {
 		err = cmdNotify(os.Args[2:])
 	case "open":
 		if len(os.Args) < 3 {
-			err = errors.New("usage: remote-open open <url|file>")
+			err = errors.New("usage: remote-portal open <url|file>")
 		} else {
 			err = cmdOpen(os.Args[2])
 		}
@@ -629,7 +629,7 @@ func main() {
 	}
 
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "remote-open: %v\n", err)
+		fmt.Fprintf(os.Stderr, "remote-portal: %v\n", err)
 		os.Exit(1)
 	}
 }

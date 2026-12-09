@@ -1,31 +1,17 @@
-# multiplex per-client RemoteForward sockets behind the fixed paths consumers
-# use. each attached client forwards its sockets to $XDG_RUNTIME_DIR/fwd/
-# <hostname>.<name> (client.nix); every connection to a fixed path is
-# relayed to the client named in $XDG_RUNTIME_DIR/fwd/active (written by
-# workspace-claim on that client) while it is live, else to the newest
-# still-live forward. desktop and laptop can stay attached simultaneously;
-# a forgotten session on one never blocks the other.
+# Multiplex per-client %t/fwd/<host>.<name> forwards behind fixed consumer sockets.
 _: {
   flake.modules.homeManager.workspaceHost =
     { pkgs, lib, ... }:
     let
-      # relay name -> fixed socket path (relative to $XDG_RUNTIME_DIR) consumers
-      # connect to: gpg (sops, clan update), ssh (git push, clan ssh), remote-open
       relays = {
         gpg-extra = "gnupg/S.gpg-agent";
         ssh-agent = "ssh-agent.sock";
-        remote-open = "remote-open.sock";
+        remote-portal = "remote-portal.sock";
       };
       relayScript =
         name:
         pkgs.writeShellScript "socket-relay-${name}" ''
-          # the claimed client first, then newest forward first.
-          # a connect-only probe cannot see a half-dead ssh connection (suspended
-          # laptop, roamed wifi): sshd still accepts on the forward socket and the
-          # relay would hang forever. instead demand a real agent reply from the
-          # client's ssh-agent forward; all forwards of one client share the same
-          # ssh connection, so agent liveness vouches for the other sockets too.
-          # ssh-add exits 1 when the agent answers "no identities"; still live.
+          # Probe ssh-agent liveness (exit 0/1) to skip half-dead SSH forwards; try claimed client first.
           claimed=
           if [ -r "$XDG_RUNTIME_DIR/fwd/active" ]; then
             claimed="$XDG_RUNTIME_DIR/fwd/$(${pkgs.coreutils}/bin/cat "$XDG_RUNTIME_DIR/fwd/active").${name}"
@@ -39,7 +25,7 @@ _: {
             esac
           done
           ${lib.optionalString (name == "ssh-agent") ''
-            # no client attached (e.g. mobile): the phone signs, see phonetpm.nix
+            # Fallback to phone signing (phonetpm.nix) when no client is attached.
             if [ -S "$XDG_RUNTIME_DIR/phonetpm/agent.sock" ]; then
               exec ${pkgs.socat}/bin/socat STDIO UNIX-CONNECT:"$XDG_RUNTIME_DIR/phonetpm/agent.sock"
             fi
@@ -49,9 +35,7 @@ _: {
         '';
     in
     {
-      # gnupg requires its socketdir to be mode 0700; when the gpg-extra relay
-      # socket creates %t/gnupg first, systemd's default 0755 makes gpg silently
-      # fall back to ~/.gnupg/S.gpg-agent and autostart an empty local agent
+      # GnuPG requires 0700 on %t/gnupg; systemd's 0755 fallback makes gpg spawn a local agent.
       systemd.user.tmpfiles.rules = [
         "d %t/fwd 0700 - - -"
         "d %t/gnupg 0700 - - -"
