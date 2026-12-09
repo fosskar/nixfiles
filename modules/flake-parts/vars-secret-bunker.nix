@@ -231,12 +231,38 @@ let
                 );
               };
             }
-            (lib.mkIf (bCfg.adminMachines ? ${hostName}) {
-              environment.systemPackages = [
-                inputs.secret-bunker-iroh.packages.${pkgs.stdenv.hostPlatform.system}.secret-bunker-iroh
-                inputs.secret-bunker-iroh.packages.${pkgs.stdenv.hostPlatform.system}.secret-bunker-tui
-              ];
-            })
+            (lib.mkIf (bCfg.adminMachines ? ${hostName}) (
+              let
+                tuiPkg = inputs.secret-bunker-iroh.packages.${pkgs.stdenv.hostPlatform.system}.secret-bunker-tui;
+                tuiWrapped =
+                  if meta.id == placeholderId then
+                    tuiPkg
+                  else
+                    pkgs.writeShellScriptBin "secret-bunker-tui" ''
+                      has_server=0
+                      has_addr=0
+                      for arg in "$@"; do
+                        case "$arg" in
+                          --server|--server=*) has_server=1 ;;
+                          --server-addr|--server-addr=*) has_addr=1 ;;
+                          -h|--help|-V|--version) exec ${lib.getExe tuiPkg} "$@" ;;
+                        esac
+                      done
+                      extra=()
+                      [ "$has_server" -eq 0 ] && extra+=(--server ${lib.escapeShellArg meta.id})
+                      ${lib.concatMapStringsSep "\n" (
+                        addr: ''[ "$has_addr" -eq 0 ] && extra+=(--server-addr ${lib.escapeShellArg addr})''
+                      ) bunkerAddrs}
+                      exec ${lib.getExe tuiPkg} "''${extra[@]}" "$@"
+                    '';
+              in
+              {
+                environment.systemPackages = [
+                  inputs.secret-bunker-iroh.packages.${pkgs.stdenv.hostPlatform.system}.secret-bunker-iroh
+                  tuiWrapped
+                ];
+              }
+            ))
             (lib.mkIf isBunkerServer {
               services.bunker = {
                 enable = true;

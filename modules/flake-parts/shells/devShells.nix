@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, self, ... }:
 {
   perSystem =
     {
@@ -40,6 +40,36 @@
       varsSettings = config.flake.clan.clanInternals.vars.settings;
       bunkerHost = varsSettings.secret-bunker.host or null;
       bunkerPort = toString (varsSettings.secret-bunker.port or 4433);
+      bunkerMetaPath = self + "/vars/secret-bunker.json";
+      bunkerId =
+        if builtins.pathExists bunkerMetaPath then (lib.importJSON bunkerMetaPath).id or "" else "";
+      bunkerTui =
+        let
+          pkg = inputs'.secret-bunker-iroh.packages.secret-bunker-tui;
+        in
+        if bunkerId == "" then
+          pkg
+        else
+          pkgs.writeShellScriptBin "secret-bunker-tui" ''
+            has_server=0
+            has_addr=0
+            for arg in "$@"; do
+              case "$arg" in
+                --server|--server=*) has_server=1 ;;
+                --server-addr|--server-addr=*) has_addr=1 ;;
+                -h|--help|-V|--version) exec ${lib.getExe pkg} "$@" ;;
+              esac
+            done
+            extra=()
+            [ "$has_server" -eq 0 ] && extra+=(--server ${lib.escapeShellArg bunkerId})
+            if [ "$has_addr" -eq 0 ] && [ -n "''${CLAN_BUNKER_ADDR:-}" ]; then
+              IFS=, read -ra addrs <<< "$CLAN_BUNKER_ADDR"
+              for a in "''${addrs[@]}"; do
+                [ -n "$a" ] && extra+=(--server-addr "$a")
+              done
+            fi
+            exec ${lib.getExe pkg} "''${extra[@]}" "$@"
+          '';
       bunkerAddrCases =
         if (varsSettings.secretStore or "") != "secret-bunker" || bunkerHost == null then
           ""
@@ -89,7 +119,7 @@
             clan-cli-patched
             inputs'.iets.packages.default
             inputs'.nixbot.packages.nixbot-cli
-            inputs'.secret-bunker-iroh.packages.secret-bunker-tui
+            bunkerTui
             pkgs.nix-fast-build
           ];
         };
