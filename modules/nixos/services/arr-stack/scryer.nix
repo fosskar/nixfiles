@@ -28,6 +28,9 @@
         healthUrl = "${listenUrl}/health";
         disabledFacets = [ "ANIME" ];
         autoUpdatePluginPatches = true;
+        # weaver names deobfuscated files after the job name (e.g. "Scrubs.mkv"),
+        # which silo cannot match to an episode; scryer's template keeps SxxEyy
+        mediaSettings.SERIES.renameEnabled = true;
         sabnzbd = lib.optionalAttrs syncSabnzbd {
           host = "localhost";
           port = toString config.services.sabnzbd.settings.misc.port;
@@ -225,6 +228,12 @@
         UPDATE_GENERAL = """
         mutation UpdateGeneralSettings($input: UpdateGeneralSettingsInput!) {
           updateGeneralSettings(input: $input) { disabledFacets }
+        }
+        """
+
+        UPDATE_MEDIA = """
+        mutation UpdateMediaSettings($input: UpdateMediaSettingsInput!) {
+          updateMediaSettings(input: $input) { scope renameEnabled }
         }
         """
 
@@ -481,6 +490,14 @@
                     {"input": {"enabled": spec["autoUpdatePluginPatches"]}},
                 )
                 print(f"synced autoUpdatePluginPatches={spec['autoUpdatePluginPatches']}")
+            for scope, fields in spec.get("mediaSettings", {}).items():
+                graphql(
+                    spec["graphqlUrl"],
+                    scryer_key,
+                    UPDATE_MEDIA,
+                    {"input": {"scope": scope, **fields}},
+                )
+                print(f"synced {scope} media settings {fields}")
             if spec.get("sabnzbd"):
                 cfg = spec["sabnzbd"]
                 sync_download_client(
