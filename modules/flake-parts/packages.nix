@@ -4,6 +4,15 @@
   withSystem,
   ...
 }:
+let
+  baseOverlays = import (self.outPath + "/overlays") { inherit inputs; };
+  nixpkgsConfig = {
+    allowUnfree = true;
+    allowDeprecatedx86_64Darwin = true;
+    # unauthenticated transport only affects private repos; drop once iroh release lands (https://radicle.dev/2026/09/23/disclosure-of-vulnerability-in-network-protocol)
+    permittedInsecurePackages = [ "radicle-node-1.10.3" ];
+  };
+in
 {
   imports = [ inputs.pkgs-by-name-for-flake-parts.flakeModule ];
 
@@ -16,17 +25,24 @@
       }
     );
 
+  # single flake-wide nixpkgs instance shared by all NixOS machines and clan evals
+  flake.pkgs = inputs.nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (
+    system:
+    import inputs.nixpkgs {
+      inherit system;
+      config = nixpkgsConfig;
+      overlays = [ self.overlays.default ] ++ baseOverlays;
+    }
+  );
+
   perSystem =
     { config, system, ... }:
     {
       # no local-packages bridge here: it is config.packages, would recurse
       _module.args.pkgs = import inputs.nixpkgs {
         inherit system;
-        config = {
-          allowUnfree = true;
-          allowDeprecatedx86_64Darwin = true;
-        };
-        overlays = import (self.outPath + "/overlays") { inherit inputs; };
+        config = nixpkgsConfig;
+        overlays = baseOverlays;
       };
 
       pkgsDirectory = self.outPath + "/packages";

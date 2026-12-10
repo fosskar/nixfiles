@@ -7,11 +7,6 @@
       ...
     }:
     {
-      nixpkgs.config = {
-        allowUnsupportedSystem = lib.mkForce false;
-        cudaCapabilities = [ "12.0" ];
-      };
-
       nix.settings = {
         substituters = [ "https://cache.nixos-cuda.org" ];
         trusted-public-keys = [

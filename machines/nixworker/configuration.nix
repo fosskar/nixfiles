@@ -13,7 +13,6 @@
     self.modules.nixos.siloTranscodeNode
     self.modules.nixos.tunedServerPowersave
     self.modules.nixos.nixbot
-    self.modules.nixos.cveScan
     self.modules.nixos.radicleMirror
     self.modules.nixos.tangledKnot
     self.modules.nixos.tangledMirror
