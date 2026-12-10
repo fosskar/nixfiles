@@ -14,7 +14,6 @@
     self.modules.nixos.systemdBoot
     self.modules.nixos.tunedPpd
     self.modules.nixos.deepSleep
-    self.modules.nixos.docker
     self.modules.nixos.podman
     self.modules.nixos.yubikeyGpgSsh
     self.modules.nixos.yubikeyU2f

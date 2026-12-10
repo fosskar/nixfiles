@@ -86,7 +86,7 @@ daily driver workstation (ryzen 7 7800x3d, rx 7800xt, 32gb ddr5)
 - btrfs root, systemd-boot
 - amd gpu with lact, opencl; amd cpu with `amd_pstate`
 - steam, gamemode, gamescope
-- docker and podman
+- podman
 - yubikey as openpgp ssh key and u2f
 - buzz desktop client
 

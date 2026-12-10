@@ -14,7 +14,6 @@ _: {
 
       g = "git";
       h = "helm";
-      d = "docker";
       p = "podman";
       z = "zeditor";
 
