@@ -1,7 +1,6 @@
 {
   self,
   inputs,
-  nflib,
   ...
 }:
 {
@@ -21,8 +20,8 @@
     self.modules.nixos.homeManager
     self.modules.nixos.nixAccessTokens
     self.modules.nixos.sandServer
-  ]
-  ++ (nflib.scanPaths ./. { });
+    ./networking.nix
+  ];
 
   srvos.boot.consoles = [ "tty0" ];
 

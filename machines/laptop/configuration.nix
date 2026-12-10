@@ -1,6 +1,5 @@
 {
   self,
-  nflib,
   lib,
   inputs,
   ...
@@ -15,8 +14,9 @@
     self.modules.nixos.usbguard
     self.modules.nixos.yubikeyGpgSsh
     self.modules.nixos.yubikeyU2f
-  ]
-  ++ nflib.scanPaths ./. { };
+    ./home
+    ./networking.nix
+  ];
 
   hardware.fw-fanctrl.enable = true;
 

@@ -4,7 +4,6 @@
   lib,
   pkgs,
   self,
-  nflib,
   ...
 }:
 let
@@ -65,8 +64,10 @@ in
         self.modules.homeManager.starship
         self.modules.homeManager.workspaceHost
         self.modules.homeManager.zellij
-      ]
-      ++ nflib.scanPaths ./. { };
+        ./buzz-agents.nix
+        ./radicle.nix
+        ./xdg.nix
+      ];
 
       home = {
         username = "simon";

@@ -1,6 +1,5 @@
 {
   self,
-  nflib,
   ...
 }:
 {
@@ -18,6 +17,9 @@
     self.modules.nixos.yubikeyGpgSsh
     self.modules.nixos.yubikeyU2f
     self.modules.nixos.agentDesktop
-  ]
-  ++ nflib.scanPaths ./. { };
+    ./bluetooth.nix
+    ./home
+    ./mouse-wakeup.nix
+    ./networking.nix
+  ];
 }

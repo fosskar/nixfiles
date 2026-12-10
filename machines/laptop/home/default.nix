@@ -1,5 +1,4 @@
 {
-  nflib,
   self,
   ...
 }:
@@ -9,8 +8,10 @@
       self.modules.homeManager.herdrApp
       self.modules.homeManager.herdrCore
       self.modules.homeManager.noctalia
-    ]
-    ++ nflib.scanPaths ./. { };
+      ./kanshi.nix
+      ./niri.nix
+      ./noctalia.nix
+    ];
     programs.herdr-core.machines = [ "workspace" ];
   };
 }
