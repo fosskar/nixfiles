@@ -115,6 +115,7 @@ in
               model = modelPath "unsloth/Qwen4-35B-A3B-GGUF" "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf";
               ple = modelPath "unsloth/Qwen4-35B-A3B-GGUF" "engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file";
               mmproj = modelPath "unsloth/Qwen4-35B-A3B-GGUF" "mmproj-F16.gguf";
+              mmproj-offload = false;
               image-min-tokens = 1024;
               alias = startupModelAlias;
               load-on-startup = true;
@@ -122,14 +123,14 @@ in
               ctx-size = 122880;
               parallel = 2;
               kv-unified = true;
-              # stream engram from disk; moe on cpu with 7500 MiB vram cache (~4 GiB free for stt/tts)
+              # stream engram from disk; moe on cpu with 8300 MiB vram cache (~4 GiB free for stt/tts)
               load-mode = "mmap";
               lazy-mode = "on";
               cpu-moe = true;
               override-tensor = "per_layer_token_embd=CPU";
               fit = "off";
               n-gpu-layers = 999;
-              moe-cache-mib = 7500;
+              moe-cache-mib = 8300;
               ubatch-size = 2048;
               temp = 1.0;
               top-p = 0.95;
