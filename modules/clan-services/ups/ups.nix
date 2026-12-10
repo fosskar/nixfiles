@@ -178,6 +178,8 @@ _: {
                     serviceConfig = {
                       Restart = "on-failure";
                       RestartSec = "10s";
+                      # usbhid-ups logs "Signal 15: exiting" but never exits, stalling shutdown for 90s
+                      TimeoutStopSec = "10s";
                     };
                   };
 
