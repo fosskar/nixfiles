@@ -26,13 +26,13 @@
   };
   services.resolved.settings.Resolve.MulticastDNS = "false";
 
-  # drop clan-core's mDNS 5353 on eth0; block wt0 exit traffic to ygg and link-local/metadata
+  # drop clan-core's mDNS 5353 on enp1s0; block wt0 exit traffic to ygg and link-local/metadata
   networking.nftables.tables.gateway-edge = {
     family = "inet";
     content = ''
       chain input {
         type filter hook input priority filter - 1; policy accept;
-        iifname "eth0" udp dport 5353 drop
+        iifname "enp1s0" udp dport 5353 drop
       }
       chain prerouting {
         type filter hook prerouting priority filter; policy accept;

@@ -34,7 +34,7 @@ three defense layers protect inbound traffic before requests reach services.
   │                                                     │
   │  traefik-connlimit & gateway-edge (filter - 1)      │
   │  ├ per-IPv4 / IPv6 /48 connlimit (64) on 80,443,2222│
-  │  └ drops eth0 UDP 5353 (clan-core mDNS rule)        │
+  │  └ drops enp1s0 UDP 5353 (clan-core mDNS rule)      │
   │                                                     │
   │  nixos firewall (priority filter)                   │
   │  ├ default policy: drop                             │
@@ -152,7 +152,7 @@ the opt-in `flake.modules.nixos.traefikGeoblock` feature.)
 
 most backend services bind to localhost. these bind all interfaces (upstream
 limitation: the combined netbird-server ignores the host part of its listen
-address); none of their ports is opened on `eth0`, so they are reachable only
+address); none of their ports is opened on `enp1s0`, so they are reachable only
 locally or over `wt0` (subject to netbird ACLs):
 
 | service        | address   | purpose                                   |
