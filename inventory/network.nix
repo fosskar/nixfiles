@@ -80,6 +80,7 @@
     # keep tor onion ssh off public edge (gateway)
     tor = {
       roles.server.tags = [ "home" ];
+      roles.client.tags = [ "workstation" ];
     };
 
     iroh-ssh = {
