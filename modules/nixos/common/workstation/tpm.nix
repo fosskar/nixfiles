@@ -19,7 +19,6 @@
       environment.systemPackages = lib.mkIf config.security.tpm2.enable [
         pkgs.tpm2-tools
         pkgs.tpm2-tss
-        pkgs.age-plugin-tpm
       ];
     };
 }
