@@ -9,7 +9,8 @@
     }:
     let
       domain = "relay.${flake-self.domains.public}";
-      bindAddr = "127.0.0.1:3340";
+      # bind 0.0.0.0 for netbird-proxy (wt0); firewall keeps 3340 closed on wan
+      bindAddr = "0.0.0.0:3340";
       metricsAddr = "127.0.0.1:9095";
       configFile = (pkgs.formats.toml { }).generate "iroh-relay.toml" {
         enable_relay = true;
@@ -74,19 +75,6 @@
           ];
           UMask = "0077";
         };
-      };
-
-      services.traefik.dynamicConfigOptions.http = {
-        routers.iroh-relay = {
-          rule = "Host(`${domain}`)";
-          service = "iroh-relay";
-          entryPoints = [ "websecure" ];
-          tls.certResolver = "letsencrypt";
-          priority = 100;
-        };
-        services.iroh-relay.loadBalancer.servers = [
-          { url = "http://${bindAddr}"; }
-        ];
       };
 
       services.telegraf.extraConfig.inputs.prometheus = lib.mkIf config.services.telegraf.enable [
