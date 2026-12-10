@@ -46,9 +46,9 @@ consequence: codeberg is out as a primary forge candidate for as long as this ru
 
 - **self-hosted forgejo**: would remove the rate limits and keep independence, but: bootstrap circularity (nixfiles must stay reachable exactly when the infrastructure it defines is broken), one more always-on service to patch and back up, and a single VPS cannot match the availability bar CI and flake consumers assume.
 - **adapting the tooling harder**: grouping, geometric backoff, deferred units, and the green-race sweep all shipped (see above). insufficient.
-- **gitlab**: trades one corporate platform for a heavier one; same lock-in, worse ops. CI config tried and archived (`.archive/`).
+- **gitlab**: trades one corporate platform for a heavier one; same lock-in, worse ops. CI config tried and dropped.
 - **sourcehut**: email-patch workflow does not fit a bot-driven PR + automerge pipeline.
-- **tangled**: tracked as a flake input and interesting, but too immature to carry primary repos; no automerge-grade API. CI config tried and archived (`.archive/`).
+- **tangled**: tracked as a flake input and interesting, but too immature to carry primary repos; no automerge-grade API. CI config tried and dropped.
 
 ## accepted tradeoffs
 
