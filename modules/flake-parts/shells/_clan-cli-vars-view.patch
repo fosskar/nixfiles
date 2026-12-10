@@ -1,0 +1,63 @@
+--- a/clan_cli/vars/cli.py
++++ b/clan_cli/vars/cli.py
+@@ -16,6 +16,7 @@
+ from .list import register_list_parser
+ from .set import register_set_parser
+ from .upload import register_upload_parser
++from .view import register_view_parser
+ 
+ 
+ # takes a (sub)parser and configures it
+@@ -277,3 +278,23 @@
+         formatter_class=HelpFormatter,
+     )
+     register_import_parser(import_parser)
++
++    view_parser = subparser.add_parser(
++        "view",
++        help="browse vars in the secret-bunker tui",
++        epilog=(
++            """
++This subcommand starts secret-bunker-tui. Arguments after "--" are passed through.
++
++Examples:
++
++  $ clan vars view
++  Will open the secret-bunker tui.
++
++  $ clan vars view -- --help
++  Will show the secret-bunker-tui options.
++        """
++        ),
++        formatter_class=HelpFormatter,
++    )
++    register_view_parser(view_parser)
+--- /dev/null
++++ b/clan_cli/vars/view.py
+@@ -0,0 +1,26 @@
++import argparse
++import os
++import shutil
++
++from clan_lib.errors import ClanError
++
++BUNKER_TUI = "secret-bunker-tui"
++
++
++def view_command(args: argparse.Namespace) -> None:
++    exe = shutil.which(BUNKER_TUI)
++    if exe is None:
++        msg = f"{BUNKER_TUI} not found in PATH"
++        raise ClanError(msg)
++    # argparse keeps the "--" that separates passthrough flags
++    rest = args.args[1:] if args.args[:1] == ["--"] else args.args
++    os.execv(exe, [BUNKER_TUI, *rest])
++
++
++def register_view_parser(parser: argparse.ArgumentParser) -> None:
++    parser.add_argument(
++        "args",
++        nargs=argparse.REMAINDER,
++        help=f"arguments passed to {BUNKER_TUI}",
++    )
++    parser.set_defaults(func=view_command)
