@@ -6,11 +6,11 @@
 }:
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "talos-metal-iso";
-  version = "1.14.7";
+  version = "1.14.8";
 
   src = fetchurl {
     url = "https://github.com/siderolabs/talos/releases/download/v${finalAttrs.version}/metal-amd64.iso";
-    hash = "sha256-j0JqqfyniaQ0sku2RxTLU+iqWwjXDpxkVVTKwkly208=";
+    hash = "sha256-eKbe0wpyytRo7b5T1iTCap62Tr9yAS87gHf9ayFdCL0=";
   };
 
   dontUnpack = true;
