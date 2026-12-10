@@ -8,6 +8,7 @@
   imports = [
     inputs.srvos.nixosModules.hardware-hetzner-cloud
     self.modules.nixos.grub
+    self.modules.nixos.irohRelay
     self.modules.nixos.tunedVirtualGuest
     ./networking.nix
   ];
