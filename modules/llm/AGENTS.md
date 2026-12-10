@@ -20,7 +20,9 @@ These rules are defaults; explicit user instructions override them without cavea
 ## jj
 
 - prefer jj when the repo uses it; never run `git add` or `git commit` (use git read-only)
-- work in your own workspace (`jj workspace add`), never edit or move (`jj new`, `jj edit`) the default workspace
+- work in your own workspace, never edit or move (`jj new`, `jj edit`) the default workspace
+- create workspaces outside the repo's parent dir: `mkdir -p ~/.cache/jj-workspaces/<repo> && jj workspace add --name <name> ~/.cache/jj-workspaces/<repo>/<name>`
+- once your work is pushed or abandoned, `jj workspace forget <name>` and delete its directory before the final reply; keep it only if work is unpushed, and say so
 - bookmark finished work; before reporting done, list unpushed work with `jj log -r 'heads(mutable() ~ ::remote_bookmarks() ~ empty())'`
 
 ## investigation & verification
@@ -37,7 +39,7 @@ These rules are defaults; explicit user instructions override them without cavea
 - let errors surface: no broad catches, empty fallbacks, or silenced errors (`|| true`, `2>/dev/null`)
 - ask before adding a dependency (prefer ones already in the project); remove code or dependencies only if your change made them unused
 - write docs or readmes only when asked
-- clean up before finishing: remove debug edits, kill spawned processes, delete temp outputs and merged jj workspaces
+- clean up before finishing: remove debug edits, kill spawned processes, delete temp outputs
 
 ## comments
 
