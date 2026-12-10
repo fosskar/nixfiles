@@ -18,7 +18,6 @@
 - collectors gather contributions; they are not broad roles or profiles
 - search all contributors before editing an exported collector; one feature can have several contributors
 - `modules/` and `inventory/` are auto-loaded by `import-tree`; an `_` prefix excludes a path
-- `nflib.scanPaths ./. { }` loads directories and `.nix` files except `default.nix`, `flake-module.nix`, `configuration.nix`, `disko.nix`, and `home.nix`; an `_` prefix has no special meaning
 
 Source routing:
 

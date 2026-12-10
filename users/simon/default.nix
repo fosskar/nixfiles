@@ -2,7 +2,6 @@
   lib,
   pkgs,
   self,
-  nflib,
   ...
 }:
 {
@@ -55,8 +54,13 @@
       self.modules.homeManager.zathura
       self.modules.homeManager.zellij
       self.modules.homeManager.zen
-    ]
-    ++ nflib.scanPaths ./. { };
+      ./element.nix
+      ./pkgs.nix
+      ./radicle.nix
+      ./signing.nix
+      ./ssh.nix
+      ./xdg.nix
+    ];
 
     config = {
       home = {

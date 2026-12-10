@@ -22,7 +22,6 @@ personal nixos infrastructure managed with [clan-core](https://docs.clan.lol/). 
 docs/             decision records, runbooks, and hardware notes
 images/           installer images, live iso, and vm base image
 inventory/        clan inventory: machines, tags, service instances and role assignment
-lib/              shared nix helpers
 machines/<name>/  host-local composition, hardware, disks
 modules/
   nixos/          nixos features: common roles, services, hardware, filesystems, boot

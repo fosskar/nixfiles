@@ -1,7 +1,6 @@
 {
   self,
   inputs,
-  config,
   ...
 }:
 {
@@ -9,7 +8,6 @@
     inherit self;
     specialArgs = {
       inherit inputs;
-      nflib = config.flake.lib;
       flake-self = self;
     };
 

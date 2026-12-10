@@ -4,7 +4,6 @@
       config,
       lib,
       inputs,
-      nflib,
       pkgs,
       ...
     }:
@@ -30,7 +29,7 @@
         '';
 
         extraSpecialArgs = {
-          inherit inputs nflib;
+          inherit inputs;
           inherit (inputs) self;
         };
 

@@ -1,7 +1,6 @@
 {
   self,
   lib,
-  nflib,
   inputs,
   ...
 }:
@@ -10,8 +9,8 @@
     inputs.srvos.nixosModules.hardware-hetzner-cloud
     self.modules.nixos.grub
     self.modules.nixos.tunedVirtualGuest
-  ]
-  ++ (nflib.scanPaths ./. { });
+    ./networking.nix
+  ];
 
   # no public sshd; reach via netbird (wt0), yggdrasil, or iroh-ssh
   services.openssh.openFirewall = false;

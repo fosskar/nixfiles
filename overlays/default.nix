@@ -1,6 +1,6 @@
 { inputs }:
-let
-  inherit (inputs.nixpkgs) lib;
-  nflib = import ../lib { inherit lib; };
-in
-map (p: import p { inherit inputs; }) (nflib.scanPaths ./. { })
+map (p: import p { inherit inputs; }) [
+  ./patched-pkgs.nix
+  ./small-pkgs.nix
+  ./stable-pkgs.nix
+]

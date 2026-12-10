@@ -1,12 +1,12 @@
-{ self, nflib, ... }:
+{ self, ... }:
 {
   imports = [
     self.modules.nixos.haGreen
     self.modules.nixos.homeAssistant
     self.modules.nixos.mosquitto
     self.modules.nixos.zigbee2mqtt
-  ]
-  ++ (nflib.scanPaths ./. { });
+    ./networking.nix
+  ];
 
   system.etc.overlay.mutable = false;
 

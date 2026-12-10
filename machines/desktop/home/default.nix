@@ -1,5 +1,4 @@
 {
-  nflib,
   self,
   ...
 }:
@@ -11,8 +10,12 @@
       self.modules.homeManager.herdrCore
       self.modules.homeManager.voiceAssistant
       self.modules.homeManager.noctalia
-    ]
-    ++ nflib.scanPaths ./. { };
+      ./kanshi.nix
+      ./niri.nix
+      ./pkgs.nix
+      ./steam.nix
+      ./umbriel.nix
+    ];
     programs.herdr-core.machines = [ "workspace" ];
     # 16:9 on the ultrawide; the monitor's aspect ratio setting "auto" adds the black bars
     programs.noctalia.settings.plugin_settings."fosskar/displays" = {

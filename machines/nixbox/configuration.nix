@@ -1,6 +1,5 @@
 {
   self,
-  nflib,
   lib,
   pkgs,
   ...
@@ -56,8 +55,9 @@
     self.modules.nixos.meilisearch
     self.modules.nixos.mcp
     self.modules.nixos.routerMonitoring
-  ]
-  ++ (nflib.scanPaths ./. { });
+    ./disk-power.nix
+    ./networking.nix
+  ];
 
   services = {
     borgbackup.jobs.storagebox.prune.keep = lib.mkForce {
