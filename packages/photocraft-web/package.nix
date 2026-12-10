@@ -1,6 +1,7 @@
 {
   lib,
-  callPackage,
+  fetchCrate,
+  buildWasmBindgenCli,
   rustPlatform,
   fetchFromGitHub,
   trunk,
@@ -9,7 +10,20 @@
   nix-update-script,
 }:
 let
-  storytold = callPackage ../../lib/storytold-wasm.nix { };
+  # trunk requires the wasm-bindgen version pinned in Cargo.lock; nixpkgs ships 0.2.127
+  wasm-bindgen-cli = buildWasmBindgenCli rec {
+    src = fetchCrate {
+      pname = "wasm-bindgen-cli";
+      version = "0.2.130";
+      hash = "sha256-9Og1O/6/VC3sc5hBjoIWBErmLW2UHGMsTQO+6+m/dng=";
+    };
+
+    cargoDeps = rustPlatform.fetchCargoVendor {
+      inherit src;
+      inherit (src) pname version;
+      hash = "sha256-j81sUf1m5yXU4FJfGj7GV+hdqVCV8mRmNb0QIsMCjqw=";
+    };
+  };
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "photocraft-web";
@@ -26,14 +40,20 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   nativeBuildInputs = [
     trunk
-    storytold.wasm-bindgen-cli_0_2_130
+    wasm-bindgen-cli
     binaryen
     llvmPackages.bintools-unwrapped
   ];
 
   env.PHOTOCRAFT_BUILD_SHA = finalAttrs.src.tag;
 
-  preBuild = storytold.stripUnusedPatches;
+  # fetchCargoVendor skips [[patch.unused]] crates, so offline cargo cannot resolve those patches
+  preBuild = ''
+    for crate in $(sed -n '/^\[\[patch.unused\]\]/{n;s/^name = "\(.*\)"$/\1/p}' Cargo.lock); do
+      sed -i "/^\[patch.crates-io\]/,/^\[/{/^$crate = /d}" Cargo.toml
+    done
+    sed -i '/^\[\[patch.unused\]\]/,$d' Cargo.lock
+  '';
 
   buildPhase = ''
     runHook preBuild
