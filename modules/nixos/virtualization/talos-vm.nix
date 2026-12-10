@@ -21,6 +21,29 @@
       vmMac = "52:54:00:74:61:6c";
       vmHostname = "kube-${config.networking.hostName}";
       vmFqdn = "${vmHostname}.${flake-self.domains.local}";
+      # yggdrasil owns 6443 on the host address
+      kubePort = 16443;
+      talosPort = 50000;
+      dns = builtins.head config.networking.nameservers;
+      mkProxy = name: listenPort: targetPort: {
+        sockets."talos-vm-${name}-proxy" = {
+          wantedBy = [ "sockets.target" ];
+          socketConfig = {
+            ListenStream = toString listenPort;
+            FreeBind = true;
+          };
+        };
+        services."talos-vm-${name}-proxy" = {
+          after = [ "talos-vm.service" ];
+          serviceConfig = {
+            ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd --exit-idle-time=5m ${vmIp}:${toString targetPort}";
+            DynamicUser = true;
+            PrivateTmp = true;
+          };
+        };
+      };
+      kubeProxy = mkProxy "kube" kubePort 6443;
+      talosProxy = mkProxy "talos" talosPort 50000;
       configPatch = pkgs.writeText "talos-patch.yaml" ''
         machine:
           install:
@@ -68,7 +91,7 @@
               };
               dhcpServerConfig = {
                 EmitDNS = true;
-                DNS = builtins.head config.networking.nameservers;
+                DNS = dns;
               };
               dhcpServerStaticLeases = [
                 {
@@ -88,22 +111,15 @@
           enable = true;
           externalInterface = config.networking.defaultGateway.interface;
           internalInterfaces = [ bridge ];
-          # yggdrasil owns 6443 on the host address
-          forwardPorts = [
-            {
-              sourcePort = 16443;
-              destination = "${vmIp}:6443";
-              proto = "tcp";
-            }
-            {
-              sourcePort = 50000;
-              destination = "${vmIp}:50000";
-              proto = "tcp";
-            }
-          ];
         };
 
-        networking.firewall.interfaces.${bridge}.allowedUDPPorts = [ 67 ];
+        networking.firewall = {
+          allowedTCPPorts = [
+            kubePort
+            talosPort
+          ];
+          interfaces.${bridge}.allowedUDPPorts = [ 67 ];
+        };
 
         # block lan from playground; own table avoids filterForward affecting podman/netbird
         networking.nftables.tables.talos-vm-forward = {
@@ -112,9 +128,7 @@
             chain forward {
               type filter hook forward priority filter; policy accept;
               iifname "${bridge}" meta nfproto ipv6 drop
-              oifname "${bridge}" tcp dport { 6443, 50000 } accept
-              iifname "${bridge}" ip daddr ${builtins.head config.networking.nameservers} udp dport 53 accept
-              iifname "${bridge}" ip daddr ${builtins.head config.networking.nameservers} tcp dport 53 accept
+              iifname "${bridge}" ip daddr ${dns} meta l4proto { udp, tcp } th dport 53 accept
               iifname "${bridge}" ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16 } drop
               iifname "${bridge}" accept
               oifname "${bridge}" ct state established,related accept
@@ -123,63 +137,73 @@
           '';
         };
 
-        systemd.services.talos-vm = {
-          description = "talos kubernetes playground vm";
-          wantedBy = [ "multi-user.target" ];
-          after = [ "network.target" ];
-          preStart = ''
-            if [ ! -f ${stateDir}/disk.qcow2 ]; then
-              ${lib.getExe' pkgs.qemu_kvm "qemu-img"} create -f qcow2 ${stateDir}/disk.qcow2 ${diskSize}
-            fi
-            # grow-only; lowering diskSize fails instead of shrinking
-            ${lib.getExe' pkgs.qemu_kvm "qemu-img"} resize ${stateDir}/disk.qcow2 ${diskSize}
-          '';
-          serviceConfig = {
-            StateDirectory = "talos-vm";
-            # talosconfig, controlplane.yaml and the vm disk hold cluster secrets
-            StateDirectoryMode = "0700";
-            ExecStart = lib.concatStringsSep " " [
-              (lib.getExe' pkgs.qemu_kvm "qemu-system-x86_64")
-              "-machine q35,accel=kvm"
-              "-cpu host"
-              "-smp 8"
-              "-m 16384"
-              "-nographic"
-              "-drive file=${stateDir}/disk.qcow2,if=virtio,format=qcow2"
-              "-cdrom ${iso}"
-              "-boot order=cd"
-              "-netdev tap,id=net0,ifname=${tap},script=no,downscript=no"
-              "-device virtio-net-pci,netdev=net0,mac=${vmMac}"
-              "-device virtio-rng-pci"
-            ];
-            Restart = "on-failure";
-            MemoryMax = "18G";
-            CPUQuota = "900%";
-            CPUWeight = 20;
+        systemd.sockets = kubeProxy.sockets // talosProxy.sockets;
+
+        systemd.services =
+          kubeProxy.services
+          // talosProxy.services
+          // {
+            talos-vm = {
+              description = "talos kubernetes playground vm";
+              wantedBy = [ "multi-user.target" ];
+              after = [ "network.target" ];
+              # avoid rebooting the live cluster on qemu or unused installer iso bumps
+              restartIfChanged = false;
+              preStart = ''
+                if [ ! -f ${stateDir}/disk.qcow2 ]; then
+                  ${lib.getExe' pkgs.qemu_kvm "qemu-img"} create -f qcow2 ${stateDir}/disk.qcow2 ${diskSize}
+                fi
+                # grow-only; lowering diskSize fails instead of shrinking
+                ${lib.getExe' pkgs.qemu_kvm "qemu-img"} resize ${stateDir}/disk.qcow2 ${diskSize}
+              '';
+              serviceConfig = {
+                StateDirectory = "talos-vm";
+                # talosconfig, controlplane.yaml and the vm disk hold cluster secrets
+                StateDirectoryMode = "0700";
+                ExecStart = lib.concatStringsSep " " [
+                  (lib.getExe' pkgs.qemu_kvm "qemu-system-x86_64")
+                  "-machine q35,accel=kvm"
+                  "-cpu host"
+                  "-smp 8"
+                  "-m 16384"
+                  "-nographic"
+                  "-drive file=${stateDir}/disk.qcow2,if=virtio,format=qcow2,discard=unmap"
+                  "-cdrom ${iso}"
+                  "-boot order=cd"
+                  "-netdev tap,id=net0,ifname=${tap},script=no,downscript=no"
+                  "-device virtio-net-pci,netdev=net0,mac=${vmMac}"
+                  "-device virtio-rng-pci"
+                  "-device virtio-balloon-pci"
+                ];
+                Restart = "on-failure";
+                MemoryMax = "18G";
+                CPUQuota = "900%";
+                CPUWeight = 20;
+              };
+            };
+
+            # manual trigger after patch changes: systemctl start talos-vm-config
+            talos-vm-config = {
+              unitConfig.ConditionPathExists = talosconfig;
+              serviceConfig.Type = "oneshot";
+              script = ''
+                exec ${lib.getExe pkgs.talosctl} --talosconfig ${talosconfig} \
+                  -n ${vmIp} -e ${vmIp} patch machineconfig --patch @${configPatch}
+              '';
+            };
+
+            # gen config leaves endpoint empty; point at vmFqdn so talosconfig works locally and remotely
+            talos-vm-clientconfig = {
+              wantedBy = [ "multi-user.target" ];
+              after = [ "talos-vm.service" ];
+              unitConfig.ConditionPathExists = talosconfig;
+              serviceConfig.Type = "oneshot";
+              script = ''
+                ${lib.getExe pkgs.talosctl} --talosconfig ${talosconfig} config endpoint ${vmFqdn}
+                ${lib.getExe pkgs.talosctl} --talosconfig ${talosconfig} config node ${vmIp}
+              '';
+            };
           };
-        };
-
-        # manual trigger after patch changes: systemctl start talos-vm-config
-        systemd.services.talos-vm-config = {
-          unitConfig.ConditionPathExists = talosconfig;
-          serviceConfig.Type = "oneshot";
-          script = ''
-            exec ${lib.getExe pkgs.talosctl} --talosconfig ${talosconfig} \
-              -n ${vmIp} -e ${vmIp} patch machineconfig --patch @${configPatch}
-          '';
-        };
-
-        # gen config leaves endpoint empty; set from vmIp so talosctl works without -n/-e
-        systemd.services.talos-vm-clientconfig = {
-          wantedBy = [ "multi-user.target" ];
-          after = [ "talos-vm.service" ];
-          unitConfig.ConditionPathExists = talosconfig;
-          serviceConfig.Type = "oneshot";
-          script = ''
-            ${lib.getExe pkgs.talosctl} --talosconfig ${talosconfig} config endpoint ${vmIp}
-            ${lib.getExe pkgs.talosctl} --talosconfig ${talosconfig} config node ${vmIp}
-          '';
-        };
 
         # etcd snapshot while live, then stop vm for consistent qcow2 + secrets.yaml rsync
         clan.core.state.talos-vm = {
