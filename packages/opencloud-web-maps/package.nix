@@ -1,6 +1,6 @@
 { opencloud-web-extension }:
 opencloud-web-extension {
   name = "maps";
-  version = "3.1.1";
-  hash = "sha256-cF7KOUuDnCsvaBVVcC5znTVGgG5fKqSJ0xyKMCbbe1U=";
+  version = "3.2.0";
+  hash = "sha256-pWG0EFogTu/wYONkq/6nLIqHNXyjQvaojBZJMS9eYaM=";
 }
