@@ -88,7 +88,7 @@
 
     # track systemd branch until merged into main
     secret-bunker-iroh = {
-      url = "github:numtide/secret-bunker-iroh/systemd";
+      url = "github:fosskar/secret-bunker-iroh/systemd";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.systems.follows = "systems";
     };
