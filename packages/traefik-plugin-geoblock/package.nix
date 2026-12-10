@@ -7,13 +7,13 @@
 # plugin source for traefik's experimental.localPlugins; traefik interprets it
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "traefik-plugin-geoblock";
-  version = "0.3.8";
+  version = "0.3.9";
 
   src = fetchFromGitHub {
     owner = "PascalMinder";
     repo = "geoblock";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-afooxatN7TomMg0TF7PISHK1VwiZxj1Et825rXprBqU=";
+    hash = "sha256-V3EBEecZ85lJCm+zkyUKUlVNPwDyEpdJtE6w3CLiqGw=";
   };
 
   dontConfigure = true;

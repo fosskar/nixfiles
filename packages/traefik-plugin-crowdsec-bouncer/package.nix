@@ -7,13 +7,13 @@
 # plugin source for traefik's experimental.localPlugins; traefik interprets it
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "traefik-plugin-crowdsec-bouncer";
-  version = "1.8.3";
+  version = "1.8.4";
 
   src = fetchFromGitHub {
     owner = "maxlerebourg";
     repo = "crowdsec-bouncer-traefik-plugin";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-rqC6sVlvU6H4WjUTBL1Vk8rTLcowAyjqXG2CvT5j48k=";
+    hash = "sha256-saSVmG7XOgnpTibVWuU7eWJVZdGBH2HxPnhNZM+LWoI=";
   };
 
   dontConfigure = true;
