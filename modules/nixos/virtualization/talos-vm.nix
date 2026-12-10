@@ -52,6 +52,9 @@
             - ${vmFqdn}
         cluster:
           allowSchedulingOnControlPlanes: true
+          controlPlane:
+            endpoint: https://${vmFqdn}:${toString kubePort}
+            localAPIServerPort: 6443
           apiServer:
             certSANs:
               - ${vmFqdn}
