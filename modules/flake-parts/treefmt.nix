@@ -59,8 +59,6 @@
           enable = true;
           excludes = [
             "templates/*"
-            # verbatim upstream skill stubs
-            "modules/llm/orca/skills/*"
           ];
         };
 

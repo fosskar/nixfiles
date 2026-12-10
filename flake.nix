@@ -103,11 +103,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    flakelet = {
-      url = "github:Mic92/flakelet";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     niks3 = {
       url = "github:Mic92/niks3";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -177,21 +172,12 @@
       url = "github:Mic92/mics-skills";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    voxtype = {
-      url = "github:peteonrails/voxtype";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.flake-utils.inputs.systems.follows = "systems";
-    };
     hex = {
       url = "github:anomalyco/hex";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
 
-    herdr = {
-      url = "github:herdrdev/herdr";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     pi-subagent-manager = {
       url = "github:championswimmer/pi-subagent-manager";
       flake = false;

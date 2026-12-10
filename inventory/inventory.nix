@@ -57,7 +57,6 @@
         tags = [
           "server"
           "home"
-          "remote-builder"
         ];
       };
 

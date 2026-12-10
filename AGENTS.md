@@ -41,7 +41,6 @@ Non-obvious areas:
 - `flake.llm.skills.<name>` and `flake.llm.souls.<name>` expose skills and souls to NixOS consumers such as Hermes
 - a tool feature contributes its agent skill through the home-manager option `llm.externalSkills` in the module that installs the tool; `modules/llm/skills/default.nix` keeps only `nixbot-cli`, which the devshell installs
 - OpenWrt configuration belongs in `openwrt/`, not on the device
-- `modules/flakelet/` holds `flakeletNixbot`, a runtime-evaluated alternative to `flake.modules.nixos.nixbot`; import exactly one of the two
 
 ## clan
 
@@ -91,7 +90,7 @@ Services declare their own dashboard tile, health check, and reverse proxy defau
 - all mounted ZFS datasets must use `mountpoint=legacy` + `fileSystems` (never `zfsutil` or `boot.zfs.extraPools`); declare data-pool datasets through `nixfiles.zfs.datasets` and give services `RequiresMountsFor=`
 - public NetBird mappings live in the UI; inspect them read-only in `/var/lib/netbird-server/store.db` on `gateway`
 - `netbird expose` can expose a loopback service through a peer-created tunnel; permanent peer targets cannot use loopback
-- clan machines offload builds through `nix-grpc-store` (`grpc://nixworker.s:50051`, mTLS from clan vars); the `remote-builder` module is unused but kept
+- clan machines offload builds through `nix-grpc-store` (`grpc://nixworker.s:50051`, mTLS from clan vars)
 - test builder use with `nix build nixpkgs#hello --no-link --option substitute false --max-jobs 0 -L`
 - Harmonia cache options use `services.harmonia.cache.*`
 - Grafana OIDC role mapping needs `groups` in `id_token`
