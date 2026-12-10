@@ -1451,11 +1451,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796935437,
-        "narHash": "sha256-hoxInr8vGf7vE9dpzGTY784TalvH7/XQ2/UsejvP/+E=",
+        "lastModified": 1796936434,
+        "narHash": "sha256-4GJyGdCwo3nB645UAzTaboLdGsq6FvRS8CN+gUw1uc4=",
         "owner": "fosskar",
         "repo": "secret-bunker-iroh",
-        "rev": "89c64c30801e63318f12abac86597e01805a9f27",
+        "rev": "3f93e383baf4d56549917e0af410e8080f2360e9",
         "type": "github"
       },
       "original": {
