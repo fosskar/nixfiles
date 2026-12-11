@@ -59,7 +59,10 @@ in
       );
       keepList = pkgs.writeText "llama-cpp-models.keep" (
         lib.concatMapStrings (
-          repo: lib.concatMapStrings (file: "${repo}/${file}\n") (lib.attrNames models.${repo}.files)
+          repo:
+          lib.concatMapStrings (file: "${repo}/${file}\n${repo}/${file}.sha256\n") (
+            lib.attrNames models.${repo}.files
+          )
         ) (lib.attrNames models)
       );
       qwen4Base = {
@@ -202,13 +205,23 @@ in
         script = ''
           while read -r repo file rev sha256; do
             dst="${modelsDir}/$repo/$file"
-            [ -e "$dst" ] && continue
+            stamp="$dst.sha256"
+            if [ -e "$dst" ]; then
+              if [ -e "$stamp" ] && [ "$(cat "$stamp")" = "$sha256" ]; then
+                continue
+              fi
+              if [ ! -e "$stamp" ] && echo "$sha256  $dst" | sha256sum -c --status -; then
+                printf '%s\n' "$sha256" > "$stamp"
+                continue
+              fi
+            fi
             mkdir -p "$(dirname "$dst")"
 
             curl --fail --location --retry 5 --retry-delay 10 --continue-at - \
               --output "$dst.part" "https://huggingface.co/$repo/resolve/$rev/$file"
             echo "$sha256  $dst.part" | sha256sum -c -
             mv "$dst.part" "$dst"
+            printf '%s\n' "$sha256" > "$stamp"
           done < ${manifest}
 
           # prune models that left the manifest; .part files stay for resume
