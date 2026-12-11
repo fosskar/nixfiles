@@ -20,15 +20,6 @@ in
       modelsDir = "/var/lib/llama-cpp-models";
       # pinned HF revisions prevent silent weight re-downloads on etag changes
       models = {
-        "unsloth/Qwen3.8-27B-GGUF" = {
-          rev = "4ca720788d1e01f1bff70c033e0d0028fd02e502";
-          files = {
-            "Qwen3.8-27B-UD-Q4_K_M.gguf" = "322e194ff79741c7baa497c240f677f54b201b0efab44ca8e50f122b39123482";
-            "MTP/mtp-Qwen3.8-27B-Q4_0.gguf" =
-              "50d9ce5a6da381bbcfb31061cf73df94a90e6faf8efeddee379a9cb8f1501c6e";
-            "mmproj-F16.gguf" = "cbb841a9ee0636b2ec172f5bb8df2ea8dfeb01e90fe7c6126581d662a0b4e43e";
-          };
-        };
         "unsloth/Qwen4-35B-A3B-GGUF" = {
           rev = "85a51187d937d87d799be9a10fa30732ee31432c";
           files = {
@@ -85,31 +76,6 @@ in
               cache-type-k = "q8_0";
               cache-type-v = "q8_0";
               load-mode = "none";
-            };
-            "unsloth/Qwen3.8-27B-GGUF:Q4_K_M" = {
-              model = modelPath "unsloth/Qwen3.8-27B-GGUF" "Qwen3.8-27B-UD-Q4_K_M.gguf";
-              mmproj = modelPath "unsloth/Qwen3.8-27B-GGUF" "mmproj-F16.gguf";
-              # vision is rare; encoding on the cpu frees vram for context
-              mmproj-offload = false;
-              spec-draft-model = modelPath "unsloth/Qwen3.8-27B-GGUF" "MTP/mtp-Qwen3.8-27B-Q4_0.gguf";
-              alias = "qwen3.8-27b-mtp";
-              # one slot per hermes instance, both drawing on the shared 90k
-              ctx-size = 92160;
-              parallel = 2;
-              kv-unified = true;
-              n-gpu-layers = 999;
-              temp = 1.0;
-              top-p = 0.95;
-              top-k = 20;
-              min-p = 0.00;
-              presence-penalty = 0.0;
-              reasoning = "on";
-              chat-template-kwargs = builtins.toJSON {
-                reasoning_effort = "low";
-                preserve_thinking = false;
-              };
-              spec-type = "draft-mtp";
-              spec-draft-n-max = 2;
             };
             "unsloth/Qwen4-35B-A3B-GGUF:Q4_K_M" = {
               model = modelPath "unsloth/Qwen4-35B-A3B-GGUF" "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf";
