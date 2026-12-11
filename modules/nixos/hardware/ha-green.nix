@@ -62,6 +62,9 @@
     {
       nixpkgs.hostPlatform = "aarch64-linux";
 
+      # nixos-facter defaults this true on bare metal; ha green loads no firmware from /lib/firmware
+      hardware.enableRedistributableFirmware = false;
+
       # haos's u-boot boots extlinux.conf; it has no efi loader
       boot.loader = {
         grub.enable = false;
