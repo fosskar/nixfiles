@@ -21,10 +21,10 @@ in
       # pinned HF revisions prevent silent weight re-downloads on etag changes
       models = {
         "unsloth/Qwen4-35B-A3B-GGUF" = {
-          rev = "85a51187d937d87d799be9a10fa30732ee31432c";
+          rev = "3260a77d6f04ad2a5b227b1915b6a1d148140fad";
           files = {
             "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf" =
-              "e726deb276e49404c7f4c9f9b095755f658504fc7a2debd81c23f50be45f7d76";
+              "d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433";
             # Q8_0 engram (~6% lower KLD than bundled IQ4_NL; streamed from disk via --ple + lazy-mode)
             "engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file" =
               "0d6fdae2bf06db3dc0275cc307f147b2b4f74d0c1406f22713a6ee45ce4e31ec";
