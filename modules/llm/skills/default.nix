@@ -82,7 +82,6 @@ _: {
             "db-cli"
             "gmaps-cli"
             "kagi-search"
-            "queue"
           ];
         };
       };

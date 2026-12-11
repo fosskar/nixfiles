@@ -1,6 +1,9 @@
 _: {
   flake.modules.homeManager.llm =
     { inputs, pkgs, ... }:
+    let
+      piPackage = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.pi;
+    in
     {
       imports = [ inputs.pi-pack.homeModules.default ];
 
@@ -8,9 +11,12 @@ _: {
 
       programs.git.ignores = [ ".pi/" ];
 
+      home.file.".pi/agent/extensions/questionnaire.ts".source =
+        "${piPackage}/libexec/pi/examples/extensions/questionnaire.ts";
+
       programs.pi-coding-agent = {
         enable = true;
-        package = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.pi;
+        package = piPackage;
         context = ../AGENTS.md;
 
         settings = {
@@ -25,8 +31,7 @@ _: {
           defaultTools = [ "+codemode" ];
           warnings.anthropicExtraUsage = false;
           packages = [
-            { source = "git:github.com/rytswd/pi-agent-extensions"; }
-            { source = "git:github.com/championswimmer/pi-subagent-manager@v1.16.0"; }
+            # { source = "git:github.com/championswimmer/pi-subagent-manager@v1.16.0"; }
           ];
         };
       };
