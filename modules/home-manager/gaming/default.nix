@@ -32,6 +32,7 @@
     lib.mkMerge [
       {
         home.packages = [
+          pkgs.prismlauncher
           pkgs.vkbasalt
           star-citizen
         ];
