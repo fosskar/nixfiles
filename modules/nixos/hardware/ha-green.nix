@@ -74,6 +74,22 @@
       hardware.deviceTree = {
         dtbSource = dtbs;
         name = "rockchip/rk3566-ha-green.dtb";
+        overlays = [
+          {
+            # haos disables dw_wdt because the green watchdog does not reliably reset the board
+            name = "ha-green-disable-wdt";
+            dtsText = ''
+              /dts-v1/;
+              /plugin/;
+              / {
+                compatible = "rockchip,rk3566-ha-green";
+              };
+              &wdt {
+                status = "disabled";
+              };
+            '';
+          }
+        ];
       };
 
       boot.extraModulePackages = [ rk805-pwrkey ];
