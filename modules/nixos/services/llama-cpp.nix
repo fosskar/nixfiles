@@ -29,6 +29,8 @@ in
             "engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file" =
               "0d6fdae2bf06db3dc0275cc307f147b2b4f74d0c1406f22713a6ee45ce4e31ec";
             "mmproj-F16.gguf" = "3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6";
+            "MTP/dflash-Qwen4-35B-A3B-Q8_0.gguf" =
+              "641fb7844ce537112ac48b6a73d24dc5069eddb206e8a4f9e2fe21511640546c";
           };
         };
         "LiquidAI/d1-2B-GGUF" = {
@@ -60,6 +62,37 @@ in
           repo: lib.concatMapStrings (file: "${repo}/${file}\n") (lib.attrNames models.${repo}.files)
         ) (lib.attrNames models)
       );
+      qwen4Base = {
+        model = modelPath "unsloth/Qwen4-35B-A3B-GGUF" "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf";
+        ple = modelPath "unsloth/Qwen4-35B-A3B-GGUF" "engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file";
+        mmproj = modelPath "unsloth/Qwen4-35B-A3B-GGUF" "mmproj-F16.gguf";
+        mmproj-offload = false;
+        image-min-tokens = 1024;
+        # 2 slots sharing 122880; ubatch 2048 cuts pcie expert copies
+        ctx-size = 122880;
+        parallel = 2;
+        kv-unified = true;
+        # stream engram from disk; moe on cpu with 8300 MiB vram cache (~4 GiB free for stt/tts)
+        load-mode = "mmap";
+        lazy-mode = "on";
+        cpu-moe = true;
+        override-tensor = "per_layer_token_embd=CPU";
+        fit = "off";
+        n-gpu-layers = 999;
+        moe-cache-mib = 8300;
+        ubatch-size = 2048;
+        temp = 1.0;
+        top-p = 0.95;
+        top-k = 20;
+        min-p = 0.00;
+        presence-penalty = 0.0;
+        reasoning = "on";
+        chat-template-kwargs = builtins.toJSON {
+          reasoning_effort = "low";
+          preserve_thinking = false;
+        };
+        spec-draft-sampling = "probabilistic";
+      };
     in
     {
       services.llama-cpp = {
@@ -77,40 +110,18 @@ in
               cache-type-v = "q8_0";
               load-mode = "none";
             };
-            "unsloth/Qwen4-35B-A3B-GGUF:Q4_K_M" = {
-              model = modelPath "unsloth/Qwen4-35B-A3B-GGUF" "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf";
-              ple = modelPath "unsloth/Qwen4-35B-A3B-GGUF" "engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file";
-              mmproj = modelPath "unsloth/Qwen4-35B-A3B-GGUF" "mmproj-F16.gguf";
-              mmproj-offload = false;
-              image-min-tokens = 1024;
+            "unsloth/Qwen4-35B-A3B-GGUF:Q4_K_M" = qwen4Base // {
               alias = startupModelAlias;
               load-on-startup = true;
-              # 2 slots sharing 122880; ubatch 2048 cuts pcie expert copies
-              ctx-size = 122880;
-              parallel = 2;
-              kv-unified = true;
-              # stream engram from disk; moe on cpu with 8300 MiB vram cache (~4 GiB free for stt/tts)
-              load-mode = "mmap";
-              lazy-mode = "on";
-              cpu-moe = true;
-              override-tensor = "per_layer_token_embd=CPU";
-              fit = "off";
-              n-gpu-layers = 999;
-              moe-cache-mib = 8300;
-              ubatch-size = 2048;
-              temp = 1.0;
-              top-p = 0.95;
-              top-k = 20;
-              min-p = 0.00;
-              presence-penalty = 0.0;
-              reasoning = "on";
-              chat-template-kwargs = builtins.toJSON {
-                reasoning_effort = "low";
-                preserve_thinking = false;
-              };
               spec-type = "draft-mtp";
               spec-draft-n-max = 2;
-              spec-draft-sampling = "probabilistic";
+            };
+            "unsloth/Qwen4-35B-A3B-GGUF:Q4_K_M-dflash2" = qwen4Base // {
+              alias = "qwen4-35b-a3b-dflash2";
+              spec-draft-model = modelPath "unsloth/Qwen4-35B-A3B-GGUF" "MTP/dflash-Qwen4-35B-A3B-Q8_0.gguf";
+              spec-type = "draft-dflash2";
+              spec-draft-n-max = 7;
+              spec-draft-ngl = 999;
             };
             "LiquidAI/d1-2B-GGUF:Q8_0" = {
               model = modelPath "LiquidAI/d1-2B-GGUF" "d1-2B-Q8_0.gguf";
