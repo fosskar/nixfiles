@@ -45,7 +45,6 @@
           config.flake.modules.nixos.niri
           config.flake.modules.nixos.umbriel
           config.flake.modules.nixos.luciole
-          config.flake.modules.nixos.tern
         ];
       };
     };
