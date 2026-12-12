@@ -10,10 +10,9 @@
         soul = "tars";
         webapp.enable = true;
         agentSettings.model = {
-          default = "hy4-flash";
+          default = "deepseek-v4.1-flash";
           provider = "opencode-go";
         };
-        # hy4-flash declares none and high
         agentSettings.agent.reasoning_effort = "none";
         agentSettings.tts.openai.voice = "tars";
         fastModel = {
@@ -62,10 +61,10 @@
         };
         agentSettings.tts.openai.voice = "aang";
         agentSettings.model = {
-          default = "qwen3.8-flash";
+          default = "deepseek-v4.1-flash";
           provider = "opencode-go";
         };
-        agentSettings.agent.reasoning_effort = "low";
+        agentSettings.agent.reasoning_effort = "none";
         fastModel = {
           provider = "opencode-go";
           model = "minimax-m3.1-flash";
