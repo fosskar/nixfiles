@@ -27,7 +27,11 @@
     {
       imports = [ inputs.umbriel.homeModules.default ];
 
-      home.packages = [ pkgs.local.focus-or-spawn ];
+      home.packages = [
+        pkgs.wl-clipboard
+        pkgs.local.live-ocr
+        pkgs.local.focus-or-spawn
+      ];
 
       programs.umbriel = {
         enable = true;

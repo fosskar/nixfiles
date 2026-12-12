@@ -90,15 +90,6 @@
           home.activation.herdrAppSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
             run ${forceSettings}
           '';
-
-          wayland.windowManager.niri.settings.binds."Mod+E" = {
-            _props.hotkey-overlay-title = "Open herdr";
-            spawn = [
-              "focus-or-spawn"
-              "herdr-app"
-              "herdr-app"
-            ];
-          };
         }
         (lib.optionalAttrs (options.programs ? umbriel) {
           programs.umbriel.settings.keybinds."Mod+E" = {

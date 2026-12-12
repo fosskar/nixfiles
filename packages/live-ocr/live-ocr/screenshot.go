@@ -40,12 +40,7 @@ func screenshot(region bool, window bool, output string) ([]byte, error) {
 }
 
 func focusedWindowGeometry() (string, error) {
-	geometry, err := niriWindowGeometry()
-	if err == nil {
-		return geometry, nil
-	}
-
-	geometry, err = swayWindowGeometry()
+	geometry, err := swayWindowGeometry()
 	if err == nil {
 		return geometry, nil
 	}
@@ -56,29 +51,6 @@ func focusedWindowGeometry() (string, error) {
 		return "", fmt.Errorf("no supported compositor found and slurp failed: %w", err)
 	}
 	return strings.TrimSpace(string(out)), nil
-}
-
-func niriWindowGeometry() (string, error) {
-	cmd := exec.Command("niri", "msg", "-j", "focused-window")
-	out, err := cmd.Output()
-	if err != nil {
-		return "", err
-	}
-
-	var win struct {
-		X      int `json:"x"`
-		Y      int `json:"y"`
-		Width  int `json:"width"`
-		Height int `json:"height"`
-	}
-	if err := json.Unmarshal(out, &win); err != nil {
-		return "", err
-	}
-	if win.Width <= 0 || win.Height <= 0 {
-		return "", fmt.Errorf("niri focused-window did not report geometry")
-	}
-
-	return fmt.Sprintf("%d,%d %dx%d", win.X, win.Y, win.Width, win.Height), nil
 }
 
 func swayWindowGeometry() (string, error) {

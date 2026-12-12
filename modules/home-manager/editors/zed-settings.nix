@@ -25,7 +25,7 @@ _: {
         ];
         userSettings = {
           theme = "VSCode Dark Modern";
-          # Use transparent + compositor blur; niri lacks the Wayland blur protocol Zed expects.
+          # Use transparent + compositor blur.
           "experimental.theme_overrides" = {
             "background.appearance" = "transparent";
             "background" = "${t.dark.bg.base}CC";

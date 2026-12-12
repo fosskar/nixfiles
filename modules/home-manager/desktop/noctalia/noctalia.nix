@@ -13,14 +13,6 @@
       cfg = config.programs.noctalia;
       theme = self.themes.${self.theme};
 
-      noctalia =
-        cmd:
-        [
-          (lib.getExe cfg.package)
-          "msg"
-        ]
-        ++ (lib.splitString " " cmd);
-
       shellBinds = {
         "Mod+Space" = {
           title = "Toggle Launcher";
@@ -75,15 +67,6 @@
           cmd = "window-switcher hold reverse";
         };
       };
-
-      shellNiriBinds = lib.mapAttrs (
-        _: bind:
-        {
-          spawn = noctalia bind.cmd;
-        }
-        // lib.optionalAttrs (bind ? title) { _props.hotkey-overlay-title = bind.title; }
-        // lib.optionalAttrs (bind.locked or false) { _props.allow-when-locked = true; }
-      ) shellBinds;
 
       shellUmbrielBinds = lib.mapAttrs (
         _: bind:
@@ -149,27 +132,6 @@
             pkgs.wdisplays
           ];
 
-          wayland = lib.optionalAttrs (options.wayland.windowManager or { } ? niri) {
-            windowManager.niri.settings = {
-              binds = shellNiriBinds;
-              _children = [
-                {
-                  window-rule = {
-                    _children = [ { match._props.app-id = "dev.noctalia.Noctalia.Settings"; } ];
-                    open-floating = true;
-                    default-column-width = {
-                      fixed = 1080;
-                    };
-                    default-window-height = {
-                      fixed = 920;
-                    };
-                  };
-                }
-              ];
-              debug.honor-xdg-activation-with-invalid-serial = [ true ];
-            };
-          };
-
           # Upstream HM unit omits Type=notify; needed so dependents wait for the tray watcher.
           systemd.user.services.noctalia.Service.Type = "notify";
 
@@ -188,7 +150,6 @@
                 polkit_agent = lib.mkDefault true;
                 screen_time_enabled = lib.mkDefault true;
                 screen_corners.enabled = lib.mkDefault true;
-                niri_overview_type_to_launch_enabled = lib.mkDefault true;
                 umbriel_overview_type_to_launch_enabled = lib.mkDefault true;
                 umbriel_audio_provider_enabled = lib.mkDefault true;
                 settings_show_advanced = lib.mkDefault true;
@@ -220,7 +181,7 @@
                 source = lib.mkDefault "custom";
                 custom_palette = lib.mkDefault "grey-teal";
                 templates = {
-                  # Exclude niri/gtk/btop/wezterm: themed in Nix, templates would overwrite HM files.
+                  # Exclude gtk/btop/wezterm: themed in Nix, templates would overwrite HM files.
                   builtin_ids = [
                     "qt"
                     "kcolorscheme"

@@ -1,4 +1,4 @@
-// focus-or-spawn focuses or spawns a window by app_id on niri/umbriel (forked from piv-pav/niri-focus-or-spawn).
+// focus-or-spawn focuses or spawns a window by app_id on umbriel.
 package main
 
 import (
@@ -49,63 +49,6 @@ func request(socketPath string, req any) ([]byte, error) {
 		return nil, errors.New("empty reply")
 	}
 	return scanner.Bytes(), nil
-}
-
-type niri struct{ socket string }
-
-func (n niri) call(req any) (json.RawMessage, error) {
-	line, err := request(n.socket, req)
-	if err != nil {
-		return nil, err
-	}
-	var reply struct {
-		Ok  json.RawMessage `json:"Ok"`
-		Err *string         `json:"Err"`
-	}
-	if err := json.Unmarshal(line, &reply); err != nil {
-		return nil, fmt.Errorf("unmarshal niri reply: %w", err)
-	}
-	if reply.Err != nil {
-		return nil, fmt.Errorf("niri: %s", *reply.Err)
-	}
-	return reply.Ok, nil
-}
-
-func (n niri) windows() ([]window, error) {
-	raw, err := n.call(map[string]any{"Windows": nil})
-	if err != nil {
-		return nil, err
-	}
-	var resp struct {
-		Windows []struct {
-			ID    uint64  `json:"id"`
-			AppID *string `json:"app_id"`
-		} `json:"Windows"`
-	}
-	if err := json.Unmarshal(raw, &resp); err != nil {
-		return nil, fmt.Errorf("unmarshal niri windows: %w", err)
-	}
-	out := make([]window, 0, len(resp.Windows))
-	for _, w := range resp.Windows {
-		if w.AppID != nil {
-			out = append(out, window{id: fmt.Sprint(w.ID), appID: *w.AppID})
-		}
-	}
-	return out, nil
-}
-
-func (n niri) focus(id string) error {
-	var numeric uint64
-	if _, err := fmt.Sscan(id, &numeric); err != nil {
-		return fmt.Errorf("niri window id %q: %w", id, err)
-	}
-	_, err := n.call(map[string]any{"Action": map[string]any{"FocusWindow": map[string]any{"id": numeric}}})
-	return err
-}
-
-func (n niri) spawn(command []string) error {
-	_, err := n.call(map[string]any{"Action": map[string]any{"Spawn": map[string]any{"command": command}}})
-	return err
 }
 
 type umbriel struct{ socket string }
@@ -183,10 +126,7 @@ func detect() (compositor, error) {
 	if connectable(umbrielSocket) {
 		return umbriel{umbrielSocket}, nil
 	}
-	if niriSocket := os.Getenv("NIRI_SOCKET"); connectable(niriSocket) {
-		return niri{niriSocket}, nil
-	}
-	return nil, errors.New("no running niri or umbriel found (checked UMBRIEL_SOCKET, XDG_RUNTIME_DIR/umbriel-WAYLAND_DISPLAY.sock, NIRI_SOCKET)")
+	return nil, errors.New("no running umbriel found (checked UMBRIEL_SOCKET, XDG_RUNTIME_DIR/umbriel-WAYLAND_DISPLAY.sock)")
 }
 
 func find(windows []window, appID string) *window {

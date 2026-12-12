@@ -82,7 +82,7 @@ the laptop keeps DHCP enabled so it works on other networks.
 
 daily driver workstation (ryzen 7 7800x3d, rx 7800xt, 32gb ddr5)
 
-- niri with noctalia-shell and the noctalia greeter
+- umbriel with noctalia-shell and the noctalia greeter
 - btrfs root, systemd-boot
 - amd gpu with lact, opencl; amd cpu with `amd_pstate`
 - steam, gamemode, gamescope
@@ -96,7 +96,7 @@ daily driver workstation (ryzen 7 7800x3d, rx 7800xt, 32gb ddr5)
 
 framework 13 laptop (ryzen ai 5 340, radeon 840m, 32gb ddr5)
 
-- niri with noctalia-shell and the noctalia greeter
+- umbriel with noctalia-shell and the noctalia greeter
 - nixos-hardware `framework-amd-ai-300-series`, fw-fanctrl
 - encrypted bcachefs root, secure boot via lanzaboote
 - fingerprint auth, usbguard, yubikey u2f and lock on removal

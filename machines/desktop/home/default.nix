@@ -11,7 +11,6 @@
       self.modules.homeManager.voiceAssistant
       self.modules.homeManager.noctalia
       ./kanshi.nix
-      ./niri.nix
       ./pkgs.nix
       ./steam.nix
       ./umbriel.nix

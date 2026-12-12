@@ -26,17 +26,6 @@
             };
           };
         }
-        (lib.optionalAttrs (options.wayland.windowManager or { } ? niri) {
-          # Niri lacks GrabAccelerators for GlobalShortcuts (https://redirect.github.com/niri-wm/niri/pull/4744).
-          wayland.windowManager.niri.settings.binds."Alt+Space" = {
-            spawn = [
-              "hex"
-              "dictation"
-              "toggle"
-            ];
-            _props.hotkey-overlay-title = "Toggle Hex dictation";
-          };
-        })
         (lib.optionalAttrs (options.programs ? umbriel) {
           # Map hex's section keysym to dead_circumflex (key left of 1 on DE layout).
           programs.umbriel.settings.global_shortcuts."anomaly.hex"."dictation-section" = "dead_circumflex";

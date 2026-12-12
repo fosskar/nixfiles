@@ -17,7 +17,7 @@ buildGoModule {
   ];
 
   meta = {
-    description = "focus a niri or umbriel window by exact app-id, or spawn the command and focus the new window";
+    description = "focus an umbriel window by exact app-id, or spawn the command and focus the new window";
     license = lib.licenses.publicDomain;
     mainProgram = "focus-or-spawn";
     platforms = lib.platforms.linux;

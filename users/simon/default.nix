@@ -32,7 +32,6 @@
       self.modules.homeManager.k8s
       self.modules.homeManager.mpris-proxy
       self.modules.homeManager.mpv
-      self.modules.homeManager.niri
       self.modules.homeManager.nixIndex
       self.modules.homeManager.qt
       self.modules.homeManager.radicle

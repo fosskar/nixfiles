@@ -10,7 +10,7 @@
     {
       config = {
         services.netbird = {
-          ui.enable = lib.mkDefault (lib.attrByPath [ "programs" "niri" "enable" ] false config);
+          ui.enable = lib.mkDefault (lib.attrByPath [ "programs" "umbriel" "enable" ] false config);
           clients.default = {
             name = lib.mkDefault "netbird";
             interface = lib.mkDefault "wt0";
