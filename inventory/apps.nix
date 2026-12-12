@@ -15,14 +15,6 @@
         };
         agentSettings.agent.reasoning_effort = "none";
         agentSettings.tts.openai.voice = "tars";
-        fastModel = {
-          provider = "opencode-go";
-          model = "minimax-m3.1-flash";
-        };
-        deepModel = {
-          provider = "opencode-go";
-          model = "glm-5.3";
-        };
         mcp.allow = [
           "grafana.*"
           "calendar.*"
@@ -65,14 +57,6 @@
           provider = "opencode-go";
         };
         agentSettings.agent.reasoning_effort = "none";
-        fastModel = {
-          provider = "opencode-go";
-          model = "minimax-m3.1-flash";
-        };
-        deepModel = {
-          provider = "opencode-go";
-          model = "glm-5.3";
-        };
         telegram.enable = false;
       };
     };
