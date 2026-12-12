@@ -1726,11 +1726,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797022856,
-        "narHash": "sha256-TaRy2HA3tsRTJN0rBh8gRbC1FRDuOjFa+p/uPq59JLM=",
+        "lastModified": 1797109233,
+        "narHash": "sha256-2NFv9V3nLRCmm1QUxslkgWvjeMGgt/+GWtOUIGR6x0c=",
         "owner": "fosskar",
         "repo": "website",
-        "rev": "456d1df2d5350382ee361df758e4838ae850af0a",
+        "rev": "b50cb60f780c31c7395ace5ec08ab6f4abf5f669",
         "type": "github"
       },
       "original": {
