@@ -116,8 +116,7 @@ in
           # clan.core.postgresql dumps immich before borgbackup runs
           backup.database.enabled = false;
 
-          # break-glass admin login when authelia is unavailable
-          passwordLogin.enabled = true;
+          passwordLogin.enabled = false;
 
           storageTemplate.enabled = true;
 
