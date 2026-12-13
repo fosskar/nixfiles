@@ -18,6 +18,7 @@
     self.modules.nixos.tangledMirror
     self.modules.nixos.homeManager
     self.modules.nixos.nixAccessTokens
+    self.modules.nixos.postgresql
     self.modules.nixos.sandServer
     ./networking.nix
   ];

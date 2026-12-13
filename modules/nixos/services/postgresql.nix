@@ -1,11 +1,11 @@
 {
-  flake.modules.nixos.server =
+  flake.modules.nixos.postgresql =
     { lib, pkgs, ... }:
     {
       services.postgresql = {
         package = pkgs.postgresql_18;
 
-        # sized for SSD postgres hosts (<1 GB DBs, ZFS ARC caches the rest)
+        # sized for SSD postgres hosts (<1 GB DBs, ZFS ARC / page cache handles the rest)
         settings = {
           shared_buffers = lib.mkDefault "2GB";
           effective_cache_size = lib.mkDefault "16GB";

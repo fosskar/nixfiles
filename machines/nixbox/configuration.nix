@@ -35,6 +35,7 @@
     self.modules.nixos.amdCpu
     self.modules.nixos.tunedServerPowersave
     self.modules.nixos.hdIdle
+    self.modules.nixos.postgresql
     self.modules.nixos.podman
     self.modules.nixos.homepage
     self.modules.nixos.homeAssistantProxy
