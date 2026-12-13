@@ -42,20 +42,6 @@
         ],
         "executionMode": "branch"
       }
-    },
-    {
-      "matchManagers": ["gomod"],
-      "matchFileNames": ["packages/opencloud-ocr/opencloud-ocr/go.mod"],
-      "postUpdateOptions": ["gomodTidy"],
-      "postUpgradeTasks": {
-        "commands": ["bash packages/update-vendor-hash.sh opencloud-ocr"],
-        "fileFilters": [
-          "packages/opencloud-ocr/package.nix",
-          "packages/opencloud-ocr/opencloud-ocr/go.mod",
-          "packages/opencloud-ocr/opencloud-ocr/go.sum"
-        ],
-        "executionMode": "branch"
-      }
     }
   ],
   "nix": {

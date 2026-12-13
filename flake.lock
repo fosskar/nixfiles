@@ -1166,6 +1166,29 @@
         "type": "github"
       }
     },
+    "opencloud-ocr": {
+      "inputs": {
+        "nixbot": [
+          "nixbot"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797176867,
+        "narHash": "sha256-P21cnJ4Rrrc0W/xTSqrqDWpHua/9cXR5MyJVa0E7/aY=",
+        "owner": "fosskar",
+        "repo": "opencloud-ocr",
+        "rev": "87339f9e76ff1465414b5c3a1801b2c0c55805da",
+        "type": "github"
+      },
+      "original": {
+        "owner": "fosskar",
+        "repo": "opencloud-ocr",
+        "type": "github"
+      }
+    },
     "pi-pack": {
       "inputs": {
         "home-manager": [
@@ -1363,6 +1386,7 @@
         "nixpkgs": "nixpkgs_3",
         "nixpkgs-small": "nixpkgs-small",
         "nixpkgs-stable": "nixpkgs-stable",
+        "opencloud-ocr": "opencloud-ocr",
         "pi-pack": "pi-pack",
         "pi-subagent-manager": "pi-subagent-manager",
         "pkgs-by-name-for-flake-parts": "pkgs-by-name-for-flake-parts",

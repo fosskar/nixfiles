@@ -157,6 +157,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.nixbot.follows = "nixbot";
     };
+    opencloud-ocr = {
+      url = "github:fosskar/opencloud-ocr";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixbot.follows = "nixbot";
+    };
     cua = {
       url = "github:trycua/cua";
       inputs.nixpkgs.follows = "nixpkgs";

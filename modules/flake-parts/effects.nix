@@ -50,7 +50,7 @@
             export RENOVATE_PLATFORM=github
             export RENOVATE_REPOSITORIES=${repo}
             export RENOVATE_GIT_AUTHOR='${gitName} <${gitEmail}>'
-            export RENOVATE_ALLOWED_COMMANDS='["^bash packages/update-vendor-hash\\.sh (live-ocr|opencloud-ocr)$"]'
+            export RENOVATE_ALLOWED_COMMANDS='["^bash packages/update-vendor-hash\\.sh live-ocr$"]'
             export RENOVATE_BINARY_SOURCE=global
             export LOG_LEVEL=info
 
