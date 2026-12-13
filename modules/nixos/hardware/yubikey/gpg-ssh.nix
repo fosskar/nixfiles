@@ -12,7 +12,10 @@
         script = "true";
       };
 
-      programs.gnupg.agent.enableSSHSupport = true;
+      programs.gnupg.agent = {
+        enable = true;
+        enableSSHSupport = true;
+      };
       programs.ssh.startAgent = false;
 
       hardware.gpgSmartcards.enable = true;

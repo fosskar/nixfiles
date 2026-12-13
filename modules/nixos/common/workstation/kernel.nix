@@ -3,7 +3,6 @@
     boot = {
       kernelParams = [
         "nowatchdog"
-        "boot.shell_on_fail"
         "8250.nr_uarts=0"
       ];
 
