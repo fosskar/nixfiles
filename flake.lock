@@ -1176,11 +1176,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797179559,
-        "narHash": "sha256-0pm0VGOscrqvs1qx5EBjvsmA4JFgqwVFcwK8mf1yXII=",
+        "lastModified": 1797180801,
+        "narHash": "sha256-xsCkg3chlKL59VBPvps0bJhDdLGTs/dbGTBg6MQLPVU=",
         "owner": "fosskar",
         "repo": "opencloud-ocr",
-        "rev": "114bb944c9e47fb7709e032568c43c17e7db7b52",
+        "rev": "44778108ee3d1d5c11eb6abcc00324ed6cb28078",
         "type": "github"
       },
       "original": {
