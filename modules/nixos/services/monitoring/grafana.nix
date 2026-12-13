@@ -248,6 +248,10 @@
               }
             ];
           };
+          rules.settings.deleteRules = [
+            # remove retired cve-scan rule from grafana.db
+            { uid = "c7e5ca9f3d1b42"; }
+          ];
         };
 
         services.homepage-dashboard.services = [
