@@ -46,7 +46,7 @@ _: {
           description = "Matrix access token for @alerts:${matrixServerName}";
           type = "hidden";
         };
-        files.env = { };
+        files.env.restartUnits = [ "matrix-alert-hook.service" ];
         script = ''
           printf 'MX_TOKEN=%s\n' "$(cat "$prompts/access-token")" > "$out/env"
         '';

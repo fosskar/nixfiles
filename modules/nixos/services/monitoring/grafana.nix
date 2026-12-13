@@ -39,14 +39,17 @@
           files."admin-password" = {
             owner = "grafana";
             group = "grafana";
+            restartUnits = [ "grafana.service" ];
           };
           files."oauth-client-secret" = {
             owner = "grafana";
             group = "grafana";
+            restartUnits = [ "grafana.service" ];
           };
           files."secret-key" = {
             owner = "grafana";
             group = "grafana";
+            restartUnits = [ "grafana.service" ];
           };
           files."oauth-client-secret-hash" = {
             owner = "authelia-main";
@@ -92,6 +95,10 @@
             ];
             claims_policy = "groups_in_id_token";
           }
+        ];
+
+        clan.core.vars.generators.smtp.files."smtp-env".restartUnits = lib.mkIf smtpEnabled [
+          "grafana.service"
         ];
 
         systemd.services.grafana.serviceConfig.EnvironmentFile = lib.mkIf smtpEnabled [

@@ -64,7 +64,10 @@
           type = "hidden";
           persist = true;
         };
-        files."password" = { };
+        files."password".restartUnits = [
+          "liwan.service"
+          "liwan-configure.service"
+        ];
       };
 
       systemd.services.liwan = {

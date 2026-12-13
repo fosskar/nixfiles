@@ -15,13 +15,16 @@
     in
     {
       clan.core.vars.generators.dawarich = {
-        files."secret-key-base" = { };
+        files."secret-key-base".restartUnits = [ "dawarich-init-credentials.service" ];
         files."oauth-client-secret-hash" = {
           owner = "authelia-main";
           group = "authelia-main";
           restartUnits = [ "authelia-main.service" ];
         };
-        files."oidc-env" = { };
+        files."oidc-env".restartUnits = [
+          "dawarich-web.service"
+          "dawarich-sidekiq-all.service"
+        ];
         runtimeInputs = [
           pkgs.openssl
           pkgs.pwgen
@@ -54,6 +57,11 @@
             "email"
           ];
         }
+      ];
+
+      clan.core.vars.generators.smtp.files."smtp-env".restartUnits = [
+        "dawarich-web.service"
+        "dawarich-sidekiq-all.service"
       ];
 
       # upstream nixpkgs unit scripts trip SC2155 and SC2046

@@ -59,6 +59,8 @@
           reverse_proxy ${listenUrl}
         '';
 
+        clan.core.vars.generators.matrix-alert-hook.files.env.restartUnits = [ "gatus.service" ];
+
         systemd.services.gatus.serviceConfig.EnvironmentFile =
           config.clan.core.vars.generators.matrix-alert-hook.files.env.path;
 

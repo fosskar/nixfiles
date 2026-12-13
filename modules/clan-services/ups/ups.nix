@@ -86,10 +86,18 @@ _: {
 
                 # primary-only password so secondaries cannot issue FSD against the primary
                 clan.core.vars.generators.ups-primary = {
-                  files.password.secret = true;
+                  files.password = {
+                    secret = true;
+                    restartUnits = [
+                      "upsd.service"
+                      "upsmon.service"
+                    ];
+                  };
                   runtimeInputs = [ pkgs.openssl ];
                   script = "openssl rand -hex 32 > $out/password";
                 };
+
+                clan.core.vars.generators.ups.files.password.restartUnits = [ "upsd.service" ];
 
                 # silence upsd "world readable" warning
                 environment.etc = {
@@ -186,10 +194,15 @@ _: {
                   };
 
                   upsd = {
-                    after = lib.mkForce [
-                      "network.target"
-                      "upsdrv.service"
-                    ];
+                    # nixpkgs power.ups puts upsmon.service in upsd.after; override to avoid a cycle
+                    # while keeping bunker-file-* ordering from secret-bunker
+                    after = lib.mkForce (
+                      [
+                        "network.target"
+                        "upsdrv.service"
+                      ]
+                      ++ lib.filter (lib.hasPrefix "bunker-file-") config.systemd.services.upsd.wants
+                    );
                     # wants, not requires: usb race can fail upsdrv; failed Requires start is never retried
                     wants = [ "upsdrv.service" ];
                     before = [ "upsmon.service" ];
@@ -201,7 +214,7 @@ _: {
                   };
 
                   upsmon = {
-                    after = lib.mkForce [
+                    after = [
                       "network.target"
                       "upsd.service"
                     ];
@@ -241,6 +254,8 @@ _: {
                   # avoid dangling symlink to /run/nut/upsd.users (netclient runs no upsd)
                   "nut/upsd.users".enable = false;
                 };
+
+                clan.core.vars.generators.ups.files.password.restartUnits = [ "upsmon.service" ];
 
                 systemd.services.upsmon.after = [ "yggdrasil.service" ];
 

@@ -257,8 +257,11 @@
                 };
 
                 clan.core.vars.generators.garage = {
-                  files.admin_token = { };
-                  files.metrics_token = { };
+                  files.admin_token.restartUnits = [
+                    "garage.service"
+                  ]
+                  ++ lib.optional settings.ui.enable "garage-ui.service";
+                  files.metrics_token.restartUnits = [ "garage.service" ];
                   runtimeInputs = [
                     pkgs.coreutils
                     pkgs.openssl
@@ -271,7 +274,10 @@
 
                 clan.core.vars.generators.garage-shared = {
                   share = true;
-                  files.rpc_secret = { };
+                  files.rpc_secret.restartUnits = [
+                    "garage.service"
+                  ]
+                  ++ lib.optional (hostName == bootstrapNode) "garage-init.service";
                   runtimeInputs = [
                     pkgs.coreutils
                     pkgs.openssl
@@ -316,7 +322,7 @@
                 # deploy only this node's private key
                 clan.core.vars.generators.garage-node-key = {
                   dependencies = [ "garage-node" ];
-                  files.node_key = { };
+                  files.node_key.restartUnits = [ "garage.service" ];
                   script = ''
                     cp "$in/garage-node/node_key_${hostName}" "$out/node_key"
                   '';
@@ -359,8 +365,10 @@
                     acc: b:
                     acc
                     // {
-                      "${b}_access_key_id" = { };
-                      "${b}_secret_access_key" = { };
+                      "${b}_access_key_id".restartUnits = lib.optional (hostName == bootstrapNode) "garage-init.service";
+                      "${b}_secret_access_key".restartUnits = lib.optional (
+                        hostName == bootstrapNode
+                      ) "garage-init.service";
                     }
                   ) { } bucketNames;
                   runtimeInputs = [

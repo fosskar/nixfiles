@@ -16,6 +16,7 @@
       secretsPermission = {
         owner = "kanidm";
         group = "kanidm";
+        restartUnits = [ "kanidm.service" ];
       };
     in
     {

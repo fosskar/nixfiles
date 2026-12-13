@@ -33,6 +33,7 @@
             {
               services.yggdrasil.settings.AllowedPublicKeys =
                 config.services.yggdrasil.settings.AllowedEncryptionPublicKeys;
+              clan.core.vars.generators.yggdrasil.files.privateKey.restartUnits = [ "yggdrasil.service" ];
             }
           )
         ];
