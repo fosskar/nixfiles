@@ -6,30 +6,20 @@
     in
     {
       boot.kernel.sysctl = {
+        "kernel.sysrq" = lib.mkForce 0;
+
         # allow Redis BGSAVE/BGREWRITEAOF fork() without ENOMEM under CoW
         "vm.overcommit_memory" = lib.mkIf redisEnabled (lib.mkDefault 1);
 
         "fs.inotify.max_user_watches" = lib.mkForce 1048576;
-        "fs.inotify.max_queued_events" = lib.mkForce 32768;
+        "fs.inotify.max_queued_events" = 32768;
 
         # no blanket forwarding: netbird routingFeatures=server enables it where needed
         "net.ipv4.tcp_rfc1337" = 1;
         "net.ipv4.tcp_fastopen" = 3;
-
-        "net.core.somaxconn" = 32768;
-        "net.ipv4.ip_local_port_range" = "32768 65535";
-        "net.ipv4.tcp_max_tw_buckets" = 2000000;
         "net.ipv4.tcp_slow_start_after_idle" = 0;
-        "net.ipv4.tcp_tw_reuse" = 1;
-
-        "net.netfilter.nf_conntrack_generic_timeout" = 60;
-        "net.netfilter.nf_conntrack_max" = 1048576;
-
-        "net.ipv4.neigh.default.gc_thresh1" = 4096;
-        "net.ipv4.neigh.default.gc_thresh2" = 6144;
-        "net.ipv4.neigh.default.gc_thresh3" = 8192;
-        "net.ipv4.neigh.default.gc_interval" = 60;
-        "net.ipv4.neigh.default.gc_stale_time" = 120;
+        "net.ipv4.tcp_fin_timeout" = lib.mkDefault 15;
+        "net.ipv4.tcp_max_syn_backlog" = lib.mkDefault 8192;
       };
     };
 }

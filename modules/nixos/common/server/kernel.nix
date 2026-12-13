@@ -3,8 +3,6 @@
     security.forcePageTableIsolation = true;
 
     boot = {
-      kernelModules = [ "nf_conntrack" ];
-
       kernelParams = [
         "panic=1"
         "boot.panic_on_fail"
