@@ -1,13 +1,14 @@
 {
   flake.modules.nixos.opencloud =
     {
+      config,
       flake-self,
       lib,
       pkgs,
       ...
     }:
     let
-      localHost = "opencloud.${flake-self.domains.local}";
+      localHost = lib.removePrefix "https://" config.services.opencloud.url;
       officeHost = "collabora.${flake-self.domains.local}";
       collaboraPort = 9980;
       # bind-mounted to /usr/share/fonts/collabora so coolwsd-systemplate-setup copies them into the jail

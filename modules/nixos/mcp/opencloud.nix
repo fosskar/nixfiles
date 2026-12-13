@@ -9,7 +9,7 @@ _: {
     }:
     let
       inherit (config.nixfiles.mcpOpencloud) accounts;
-      opencloudUrl = "https://opencloud.${flake-self.domains.local}";
+      opencloudUrl = "https://cloud.${flake-self.domains.local}";
       generatorOf = account: "opencloud-mcp-${account}";
     in
     {
