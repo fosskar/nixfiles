@@ -3,6 +3,8 @@
   buildGo127Module,
   fetchFromGitHub,
   fetchPnpmDeps,
+  go_1_27,
+  libwebp,
   makeWrapper,
   nix-update-script,
   nodejs_24,
@@ -15,14 +17,14 @@
 }:
 let
   # upstream has no tags or releases yet
-  version = "0-unstable-2026-12-09";
-  rev = "43ab89adabc7ac499d23f786e06acbb1e4f900fe";
+  version = "0-unstable-2026-12-13";
+  rev = "db2ac8d8ba16fca4db4988d621c497f285cc2098";
 
   src = fetchFromGitHub {
     owner = "Silo-Server";
     repo = "silo-server";
     inherit rev;
-    hash = "sha256-+rVmUVh8t5Ml28/iTdZumQUR/6IQSQlTOoM9WPvE0Cs=";
+    hash = "sha256-xQjkxbAGwU+NVgjTgHyx7fCgMP2y8/rCGdIC6BdQckQ=";
   };
 
   frontend = stdenvNoCC.mkDerivation (finalAttrs: {
@@ -39,7 +41,7 @@ let
         ;
       pnpm = pnpm_10;
       fetcherVersion = 5;
-      hash = "sha256-J3GCo/2pYos64moA7zTfU5Vy03vgDqTDCcQeVGhyUIA=";
+      hash = "sha256-6ctkydbRH7l8xKym+sf+iWmy2q8DthY8S1G22mJZ4KI=";
     };
 
     nativeBuildInputs = [
@@ -66,13 +68,22 @@ buildGo127Module {
   pname = "silo-server";
   inherit version src;
 
-  vendorHash = "sha256-4XfDpLXkoEQ8H14pRLR8SaMu+qJYv6SDCHfc2irSl50=";
+  vendorHash = "sha256-hK8f7SYLo36HFU95+Mm3fpB2xcFCT1DyyHWmsMZocyE=";
+
+  # go.mod bumped to 1.27.5 for stdlib fixes before staging reached nixos-unstable
+  # (https://redirect.github.com/NixOS/nixpkgs/pull/599489)
+  postPatch = lib.optionalString (lib.versionOlder go_1_27.version "1.27.5") ''
+    substituteInPlace go.mod --replace-fail "go 1.27.5" "go ${go_1_27.version}"
+  '';
 
   nativeBuildInputs = [
     makeWrapper
     pkg-config
   ];
-  buildInputs = [ vips ];
+  buildInputs = [
+    libwebp
+    vips
+  ];
 
   subPackages = [ "cmd/silo" ];
 
