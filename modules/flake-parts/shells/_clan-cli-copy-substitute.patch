@@ -1,9 +1,6 @@
 --- a/clan_lib/machines/update.py
 +++ b/clan_lib/machines/update.py
-@@ -452,11 +452,12 @@
-     cmd = nix_command(
-         [
-             "copy",
+@@ -492,6 +492,7 @@
              "--to",
              target_url,
              "--no-check-sigs",
@@ -11,5 +8,3 @@
              config_path,
          ],
          local=not isinstance(build_host, Remote),
-     )
- 

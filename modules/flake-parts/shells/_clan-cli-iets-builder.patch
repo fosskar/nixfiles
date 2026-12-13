@@ -15,7 +15,7 @@
  
  from clan_cli.hyperlink import hyperlink_same_text_and_url
  from clan_cli.vars.upload import upload_secret_vars
-@@ -354,6 +359,78 @@
+@@ -354,6 +359,115 @@
      return config_path
  
  
@@ -55,12 +55,12 @@
 +    machine: Machine,
 +    flake_store_path: str,
 +    builder: str,
-+    out_link: Path,
++    out_link: Path | None = None,
 +) -> str:
 +    """Evaluate the toplevel locally with iets and build it on ``builder``.
 +
-+    ``--out-link`` brings the closure into the local store, so the regular
-+    local-to-target ``nix copy`` can follow.
++    When ``out_link`` is omitted, the closure stays on ``builder`` so a
++    remote target can substitute it directly without downloading it locally.
 +    """
 +    attr = f'{flake_store_path}#nixosConfigurations."{machine.name}".config.system.build.toplevel'
 +    cmd = [
@@ -70,12 +70,11 @@
 +        builder,
 +        "--keep-going",
 +        "--show-trace",
-+        "--out-link",
-+        str(out_link),
++        *(["--out-link", str(out_link)] if out_link is not None else []),
 +        *(machine.flake.nix_options or []),
 +        attr,
 +    ]
-+    run(
++    ret = run(
 +        cmd,
 +        RunOpts(
 +            log=Log.BOTH,
@@ -88,13 +87,51 @@
 +    if is_async_cancelled():
 +        msg = "Build cancelled"
 +        raise ClanError(msg)
-+    return str(out_link.readlink())
++    if out_link is not None:
++        return str(out_link.readlink())
++    for line in reversed(ret.stdout.splitlines()):
++        stripped = line.strip()
++        if stripped.startswith("/nix/store/"):
++            return stripped
++    msg = (
++        f"Could not find /nix/store path in iets build output.\n"
++        f"stdout: {ret.stdout!r}"
++    )
++    raise ClanError(msg)
++
++
++def _substitute_on_target(
++    config_path: str,
++    target_host_root: "Host",
++    machine_name: str,
++) -> bool:
++    """Try substituting ``config_path`` directly on the target host."""
++    ret = target_host_root.run(
++        nix_command(
++            [
++                "build",
++                "--out-link",
++                "/run/clan-deploy-root",
++                "--max-jobs",
++                "0",
++                config_path,
++            ],
++            local=False,
++        ),
++        RunOpts(
++            check=False,
++            log=Log.BOTH,
++            needs_user_terminal=True,
++            prefix=machine_name,
++        ),
++    )
++    return ret.returncode == 0
 +
 +
  def _copy_closure(
      config_path: str,
      build_host: "Host",
-@@ -611,10 +688,27 @@
+@@ -611,10 +725,40 @@
          # Upload secrets to the target host using root
          upload_secret_vars(machine, target_host_root)
  
@@ -105,37 +142,52 @@
 +            else None
 +        )
 +        config_path: str | None = None
++        closure_on_target = False
 +
          # Upload the flake's source to the build host.  When building
          # locally the sources are already present, so we only need the
          # flake store path for the --flake argument.
 -        if isinstance(_build_host, Remote):
 +        if iets_builder is not None:
-+            # iets evaluates here and uploads only what the builder lacks;
-+            # the closure then goes local -> target as with --build-host localhost.
 +            _build_host = LocalHost()
 +            flake_store_path = _flake_store_path(machine.flake)
-+            out_dir = stack.enter_context(TemporaryDirectory(prefix="clan-iets-"))
-+            config_path = _iets_build(
-+                machine, flake_store_path, iets_builder, Path(out_dir) / "result"
-+            )
++            if isinstance(_target_host, Remote):
++                config_path = _iets_build(machine, flake_store_path, iets_builder)
++                if _substitute_on_target(config_path, target_host_root, machine.name):
++                    closure_on_target = True
++                else:
++                    log.warning(
++                        f"Direct substitution failed on '{machine.name}'; "
++                        f"fetching closure locally for ssh copy"
++                    )
++                    out_dir = stack.enter_context(TemporaryDirectory(prefix="clan-iets-"))
++                    config_path = _iets_build(
++                        machine, flake_store_path, iets_builder, Path(out_dir) / "result"
++                    )
++            else:
++                out_dir = stack.enter_context(TemporaryDirectory(prefix="clan-iets-"))
++                config_path = _iets_build(
++                    machine, flake_store_path, iets_builder, Path(out_dir) / "result"
++                )
 +        elif isinstance(_build_host, Remote):
              flake_store_path = upload_sources(machine, _build_host, upload_inputs)
          else:
              flake_store_path = _flake_store_path(machine.flake)
-@@ -627,6 +721,7 @@
+@@ -627,6 +771,8 @@
                  target_host=_target_host,
                  target_host_root=target_host_root,
                  specialisation=specialisation,
 +                config_path=config_path,
++                closure_on_target=closure_on_target,
              )
          elif machine._class_ == "darwin":
              _update_darwin(
-@@ -648,8 +743,12 @@
+@@ -648,8 +794,13 @@
      target_host: "Host",
      target_host_root: "Host",
      specialisation: str | None,
 +    config_path: str | None = None,
++    closure_on_target: bool = False,
  ) -> None:
 -    """Build → copy → profile → activate pipeline for NixOS machines."""
 +    """Build → copy → profile → activate pipeline for NixOS machines.
@@ -145,7 +197,7 @@
      nix_options = _nix_options_from_machine(machine)
  
      # If we build on the target host, we need to become root for building.
-@@ -659,12 +758,13 @@
+@@ -659,12 +810,13 @@
          build_host = target_host_root
  
      # 1. Build — no NIX_SSHOPTS needed, nix build doesn't SSH anywhere.
@@ -165,3 +217,12 @@
  
      if is_async_cancelled():
          return
+@@ -672,7 +824,7 @@
+     # 2. Copy closure to target (only when build host ≠ target host).
+     #    NIX_SSHOPTS carries the SSH options that ``nix copy`` needs to
+     #    reach the target (e.g. ProxyCommand for iroh/tor).
+-    if build_host is not target_host_root:
++    if not closure_on_target and build_host is not target_host_root:
+         copy_env: dict[str, str] | None = (
+             target_host.nix_ssh_env(control_master=False)
+             if isinstance(target_host, Remote)
