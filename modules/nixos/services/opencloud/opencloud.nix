@@ -11,7 +11,6 @@
     let
       dataDir = config.services.opencloud.environment.STORAGE_USERS_POSIX_ROOT;
       localHost = "cloud.${flake-self.domains.local}";
-      legacyHost = "opencloud.${flake-self.domains.local}";
       listenAddress = "127.0.0.1";
       listenPort = 9200;
       webListenPort = 9201;
@@ -383,11 +382,6 @@
           request_body {
             max_size 10GB
           }
-        '';
-
-        # keep old share links and bookmarks working after rename
-        services.caddy.virtualHosts.${legacyHost}.extraConfig = ''
-          redir https://${localHost}{uri} permanent
         '';
 
         clan.core.state.opencloud.folders = [
