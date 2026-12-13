@@ -413,7 +413,7 @@ in
             client_name = "Silo";
             client_secret = "{{ secret \"${generators.silo-oidc.files."oauth-client-secret-hash".path}\" }}";
             consent_mode = "implicit";
-            authorization_policy = "users";
+            authorization_policy = "media";
             require_pkce = true;
             pkce_challenge_method = "S256";
             redirect_uris = [ "https://${localHost}/api/v2/auth/oauth/callback" ];

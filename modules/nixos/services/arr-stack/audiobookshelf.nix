@@ -43,7 +43,7 @@
               config.clan.core.vars.generators.audiobookshelf.files."oauth-client-secret-hash".path
             }\" }}";
             consent_mode = "implicit";
-            authorization_policy = "users";
+            authorization_policy = "media";
             require_pkce = true;
             pkce_challenge_method = "S256";
             redirect_uris = [

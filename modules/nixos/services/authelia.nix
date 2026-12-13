@@ -164,6 +164,20 @@
               claims_policies.groups_in_id_token.id_token = [ "groups" ];
 
               authorization_policies = {
+                media = {
+                  default_policy = "deny";
+                  rules = [
+                    {
+                      policy = "two_factor";
+                      subject = [
+                        "group:media"
+                        "group:user"
+                        "group:admin"
+                      ];
+                    }
+                  ];
+                };
+
                 users = {
                   default_policy = "deny";
                   rules = [
