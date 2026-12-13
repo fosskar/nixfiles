@@ -12,12 +12,14 @@
       # select-cache-lock: fix racy select cache in parallel `clan machines update`, https://git.clan.lol/clan/clan-core/pulls/8103
       # iets-plugin-files: keep iets classic from falling back to nix on nix-grpc-store clients
       # iets-builder: CLAN_IETS_BUILDER makes `clan machines update` build via `iets build --builder`
+      # copy-substitute: let targets fetch closures from their binary caches before uploading over ssh
       # vars-view: `clan vars view` execs secret-bunker-tui
       clan-cli-patched = inputs'.clan-core.packages.clan-cli.overridePythonAttrs (old: {
         patches = (old.patches or [ ]) ++ [
           ./_clan-cli-select-cache-lock.patch
           ./_clan-cli-iets-plugin-files.patch
           ./_clan-cli-iets-builder.patch
+          ./_clan-cli-copy-substitute.patch
           ./_clan-cli-vars-view.patch
         ];
         # Put iets on PATH for nix_eval/CLAN_IETS_BUILDER without shadowing nix.
