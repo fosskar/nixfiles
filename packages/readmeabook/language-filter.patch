@@ -8,29 +8,37 @@
  }
  
  export interface IndexerFlagConfig {
-@@ -124,6 +125,21 @@ export interface RankedEbookTorrent extends TorrentResult {
+@@ -124,6 +125,29 @@ export interface RankedEbookTorrent extends TorrentResult {
    ebookFormat?: string;       // Detected ebook format (epub, pdf, mobi, etc.)
  }
  
-+const GERMAN_RELEASE_WORD_RE = /\b(german|deutsch|ger|deu|h[oö]rbuch|hoerbuch|ungek[uü]rzt|gek[uü]rzt)\b/i;
++const GERMAN_RELEASE_WORD_RE = /\b(german|deutsch|ger|deu|h[oö]rbuch|hoerbuch|h[oö]rb[uü]cher|hoerbuecher|h[oö]rspiel|hoerspiel|ungek[uü]rzt|ungekrzt|gek[uü]rzt|gekrzt|reihe)\b/i;
 +const GERMAN_RELEASE_CODE_RE = /(?:^|[-._\s\[(\/])DE(?:[-._\s\])\/]|$)/;
 +const ENGLISH_RELEASE_WORD_RE = /\b(english|englisch|eng)\b/i;
 +const ENGLISH_RELEASE_CODE_RE = /(?:^|[-._\s\[(\/])EN(?:[-._\s\])\/]|$)/;
++const OTHER_NON_ENGLISH_WORD_RE = /\b(luisterboek|luisterboeken|dutch|nederlands|french|fran[cç]ais|livre\s*audio|spanish|espa[nñ]ol|audiolibro|italian|italiano|polish|polski|swedish|svenska|ljudbok|danish|dansk|norwegian|norsk|lydbok|portuguese|portugu[eê]s|russian)\b/i;
++const OTHER_NON_ENGLISH_CODE_RE = /(?:^|[-._\s\[(\/])(?:NL|FR|ES|IT|PL|SE|DK|NO|PT|RU)(?:[-._\s\])\/]|$)/;
 +
 +export function releaseLanguageMismatch(releaseTitle: string, requestedLanguage?: string): boolean {
 +  if (!requestedLanguage) return false;
 +  const lang = requestedLanguage.trim().toLowerCase();
 +  const isGerman = GERMAN_RELEASE_WORD_RE.test(releaseTitle) || GERMAN_RELEASE_CODE_RE.test(releaseTitle);
 +  const isEnglish = ENGLISH_RELEASE_WORD_RE.test(releaseTitle) || ENGLISH_RELEASE_CODE_RE.test(releaseTitle);
-+  if (lang.startsWith('en')) return isGerman;
-+  if (lang.startsWith('de') || lang.startsWith('ger')) return isEnglish && !isGerman;
++  const isOther = OTHER_NON_ENGLISH_WORD_RE.test(releaseTitle) || OTHER_NON_ENGLISH_CODE_RE.test(releaseTitle);
++
++  if (lang.startsWith('en')) {
++    return isGerman || isOther;
++  }
++  if (lang.startsWith('de') || lang.startsWith('ger')) {
++    return (isEnglish || isOther) && !isGerman;
++  }
 +  return false;
 +}
 +
  export class RankingAlgorithm {
    /**
     * Rank all torrents and return sorted by finalScore (best first)
-@@ -155,6 +171,7 @@ export class RankingAlgorithm {
+@@ -155,6 +179,7 @@ export class RankingAlgorithm {
      const filteredTorrents = torrents.filter((torrent) => {
        const sizeMB = torrent.size / (1024 * 1024);
        if (rejectDrm && drmReleaseMarker(torrent.title) !== null) return false;
