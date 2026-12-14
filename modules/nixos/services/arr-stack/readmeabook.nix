@@ -275,6 +275,7 @@
             REDIS_URL = "redis://127.0.0.1:${toString redisPort}";
             PORT = toString listenPort;
             HOSTNAME = listenAddress;
+            PUBLIC_URL = "https://${localHost}";
             RMAB_CACHE_DIR = cacheDir;
             NODE_ENV = "production";
           };
