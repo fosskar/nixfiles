@@ -205,7 +205,7 @@
         clan.core.vars.generators.shelfmark-newznab.files.api-key.restartUnits = [
           "readmeabook-sync.service"
         ];
-        clan.core.vars.generators.weaver.files.api-key.restartUnits = [
+        clan.core.vars.generators.weaver-api.files.api-key.restartUnits = [
           "readmeabook-sync.service"
         ];
 
@@ -310,7 +310,7 @@
               "oauth-client-secret:${generator.files."oauth-client-secret".path}"
               "audiobookshelf-api-key:${config.clan.core.vars.generators.audiobookshelf-api.files.api-key.path}"
               "newznab-api-key:${config.clan.core.vars.generators.shelfmark-newznab.files.api-key.path}"
-              "weaver-api-key:${config.clan.core.vars.generators.weaver.files.api-key.path}"
+              "weaver-api-key:${config.clan.core.vars.generators.weaver-api.files.api-key.path}"
             ];
             ExecStart = syncScript;
           };
