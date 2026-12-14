@@ -31,6 +31,7 @@ These rules are defaults; explicit user instructions override them without cavea
 - when advice depends on a condition, measure it first and answer do/skip with the number
 - run formatter, lint, typecheck, and tests scoped to what changed; skip full builds for trivial config edits
 - write short tests only for non-obvious behavior that can break; skip tests for renames, constants, defaults, and trivial wiring (pass this rule to subagents)
+- prefer black-box E2E or integration tests at public boundaries over mocked unit tests (match the repo's test layout; use unit tests only for isolated pure logic)
 
 ## implementation
 
