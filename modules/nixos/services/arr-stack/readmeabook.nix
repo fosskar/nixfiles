@@ -90,10 +90,11 @@
         newznab_key = read_cred("newznab-api-key")
         weaver_key = read_cred("weaver-api-key")
 
-        wait_ready(f"{ABS_URL}/api/libraries", headers={"Authorization": f"Bearer {abs_token}"})
+        abs_headers = {"Authorization": f"Bearer {abs_token}"}
+        wait_ready(f"{ABS_URL}/api/libraries", headers=abs_headers)
         libs = request_json(
             f"{ABS_URL}/api/libraries",
-            headers={"Authorization": f"Bearer {abs_token}"},
+            headers=abs_headers,
         ).get("libraries", [])
         book_lib = next((lib for lib in libs if lib.get("mediaType") == "book"), None)
         if not book_lib:
@@ -158,7 +159,12 @@
         }
 
         try:
-            res = request_json(f"{BASE}/api/setup/complete", method="POST", data=payload, timeout=60)
+            res = request_json(
+                f"{BASE}/api/setup/complete",
+                method="POST",
+                data=payload,
+                timeout=60,
+            )
         except urllib.error.HTTPError as e:
             err_body = e.read().decode("utf-8", errors="replace")
             raise RuntimeError(f"setup/complete failed ({e.code}): {err_body}") from e
