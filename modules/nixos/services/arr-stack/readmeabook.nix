@@ -81,7 +81,7 @@
 
         wait_ready(f"{BASE}/api/health")
         status = request_json(f"{BASE}/api/setup/status")
-        if status.get("setupCompleted"):
+        if status.get("setupComplete") or status.get("setupCompleted"):
             print("readmeabook setup already complete")
             raise SystemExit(0)
 
