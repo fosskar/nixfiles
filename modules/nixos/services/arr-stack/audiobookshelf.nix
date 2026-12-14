@@ -12,6 +12,7 @@
       localHost = "${serviceName}.${flake-self.domains.local}";
       listenAddress = "127.0.0.1";
       listenPort = 13378;
+      shareListenPort = 13379;
       listenUrl = "http://${listenAddress}:${toString listenPort}";
     in
     {
@@ -164,11 +165,21 @@
         ];
 
         # login rate limit keys on X-Client-IP before X-Forwarded-For
-        services.caddy.virtualHosts.${localHost}.extraConfig = ''
-          reverse_proxy ${listenUrl} {
-            header_up X-Client-IP {remote_host}
-          }
-        '';
+        services.caddy.virtualHosts = {
+          ${localHost}.extraConfig = ''
+            reverse_proxy ${listenUrl} {
+              header_up X-Client-IP {remote_host}
+            }
+          '';
+          # share-only listener for NetBird public exposure (see docs/netbird-exposure.md)
+          "http://:${toString shareListenPort}".extraConfig = ''
+            @share path /audiobookshelf/share/* /audiobookshelf/public/share/* /audiobookshelf/_nuxt/* /audiobookshelf/favicon.ico /audiobookshelf/icon* /audiobookshelf/ios_icon.png /audiobookshelf/book_placeholder.jpg /audiobookshelf/fonts/* /audiobookshelf/strings/*
+            handle @share {
+              reverse_proxy ${listenUrl}
+            }
+            respond 404
+          '';
+        };
 
         clan.core.state.audiobookshelf = {
           folders = [ "/var/backup/audiobookshelf" ];
