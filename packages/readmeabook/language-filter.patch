@@ -1,0 +1,101 @@
+--- a/src/lib/utils/ranking-algorithm.ts
++++ b/src/lib/utils/ranking-algorithm.ts
+@@ -42,6 +42,7 @@ export interface AudiobookRequest {
+   durationMinutes?: number;
+   series?: string | null;      // Catalog series name; automatic search only (G4c, #330)
+   seriesPart?: string | null;  // Catalog series position ("3", "2.5"); automatic search only (G4c, #330)
++  language?: string;           // Catalog language ("English", "German", ...); automatic search only
+ }
+ 
+ export interface IndexerFlagConfig {
+@@ -124,6 +125,21 @@ export interface RankedEbookTorrent extends TorrentResult {
+   ebookFormat?: string;       // Detected ebook format (epub, pdf, mobi, etc.)
+ }
+ 
++const GERMAN_RELEASE_WORD_RE = /\b(german|deutsch|ger|deu|h[oö]rbuch|hoerbuch|ungek[uü]rzt|gek[uü]rzt)\b/i;
++const GERMAN_RELEASE_CODE_RE = /(?:^|[-._\s\[(\/])DE(?:[-._\s\])\/]|$)/;
++const ENGLISH_RELEASE_WORD_RE = /\b(english|englisch|eng)\b/i;
++const ENGLISH_RELEASE_CODE_RE = /(?:^|[-._\s\[(\/])EN(?:[-._\s\])\/]|$)/;
++
++export function releaseLanguageMismatch(releaseTitle: string, requestedLanguage?: string): boolean {
++  if (!requestedLanguage) return false;
++  const lang = requestedLanguage.trim().toLowerCase();
++  const isGerman = GERMAN_RELEASE_WORD_RE.test(releaseTitle) || GERMAN_RELEASE_CODE_RE.test(releaseTitle);
++  const isEnglish = ENGLISH_RELEASE_WORD_RE.test(releaseTitle) || ENGLISH_RELEASE_CODE_RE.test(releaseTitle);
++  if (lang.startsWith('en')) return isGerman;
++  if (lang.startsWith('de') || lang.startsWith('ger')) return isEnglish && !isGerman;
++  return false;
++}
++
+ export class RankingAlgorithm {
+   /**
+    * Rank all torrents and return sorted by finalScore (best first)
+@@ -155,6 +171,7 @@ export class RankingAlgorithm {
+     const filteredTorrents = torrents.filter((torrent) => {
+       const sizeMB = torrent.size / (1024 * 1024);
+       if (rejectDrm && drmReleaseMarker(torrent.title) !== null) return false;
++      if (requireAuthor && releaseLanguageMismatch(torrent.title, audiobook.language)) return false;
+       return sizeMB >= 20 && sizeMB >= floorMB;
+     });
+ 
+--- a/src/lib/processors/search-indexers.processor.ts
++++ b/src/lib/processors/search-indexers.processor.ts
+@@ -6,7 +6,7 @@
+ import { SearchIndexersPayload, getJobQueueService } from '../services/job-queue.service';
+ import { prisma } from '../db';
+ import { getProwlarrService } from '../integrations/prowlarr.service';
+-import { getRankingAlgorithm, AUTO_SEARCH_MIN_MB_PER_MINUTE } from '../utils/ranking-algorithm';
++import { getRankingAlgorithm, AUTO_SEARCH_MIN_MB_PER_MINUTE, releaseLanguageMismatch } from '../utils/ranking-algorithm';
+ import { drmReleaseMarker } from '../utils/drm-release';
+ import { groupIndexersByCategories, getGroupDescription } from '../utils/indexer-grouping';
+ import { RMABLogger } from '../utils/logger';
+@@ -204,6 +204,7 @@ export async function processSearchIndexers(payload: SearchIndexersPayload, atte
+ 
+     // Fetch runtime from Audnexus if ASIN available (for size-based scoring/filtering)
+     let durationMinutes: number | undefined;
++    let bookLanguage: string | undefined;
+     if (audiobook.asin) {
+       const { getAudibleService } = await import('../integrations/audible.service');
+       const audibleService = getAudibleService();
+@@ -214,6 +215,11 @@ export async function processSearchIndexers(payload: SearchIndexersPayload, atte
+       } else {
+         logger.debug(`No runtime found for ASIN ${audiobook.asin}`);
+       }
++      const details = await audibleService.getAudiobookDetails(audiobook.asin, { fillSeries: false }).catch(() => null);
++      if (details?.language) {
++        bookLanguage = details.language;
++        logger.info(`Fetched language: ${bookLanguage} for ASIN ${audiobook.asin}`);
++      }
+     }
+ 
+     // Log filter info
+@@ -247,12 +253,20 @@ export async function processSearchIndexers(payload: SearchIndexersPayload, atte
+         logger.info(`Skipping "${result.title}" (${result.indexer}): Audible DRM release (${marker}), can't be played`);
+       }
+     }
++    let langRejected = 0;
++    for (const result of searchResults) {
++      if (releaseLanguageMismatch(result.title, bookLanguage)) {
++        langRejected++;
++        logger.info(`Skipping "${result.title}" (${result.indexer}): release language does not match requested "${bookLanguage}"`);
++      }
++    }
+     const rankedResults = ranker.rankTorrents(searchResults, {
+       title: effectiveSearchTitle,
+       author: audiobook.author,
+       durationMinutes,
+       series,
+       seriesPart,
++      language: bookLanguage,
+     }, {
+       indexerPriorities,
+       flagConfigs,
+@@ -264,7 +278,7 @@ export async function processSearchIndexers(payload: SearchIndexersPayload, atte
+     });
+ 
+     // Log size filter results (the floor applies only when the runtime is known); DRM rejects are logged above
+-    const sizeFilteredCount = preFilterCount - drmRejected - rankedResults.length;
++    const sizeFilteredCount = preFilterCount - drmRejected - langRejected - rankedResults.length;
+     if (sizeFilteredCount > 0) {
+       const floorNote = durationMinutes ? ` or < ${AUTO_SEARCH_MIN_MB_PER_MINUTE} MB/min` : '';
+       logger.info(`Filtered out ${sizeFilteredCount} results < ${sizeMBThreshold} MB${floorNote}`);

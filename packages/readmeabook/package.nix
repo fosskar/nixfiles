@@ -36,6 +36,10 @@ buildNpmPackage (_finalAttrs: {
     hash = "sha256-JPiVWFT/J9Z2uSZk/vqSwun0zVjFkKR2nGK5z9GMbww=";
   };
 
+  patches = [
+    ./language-filter.patch
+  ];
+
   nodejs = nodejs_24;
   npmDepsHash = "sha256-UHUuHaDo+Uiwemh02IlY7z1TDOQ7qnxvo6ewVg3UG3c=";
 
