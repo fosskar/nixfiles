@@ -29,8 +29,18 @@
         disabledFacets = [ "ANIME" ];
         autoUpdatePluginPatches = true;
         # weaver names deobfuscated files after the job name (e.g. "Scrubs.mkv"),
-        # which silo cannot match to an episode; scryer's template keeps SxxEyy
-        mediaSettings.SERIES.renameEnabled = true;
+        # which silo cannot match to an episode; scryer's template keeps SxxEyy,
+        # and provider IDs in folder names prevent silo missing_folder_ids warnings
+        mediaSettings = {
+          MOVIE = {
+            renameEnabled = true;
+            folderTemplate = "{title} ({year}) [tmdbid-{tmdb_id}]";
+          };
+          SERIES = {
+            renameEnabled = true;
+            folderTemplate = "{title} ({year}) [tvdbid-{tvdb_id}]";
+          };
+        };
         sabnzbd = lib.optionalAttrs syncSabnzbd {
           host = "localhost";
           port = toString config.services.sabnzbd.settings.misc.port;
