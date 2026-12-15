@@ -97,5 +97,70 @@
       };
       roles.client.tags = [ "workstation" ];
     };
+
+    pocket-id = {
+      module = {
+        name = "pocket-id";
+        input = "clan-community";
+      };
+      roles.default = {
+        machines.nixbox.settings = {
+          publicHost = "idm.${config.flake.domains.public}";
+          # netbird-proxy dials nixbox:1411 directly over wt0
+          extraSettings.HOST = "0.0.0.0";
+        };
+        extraModules = [
+          (
+            {
+              flake-self,
+              lib,
+              ...
+            }:
+            let
+              publicHost = "idm.${flake-self.domains.public}";
+            in
+            {
+              # upstream nixpkgs pocket-id credential wrapper triggers shellcheck SC2155
+              systemd.services.pocket-id.enableStrictShellChecks = false;
+
+              # public *.fosskar.eu ingress goes through netbird-proxy on gateway, not local caddy
+              services.caddy.virtualHosts.${publicHost} = {
+                hostName = lib.mkForce "http://127.0.0.1";
+                extraConfig = lib.mkForce ''
+                  respond 404
+                '';
+              };
+
+              services.homepage-dashboard.services = [
+                {
+                  "management" = [
+                    {
+                      "Pocket ID" = {
+                        href = "https://${publicHost}";
+                        icon = "sh-pocket-id";
+                        description = "identity, accounts";
+                      };
+                    }
+                  ];
+                }
+              ];
+
+              services.gatus.settings.endpoints = [
+                {
+                  name = "Pocket ID";
+                  url = "http://127.0.0.1:1411/healthz";
+                  enabled = true;
+                  alerts = [ { type = "matrix"; } ];
+                  interval = "5m";
+                  conditions = [ "[STATUS] == 200" ];
+                }
+              ];
+
+              clan.core.state.pocket-id.folders = [ "/var/lib/pocket-id" ];
+            }
+          )
+        ];
+      };
+    };
   };
 }
