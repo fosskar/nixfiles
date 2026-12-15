@@ -249,11 +249,11 @@
         "nixpkgs-ffmpeg": "nixpkgs-ffmpeg"
       },
       "locked": {
-        "lastModified": 1797281361,
-        "narHash": "sha256-/W8Sgxxs5j94MNY0ASUPkkTMzitl1gozwcGqgwXjt80=",
+        "lastModified": 1797323321,
+        "narHash": "sha256-CWZUR2LM9lhXXDzXyhE0cY13ylVdaJLXK/YrJKnjSm0=",
         "owner": "trycua",
         "repo": "cua",
-        "rev": "bac0d71efae44f92a06211c9e1b9dc19f9d7df6c",
+        "rev": "65c84a97cd518173aab66e9f4b4189cd1a353f92",
         "type": "github"
       },
       "original": {
