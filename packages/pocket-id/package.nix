@@ -14,18 +14,18 @@
 # temporary local package until NixOS/nixpkgs#600960 lands in nixos-unstable
 buildGoModule (finalAttrs: {
   pname = "pocket-id";
-  version = "3.1.0";
+  version = "3.2.0";
 
   src = fetchFromGitHub {
     owner = "pocket-id";
     repo = "pocket-id";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-SzqYcCeMUfey3CnscA8svGSyEDbb9yR43VpkBXAmb7E=";
+    hash = "sha256-yOCAb7bWNqfNTLtPEGZEN5Ul50SPbgPkHmOVpKbImAQ=";
   };
 
   sourceRoot = "${finalAttrs.src.name}/backend";
 
-  vendorHash = "sha256-fZbXOQQnFS8jaeggWlNm1uZd1BohWltnbsNy9G34NWs=";
+  vendorHash = "sha256-6YJ0K5KQ+k6WOs5eBBSFRiHdwtp1Z7aJmfA79vmWdxI=";
 
   env.CGO_ENABLED = 0;
   ldflags = [
