@@ -1244,11 +1244,11 @@
     "pi-subagent-manager": {
       "flake": false,
       "locked": {
-        "lastModified": 1797257959,
-        "narHash": "sha256-VixHC8racYbKIGSZ6/cGD+d94QG2R6jV3a2HeH9AtRc=",
+        "lastModified": 1797380341,
+        "narHash": "sha256-qQR+d7sKyKhQShwGIYarJnz2dG3mxalgvnoFNdBiWPo=",
         "owner": "championswimmer",
         "repo": "pi-subagent-manager",
-        "rev": "a76b40b447f9e5393b4825dcdd3f38c4a1db0e96",
+        "rev": "20231ccd401ea87d3954035fd8d91036192a32ac",
         "type": "github"
       },
       "original": {
