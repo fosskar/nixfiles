@@ -16,7 +16,6 @@
     self.modules.nixos.podman
     self.modules.nixos.yubikeyGpgSsh
     self.modules.nixos.yubikeyU2f
-    self.modules.nixos.agentDesktop
     ./bluetooth.nix
     ./home
     ./mouse-wakeup.nix
