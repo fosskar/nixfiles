@@ -17,7 +17,10 @@
       environment = {
         systemPackages = [
           pkgs.brightnessctl
+          pkgs.pdfcraft
+          pkgs.photocraft
           pkgs.proton-pass-cli
+          pkgs.vectorcraft
         ];
         sessionVariables.PROTON_PASS_LINUX_KEYRING = "dbus";
       };
