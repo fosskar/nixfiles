@@ -114,12 +114,15 @@
             {
               flake-self,
               lib,
+              pkgs,
               ...
             }:
             let
               publicHost = "idm.${flake-self.domains.public}";
             in
             {
+              services.pocket-id.package = pkgs.local.pocket-id;
+
               # upstream nixpkgs pocket-id credential wrapper triggers shellcheck SC2155
               systemd.services.pocket-id.enableStrictShellChecks = false;
 
