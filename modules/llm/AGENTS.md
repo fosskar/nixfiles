@@ -16,6 +16,7 @@ These rules are defaults; explicit user instructions override them without cavea
 - run one-off tools with `nix run nixpkgs#<pkg> --` or `nix shell nixpkgs#<pkg> -c <cmd>`; put project tools in `flake.nix`/`shell.nix`; ask before adding permanent tools to nixfiles; never install imperatively (`pip install`, `npm -g`, `cargo install`, `nix profile install`)
 - prefer nixpkgs builds over downloaded binaries; use `programs.nix-ld`, `steam-run`, or `patchelf` only when needed
 - read local source before fetching from the web: checkouts live in `~/Projects/<repo>` and flake inputs are in the nix store (`nix flake archive --json --dry-run`)
+- when `$HC_TERMINAL_ID` is set, run slow commands (>30s: builds, full test suites, `nix build`, `cargo`, `make`/`ninja`, CI watches, `merge-when-green`) via the `herdr-core` skill (`hc run --bg` + `hc wait`) so they survive tool timeouts and don't block messages
 
 ## jj
 
