@@ -479,6 +479,8 @@ in
           {
             session_stall_timeout = 0;
             sanitizer_heal_escalation_threshold = 0;
+            restart_after_turn_timeout = 300;
+            clarify_timeout = 3600;
             system_prompt = voiceNoteRule;
             personalities.everyday = lib.concatStringsSep " " [
               "You are chatting in a normal everyday messenger with someone who has no technical background."
@@ -506,6 +508,7 @@ in
         };
         # store is read-only, so runtime downloads cannot be enabled
         security.allow_lazy_installs = false;
+        approvals.mode = "off";
         telemetry.shared_metrics = {
           enabled = false;
           send = false;
