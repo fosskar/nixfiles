@@ -1,0 +1,51 @@
+diff -ruN a/clan_lib/cmd/__init__.py b/clan_lib/cmd/__init__.py
+--- a/clan_lib/cmd/__init__.py	2026-12-16 19:56:46.165220082 +0000
++++ b/clan_lib/cmd/__init__.py	2026-12-16 19:56:46.168130332 +0000
+@@ -126,8 +126,11 @@
+         if len(readlist) == 0 and len(writelist) == 0:
+             if process.poll() is None:
+                 continue
+-            # Process has exited
+-            break
++            # Process exited after select() timed out; drain any data written
++            # in the window between select() returning and poll() before breaking.
++            readlist, _, _ = select.select(rlist, [], [], 0)
++            if len(readlist) == 0:
++                break
+ 
+         #
+         # Process stdout
+diff -ruN a/clan_lib/flake/flake.py b/clan_lib/flake/flake.py
+--- a/clan_lib/flake/flake.py	2026-12-16 19:56:46.166301538 +0000
++++ b/clan_lib/flake/flake.py	2026-12-16 19:56:46.168433673 +0000
+@@ -1084,11 +1084,9 @@
+         """
+         trace = os.environ.get("CLAN_DEBUG_NIX_SELECTORS") == "1"
+         try:
+-            build_output = Path(
+-                run(
+-                    nix_build(["--expr", nix_code, *nix_options]),
+-                    RunOpts(log=Log.NONE, trace=trace),
+-                ).stdout.strip(),
++            cmd_out = run(
++                nix_build(["--expr", nix_code, *nix_options]),
++                RunOpts(log=Log.NONE, trace=trace),
+             )
+         except ClanCmdError as e:
+             if "error: attribute 'clan' missing" in str(e):
+@@ -1111,6 +1109,15 @@
+ 
+ 
+ 
++        raw_output = cmd_out.stdout.strip()
++        if not raw_output:
++            msg = (
++                f"nix build returned empty stdout for selectors {selectors} "
++                f"(rc={cmd_out.returncode}, stderr={cmd_out.stderr!r})"
++            )
++            raise ClanError(msg)
++        build_output = Path(raw_output)
++
+         if tmp_store := nix_test_store():
+             build_output = tmp_store.joinpath(*build_output.parts[1:])
+         outputs = json.loads(build_output.read_bytes())

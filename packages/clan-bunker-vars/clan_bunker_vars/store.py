@@ -9,6 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any, override
 
+from clan_lib.async_run import is_async_cancelled
 from clan_lib.cmd import RunOpts
 from clan_lib.errors import ClanError
 from clan_lib.git import commit_files
@@ -711,6 +712,8 @@ class SecretStore(StoreBase):
             return
         remote_srv_key = f"{target_dir}/server.key"
         probe = host.run(["test", "-f", remote_srv_key], RunOpts(check=False))
+        if is_async_cancelled():
+            return
         if probe.returncode == _SSH_CONNECTION_FAILURE:
             msg = f"SSH connection failed on {machine}: {probe.stderr.strip()}"
             raise ClanError(msg)
@@ -752,11 +755,15 @@ class SecretStore(StoreBase):
 
         if machine == cfg.server_host:
             self._upload_server_key_if_missing(machine, host, target_dir)
+            if is_async_cancelled():
+                return
             if self._backend_override is None:
                 active = host.run(
                     ["systemctl", "is-active", "--quiet", "bunker.service"],
                     RunOpts(check=False),
                 )
+                if is_async_cancelled():
+                    return
                 if active.returncode != 0:
                     # Seed early-boot user files on first bunker-host deploy before bunker.service starts.
                     if "users" in phases:
@@ -792,6 +799,8 @@ class SecretStore(StoreBase):
         already_sealed = False
         if not force_reseal:
             seal_probe = host.run(["sh", "-c", check_cmd], RunOpts(check=False))
+            if is_async_cancelled():
+                return
             if seal_probe.returncode == _SSH_CONNECTION_FAILURE:
                 msg = (
                     f"SSH connection failed while checking sealed identity on {machine}: "
@@ -862,6 +871,8 @@ class SecretStore(StoreBase):
             f"{quoted_user}"
         )
         res = host.run(["sh", "-c", script], RunOpts(check=False))
+        if is_async_cancelled():
+            return
         if res.returncode == _SSH_CONNECTION_FAILURE:
             msg = f"SSH connection failed on {machine}: {res.stderr.strip()}"
             raise ClanError(msg)
@@ -888,6 +899,8 @@ class SecretStore(StoreBase):
             remote_dir = f"{user_home}/.local/share/secret-bunker-iroh"
             remote_key = f"{remote_dir}/client.key"
             exists_probe = host.run(["test", "-f", remote_key], RunOpts(check=False))
+            if is_async_cancelled():
+                return
             if exists_probe.returncode == 0:
                 log.info(
                     f"{remote_key} already exists on {machine} without secret-bunker-iroh on PATH; "
