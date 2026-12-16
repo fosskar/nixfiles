@@ -45,6 +45,22 @@ in
         cp -r "$HOME/.hermes/plugins/rtk-rewrite" "$out"
       '';
 
+      # time-based session rotation (core stopped rotating gateway conversations)
+      sessionResetPlugin = pkgs.fetchFromGitHub {
+        name = "session-reset-policy";
+        owner = "fastfinge";
+        repo = "hermes-session-reset-policy";
+        rev = "88b0a7ba5807d16a3ee3bd63cef425f2385083a7";
+        hash = "sha256-beiO7Gs7NcWTvXH0t0kyJN6p5011AGdG1ULYZdVDAuM=";
+      };
+
+      # hermes exits 1 on unannounced SIGTERM; write the planned-stop marker before systemd stops it
+      plannedStop = pkgs.writeShellScript "hermes-planned-stop" ''
+        [ -n "''${MAINPID:-}" ] || exit 0
+        exec ${cfg.package.passthru.hermesVenv}/bin/python3 -c \
+          'import os; from gateway.status import write_planned_stop_marker; write_planned_stop_marker(int(os.environ["MAINPID"]))'
+      '';
+
       # upstream read_selection reads the user config.yaml without the managed overlay, so nix-set
       # stt/tts/web providers count as unconfigured and stt falls back to the nous-only gateway
       managedSelectionPlugin = pkgs.runCommand "managed-selection" { } ''
@@ -438,11 +454,19 @@ in
         };
         plugins.enabled = [
           "disk-cleanup"
+          "hermes-session-reset-policy"
           "managed-selection"
           "rtk-rewrite"
           "web-local-extract"
         ]
         ++ map (plugin: plugin.pluginName) catalogPlugins;
+        session_reset = {
+          mode = "both";
+          idle_minutes = 480;
+          at_hour = 5;
+          daily_min_idle_minutes = 120;
+          carry_over.enabled = true;
+        };
         sessions.auto_prune = false;
         memory.provider = "";
         compression.enabled = true;
@@ -614,6 +638,7 @@ in
           extraPlugins = [
             managedSelectionPlugin
             rtkPlugin
+            sessionResetPlugin
             webLocalExtractPlugin
           ]
           ++ map (plugin: plugin.package) catalogPlugins;
@@ -780,6 +805,7 @@ in
 
         # no PAMName: session scope sends SIGHUP on stop, which hermes does not handle
         systemd.services.hermes-agent = {
+          serviceConfig.ExecStop = "${plannedStop}";
           serviceConfig.ExecStartPre = lib.mkBefore [
             "+${pkgs.coreutils}/bin/chown ${cfg.user}:${cfg.group} ${stateDir}/.hermes/config.yaml ${stateDir}/.hermes/skills"
             # clean up read-only staging dirs leaked when hermes copies store plugins
