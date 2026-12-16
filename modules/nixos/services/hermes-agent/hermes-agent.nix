@@ -45,6 +45,34 @@ in
         cp -r "$HOME/.hermes/plugins/rtk-rewrite" "$out"
       '';
 
+      # upstream read_selection reads the user config.yaml without the managed overlay, so nix-set
+      # stt/tts/web providers count as unconfigured and stt falls back to the nous-only gateway
+      managedSelectionPlugin = pkgs.runCommand "managed-selection" { } ''
+        mkdir -p "$out"
+        cat > "$out/plugin.yaml" <<'EOF'
+        manifest_version: 1
+        name: managed-selection
+        version: 0.1.0
+        description: Read tool backend selections from config.yaml plus the managed overlay
+        EOF
+        cat > "$out/__init__.py" <<'EOF'
+        from typing import Any
+
+        from hermes_cli.config_store import ConfigLayer, ConfigStore, OnReadError
+        from tools import tool_backend_helpers as _helpers
+
+
+        def _effective_section(section: str) -> dict[str, Any] | None:
+            cfg = ConfigStore.active().read(ConfigLayer.EFFECTIVE, on_error=OnReadError.RECOVER, readonly=True)
+            raw = cfg.get(section) if isinstance(cfg, dict) else None
+            return raw if isinstance(raw, dict) else None
+
+
+        def register(ctx) -> None:
+            _helpers._raw_section = _effective_section
+        EOF
+      '';
+
       # upstream OpenCodeGoProfile drops reasoning_effort on newer models; super() wins once fixed
       opencodeGoReasoningPlugin = pkgs.runCommand "opencode-go-reasoning" { } ''
         mkdir -p "$out"
@@ -410,6 +438,7 @@ in
         };
         plugins.enabled = [
           "disk-cleanup"
+          "managed-selection"
           "rtk-rewrite"
           "web-local-extract"
         ]
@@ -583,6 +612,7 @@ in
 
           # must also be listed in plugins.enabled; model-provider plugins are copied writable below
           extraPlugins = [
+            managedSelectionPlugin
             rtkPlugin
             webLocalExtractPlugin
           ]
