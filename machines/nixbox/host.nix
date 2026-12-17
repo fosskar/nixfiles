@@ -2,10 +2,10 @@
 {
   nixfiles.hosts.nixbox = {
     lan = "192.168.20.200";
-
-    profiles = [ nixfiles.profiles.server ];
+    lanInterface = "enp36s0f0np0";
 
     features = [
+      nixfiles.profiles.server
       # leave RAM headroom for llama-cpp (~21 GiB MoE experts) and avoid fragmentation
       (nixfiles.features.zfs { arcMaxBytes = 8 * 1024 * 1024 * 1024; })
       nixfiles.features.preservation
@@ -58,7 +58,6 @@
       nixfiles.features.vaultwarden
       nixfiles.features.vdirsyncer
       nixfiles.features.website
-      (nixfiles.features.static-lan { interface = "enp36s0f0np0"; })
     ];
 
     nixos =

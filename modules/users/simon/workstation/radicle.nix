@@ -1,5 +1,5 @@
 {
-  nixfiles.users.simon.profiles.workstation.homeManager =
+  nixfiles.users.simon.workstation.homeManager =
     { pkgs, ... }:
     {
       services.radicle.node.lazy.enable = true;

@@ -2,10 +2,10 @@
 {
   nixfiles.hosts.nixworker = {
     lan = "192.168.20.210";
-
-    profiles = [ nixfiles.profiles.server ];
+    lanInterface = "enp5s0f0np0";
 
     features = [
+      nixfiles.profiles.server
       nixfiles.features.btrfs
       nixfiles.features.systemd-boot
       nixfiles.features.intel-gpu
@@ -20,7 +20,6 @@
       nixfiles.features.tangled-mirror
       nixfiles.features.postgresql
       nixfiles.features.sand-server
-      (nixfiles.features.static-lan { interface = "enp5s0f0np0"; })
     ];
 
     # clan-services/niks3 server role runs on nixworker
@@ -82,6 +81,6 @@
         };
       };
 
-    users.simon.profiles = [ nixfiles.users.simon.profiles.workspace ];
+    users.simon.features = [ nixfiles.users.simon.workspace ];
   };
 }

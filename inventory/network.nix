@@ -44,7 +44,7 @@
       # pin multicast to physical LAN NIC; default ".*" hits fencr/talos bridges with EPERM
       roles.default.machines."nixbox".settings.multicastInterfaces = [
         {
-          Regex = "enp36s0f0np0";
+          Regex = nixfiles.hosts.nixbox.lanInterface;
           Beacon = true;
           Listen = true;
           Port = 5400;
@@ -52,7 +52,7 @@
       ];
       roles.default.machines."nixworker".settings.multicastInterfaces = [
         {
-          Regex = "enp5s0f0np0";
+          Regex = nixfiles.hosts.nixworker.lanInterface;
           Beacon = true;
           Listen = true;
           Port = 5400;

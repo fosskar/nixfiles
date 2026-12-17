@@ -3,17 +3,16 @@
   nixfiles.hosts.ha-green = {
     system = "aarch64-linux";
     lan = "192.168.10.50";
-
-    profiles = [ nixfiles.profiles.server ];
+    lanInterface = "end0";
 
     features = [
+      nixfiles.profiles.server
       nixfiles.features.btrfs
       nixfiles.features.preservation
       nixfiles.features.ha-green
       nixfiles.features.home-assistant
       nixfiles.features.mosquitto
       nixfiles.features.zigbee2mqtt
-      (nixfiles.features.static-lan { interface = "end0"; })
     ];
 
     nixos = {

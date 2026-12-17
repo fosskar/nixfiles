@@ -4,7 +4,7 @@ all machines except nixworker use [preservation](../docs/decisions/state-persist
 
 ## configuration model
 
-machine configs are composition edges: `machines/<machine>/host.nix` composes `nixfiles.features.*`, per-host user profiles, and host-local overrides through `nixfiles.hosts.<machine>` (see [feature-composition](../docs/decisions/feature-composition.md)), alongside `disko.nix`, `facter.json`, and clan inventory roles.
+machine configs are composition edges: `machines/<machine>/host.nix` composes `nixfiles.features.*`, per-host user variants, and host-local overrides through `nixfiles.hosts.<machine>` (see [feature-composition](../docs/decisions/feature-composition.md)), alongside `disko.nix`, `facter.json`, and clan inventory roles.
 
 ### secrets and rollback
 
@@ -61,7 +61,7 @@ all machines join netbird and yggdrasil; nixbox and nixworker route the home lan
 ### static IPs
 
 source of truth: `nixfiles.hosts.<name>.{lan,srv,wan,wan6}` in `machines/<machine>/host.nix`, `machines/devices.nix`, and `openwrt/devices/<device>/host.nix`.
-`nixfiles.features.static-lan`, `host.nix`, the `internet` inventory instance, and feature
+`nixfiles.profiles.base` (from `lan` and `lanInterface`), `host.nix`, the `internet` inventory instance, and feature
 modules all read `nixfiles.hosts` directly. this table is a derived copy, so update `host.nix` first.
 
 | machine   | IP               | method                               |
@@ -73,7 +73,7 @@ modules all read `nixfiles.hosts` directly. this table is a derived copy, so upd
 | nixworker | `192.168.20.210` | NixOS static, no DHCP                |
 | gateway   | `138.201.155.21` | hetzner                              |
 
-servers configure static interfaces through `nixfiles.features.static-lan` with `useDHCP = false` per interface.
+servers set `lan` and `lanInterface` in `host.nix`, and `nixfiles.profiles.base` configures static interfaces with `useDHCP = false`.
 the laptop keeps DHCP enabled so it works on other networks.
 
 ---

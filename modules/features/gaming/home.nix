@@ -1,5 +1,7 @@
-{ inputs, ... }:
+{ inputs, nixfiles, ... }:
 {
+  nixfiles.features.gaming.includes = [ nixfiles.features.gaming.steam ];
+
   nixfiles.features.gaming.homeManager =
     {
       pkgs,

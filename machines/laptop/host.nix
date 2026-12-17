@@ -4,9 +4,8 @@
     lan = "192.168.10.150";
     roaming = true;
 
-    profiles = [ nixfiles.profiles.laptop ];
-
     features = [
+      nixfiles.profiles.laptop
       nixfiles.features.bcachefs
       nixfiles.features.preservation
       nixfiles.features.lanzaboote
@@ -17,10 +16,6 @@
       nixfiles.features.noctalia-greeter
       nixfiles.features.yubikey-gpg-ssh
       nixfiles.features.yubikey-u2f
-      (nixfiles.features.static-lan {
-        networkmanager = "home";
-        wifi = true;
-      })
       (nixfiles.features.displays {
         profile = "internal";
         outputs = [
@@ -52,9 +47,10 @@
       };
 
     users.simon = {
-      profiles = [ nixfiles.users.simon.profiles.workstation ];
-
-      features = [ (nixfiles.features.herdr-core { machines = [ "workspace" ]; }) ];
+      features = [
+        nixfiles.users.simon.workstation
+        (nixfiles.features.herdr-core { machines = [ "workspace" ]; })
+      ];
 
       homeManager = {
         programs.noctalia.settings.idle.behavior = {

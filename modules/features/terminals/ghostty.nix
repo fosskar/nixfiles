@@ -52,5 +52,10 @@ _: {
           focus-follows-mouse = true;
         };
       };
+
+      programs.umbriel.settings.keybinds."Mod+T" = {
+        action = "spawn ghostty";
+        repeat = false;
+      };
     };
 }

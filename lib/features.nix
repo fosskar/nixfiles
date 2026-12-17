@@ -69,7 +69,7 @@ let
           acc
         else
           let
-            afterDeps = foldl' (step (visiting ++ [ uid ])) acc feat.includes;
+            afterDeps = foldl' (step (visiting ++ [ uid ])) acc (feat.includes ++ (feat.features or [ ]));
           in
           {
             seen = afterDeps.seen // {
@@ -94,6 +94,7 @@ let
       clan
       roaming
       lan
+      lanInterface
       srv
       wan
       wan6
@@ -104,13 +105,10 @@ let
     host:
     let
       userRefs = concatMap (
-        uName:
-        optionals (cfg.users ? ${uName}) ([ cfg.users.${uName} ] ++ cfg.users.${uName}.features)
-        ++ host.users.${uName}.profiles
-        ++ host.users.${uName}.features
+        uName: optionals (cfg.users ? ${uName}) [ cfg.users.${uName} ] ++ host.users.${uName}.features
       ) (attrNames host.users);
     in
-    collectFeatures (host.profiles ++ host.features ++ userRefs);
+    collectFeatures (host.features ++ userRefs);
 
   exportsForHost =
     hostName: host:
@@ -176,11 +174,36 @@ let
       };
     };
 
-  allDeclaredUnits =
-    attrValues cfg.features
-    ++ attrValues cfg.profiles
-    ++ attrValues cfg.users
-    ++ concatMap (u: attrValues u.profiles) (attrValues cfg.users);
+  reservedUnitAttrs = {
+    __kind = true;
+    __name = true;
+    __functor = true;
+    nixos = true;
+    darwin = true;
+    wsl = true;
+    systemManager = true;
+    homeManager = true;
+    includes = true;
+    features = true;
+    exports = true;
+    meta = true;
+    optionPaths = true;
+    configure = true;
+  };
+
+  # freeform sub-units (`nixfiles.users.simon.workstation`) are the only non-reserved attrs
+  subUnitsOf =
+    u:
+    let
+      children = attrValues (
+        filterAttrs (k: v: !(reservedUnitAttrs ? ${k}) && isAttrs v && v ? __kind) u
+      );
+    in
+    [ u ] ++ concatMap subUnitsOf children;
+
+  allDeclaredUnits = concatMap subUnitsOf (
+    attrValues cfg.features ++ attrValues cfg.profiles ++ attrValues cfg.users
+  );
 
   unitId = u: "${u.__kind or "feature"}:${u.__name}";
 
@@ -214,9 +237,8 @@ let
         let
           sharedUser = cfg.users.${uName} or null;
           hmFeatures = collectFeatures (
-            optionals uCfg.receiveHostFeatures (host.profiles ++ host.features)
-            ++ optionals (sharedUser != null) ([ sharedUser ] ++ sharedUser.features)
-            ++ uCfg.profiles
+            optionals uCfg.receiveHostFeatures host.features
+            ++ optionals (sharedUser != null) [ sharedUser ]
             ++ uCfg.features
           );
         in
@@ -318,8 +340,7 @@ let
   };
 
   unitSelectionOptions = kindDesc: {
-    profiles = refListOption "Profiles active for this ${kindDesc}.";
-    features = refListOption "Features active for this ${kindDesc}.";
+    features = refListOption "Features, profiles, and sub-features active for this ${kindDesc}.";
     homeManager = deferredOption "Home Manager module for this ${kindDesc}.";
   };
 
@@ -342,6 +363,8 @@ let
       };
 
       includes = refListOption "Dependent features or profiles pulled in whenever this ${kind} is active.";
+
+      features = refListOption "Dependent features or profiles pulled in whenever this ${kind} is active (alias merged with `includes`).";
 
       homeManager = deferredOption "Home Manager module slice for this ${kind}.";
 
@@ -432,27 +455,14 @@ let
     types.submodule (
       { name, config, ... }:
       {
+        freeformType = types.attrsOf (mkUnitType "${kind}:${name}");
         options = mkUnitOptions kind name config;
       }
     );
 
   featureType = mkUnitType "feature";
   profileType = mkUnitType "profile";
-
-  sharedUserType = types.submodule (
-    { name, config, ... }:
-    {
-      options = mkUnitOptions "user" name config // {
-        features = refListOption "Features active for this user on every host and standalone home that references it.";
-
-        profiles = mkOption {
-          type = types.attrsOf (mkUnitType "user-profile:${name}");
-          default = { };
-          description = "Named per-user profile variants (such as `workstation` or `workspace`) selectable via `hosts.<h>.users.<u>.profiles` or `homes.<n>.profiles`.";
-        };
-      };
-    }
-  );
+  userType = mkUnitType "user";
 
   hostUserType = types.submodule {
     options = unitSelectionOptions "user on this host" // {
@@ -495,12 +505,16 @@ let
         };
 
         lan = nullableStrOption;
+        lanInterface = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+          description = "Physical interface carrying `lan` on non-NetworkManager hosts (for example `\"enp36s0f0np0\"`).";
+        };
         srv = nullableStrOption;
         wan = nullableStrOption;
         wan6 = nullableStrOption;
 
-        profiles = refListOption "Profiles active on this host.";
-        features = refListOption "Features active on this host.";
+        features = refListOption "Features and profiles active on this host.";
 
         exports = exportsOption "Host-level export producers keyed by channel, merged with those of the host's active features.";
 
@@ -650,11 +664,7 @@ let
     _name: home:
     let
       sharedUser = if home.user != null then cfg.users.${home.user} or null else null;
-      hmFeatures = collectFeatures (
-        optionals (sharedUser != null) ([ sharedUser ] ++ sharedUser.features)
-        ++ home.profiles
-        ++ home.features
-      );
+      hmFeatures = collectFeatures (optionals (sharedUser != null) [ sharedUser ] ++ home.features);
     in
     inputs.home-manager.lib.homeManagerConfiguration {
       pkgs = pkgsForSystem home.system;
@@ -694,9 +704,9 @@ in
     };
 
     users = mkOption {
-      type = types.attrsOf sharedUserType;
+      type = types.attrsOf userType;
       default = { };
-      description = "Shared user identities, slices, feature sets, and per-user `profiles` (`modules/users/`).";
+      description = "Shared user identities, slices, feature sets, and nested per-user sub-units such as `workstation` or `workspace` (`modules/users/`).";
     };
 
     hosts = mkOption {

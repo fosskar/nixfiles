@@ -1,6 +1,6 @@
 { nixfiles, ... }:
 {
-  nixfiles.users.simon.profiles.workspace = {
+  nixfiles.users.simon.workspace = {
     includes = [
       nixfiles.features.phonetpm
       nixfiles.features.sand

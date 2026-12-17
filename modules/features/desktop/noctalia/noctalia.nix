@@ -65,6 +65,19 @@
           title = "Window Switcher (reverse)";
           cmd = "window-switcher hold reverse";
         };
+        # Umbriel has no built-in screenshot action.
+        "Print" = {
+          title = "Screenshot Region";
+          cmd = "screenshot-region";
+        };
+        "Ctrl+Print" = {
+          title = "Screenshot Fullscreen";
+          cmd = "screenshot-fullscreen";
+        };
+        "Alt+Print" = {
+          title = "Screenshot Window";
+          cmd = "screenshot-window";
+        };
       };
 
       shellUmbrielBinds = lib.mapAttrs (

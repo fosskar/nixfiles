@@ -97,15 +97,6 @@
             window_rule = [
               { blur = true; }
               {
-                match.title = "^notificationtoasts_\\d+_desktop$";
-                match.app_id = "^steam$";
-                default_position = {
-                  x = 10;
-                  y = 10;
-                  anchor = "bottom_right";
-                };
-              }
-              {
                 match.app_id = [
                   "^live-ocr$"
                   "^Pinentry-.*$"
@@ -140,10 +131,6 @@
             # defining keybinds replaces umbriel's built-in bind set
             keybinds = {
               "Mod+Shift+Slash" = "cheatsheet-toggle";
-
-              "Mod+T" = noRepeat "spawn ghostty";
-              "Mod+D" = noRepeat "spawn focus-or-spawn WebCord webcord";
-              "Mod+Y" = noRepeat "spawn focus-or-spawn Element element-desktop";
 
               "XF86AudioPlay" = whenLocked "spawn playerctl play-pause";
               "XF86AudioStop" = whenLocked "spawn playerctl stop";
@@ -229,11 +216,6 @@
 
               "Mod+V" = noRepeat "window-toggle-floating";
               "Mod+Shift+V" = noRepeat "window-focus-switch-floating";
-
-              # Umbriel has no built-in screenshot action.
-              "Print" = noRepeat "spawn noctalia msg screenshot-region";
-              "Ctrl+Print" = noRepeat "spawn noctalia msg screenshot-fullscreen";
-              "Alt+Print" = noRepeat "spawn noctalia msg screenshot-window";
 
               "Mod+Shift+Print" = noRepeat "spawn ${live-ocr}";
               "Mod+Ctrl+Print" = noRepeat "spawn ${live-ocr} --fullscreen";
