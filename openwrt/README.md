@@ -173,4 +173,4 @@ openwrt/
       config.nix
 ```
 
-`modules/flake-parts/openwrt.nix` wires devices, apps, packages and checks.
+`openwrt/flake-module.nix` wires devices, apps, packages and checks.

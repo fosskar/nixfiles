@@ -1,7 +1,7 @@
 {
   nixfiles.features.homepage.nixos =
-    { flake-self, ... }:
+    { nixfiles, ... }:
     {
-      services.homepage-dashboard.services = flake-self.nixfiles.exports.homepage or [ ];
+      services.homepage-dashboard.services = nixfiles.exports.homepage or [ ];
     };
 }

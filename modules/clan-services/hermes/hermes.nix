@@ -376,7 +376,6 @@
                     specialArgs = {
                       inherit self;
                       inherit (self) inputs;
-                      flake-self = self;
                       inherit (self) nixfiles;
                     };
                     inbound = lib.optional settings.webapp.enable webappPort;

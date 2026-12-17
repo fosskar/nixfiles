@@ -9,7 +9,6 @@
     pkgsForSystem = system: self.pkgs.${system} or null;
     specialArgs = {
       inherit inputs;
-      flake-self = self;
       inherit (self) nixfiles;
     };
 

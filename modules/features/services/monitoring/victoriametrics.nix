@@ -66,7 +66,8 @@
           );
         };
 
-        services.grafana.provision.alerting.rules.settings.groups = lib.importJSON ./victoria.alerts.json;
+        services.grafana.provision.alerting.rules.settings.groups =
+          lib.importJSON ./victoria.alerts.json ++ lib.importJSON ./backup.alerts.json;
 
         services.grafana.provision.datasources.settings.datasources = [
           {

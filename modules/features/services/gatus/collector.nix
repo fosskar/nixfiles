@@ -1,7 +1,7 @@
 {
   nixfiles.features.gatus.nixos =
-    { self, ... }:
+    { nixfiles, ... }:
     {
-      services.gatus.settings.endpoints = self.nixfiles.exports.gatus or [ ];
+      services.gatus.settings.endpoints = nixfiles.exports.gatus or [ ];
     };
 }

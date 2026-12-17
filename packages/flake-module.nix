@@ -45,7 +45,12 @@ in
         overlays = baseOverlays;
       };
 
-      pkgsDirectory = self.outPath + "/packages";
+      # pkgs-by-name calls every top-level .nix file as a package; skip this module
+      pkgsDirectory = builtins.path {
+        name = "packages";
+        path = ./.;
+        filter = path: _type: path != toString ./flake-module.nix;
+      };
 
       apps = {
         updater-packages = {

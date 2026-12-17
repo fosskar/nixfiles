@@ -57,7 +57,7 @@ in
 
     nixos =
       {
-        flake-self,
+        inputs,
         config,
         lib,
         pkgs,
@@ -120,7 +120,7 @@ in
 
       in
       {
-        imports = [ flake-self.inputs.radicle-mirror.nixosModules.default ];
+        imports = [ inputs.radicle-mirror.nixosModules.default ];
 
         services.radicle-mirror = {
           enable = true;

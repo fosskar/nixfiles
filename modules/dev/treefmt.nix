@@ -190,7 +190,10 @@
             lib.mapAttrs' (name: cfg: lib.nameValuePair "nixos-${name}" cfg.config.system.build.toplevel)
               (
                 lib.filterAttrs (
-                  _: cfg: cfg.pkgs.stdenv.hostPlatform.system == system
+                  _: cfg:
+                  cfg.pkgs.stdenv.hostPlatform.system == system
+                  # nixbot only evaluates x86_64-linux; expose aarch64 toplevels here (built via binfmt)
+                  || (system == "x86_64-linux" && cfg.pkgs.stdenv.hostPlatform.system == "aarch64-linux")
                 ) inputs.self.nixosConfigurations
               );
 

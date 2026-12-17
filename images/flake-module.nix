@@ -13,7 +13,6 @@ in
             modules = [ (self.outPath + "/images/vm-base.nix") ];
             specialArgs = {
               inherit inputs self;
-              flake-self = self;
               inherit (self) nixfiles;
             };
           }).config.system.build.isoImage;
@@ -29,7 +28,6 @@ in
       ];
       specialArgs = {
         inherit inputs self;
-        flake-self = self;
         inherit (self) nixfiles;
       };
     }).config.system.build.sdImage;

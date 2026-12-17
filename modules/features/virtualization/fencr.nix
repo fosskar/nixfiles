@@ -14,14 +14,14 @@
   nixfiles.features.fencr.nixos =
     {
       config,
-      flake-self,
+      inputs,
       lib,
       pkgs,
       ...
     }:
     {
       key = "nixfiles.fencr";
-      imports = [ flake-self.inputs.fencr.nixosModules.fencr ];
+      imports = [ inputs.fencr.nixosModules.fencr ];
 
       # reuse host root ssh keys (operator yubikeys) inside vms
       fencr.adminKeys = config.users.users.root.openssh.authorizedKeys.keys;
