@@ -11,7 +11,7 @@
 
 ## architecture
 
-- feature modules export reusable features through `nixfiles.features.<name>` (`modules/flake-parts/features.nix`, see `docs/decisions/feature-composition.md`); remaining unmigrated modules still use `flake.modules.<class>.<name>`
+- feature modules export reusable features through `nixfiles.features.<name>` (`modules/flake-parts/features.nix`, see `docs/decisions/feature-composition.md`)
 - `nixfiles.hosts.<machine>` (`machines/<machine>/host.nix`), imports, and clan roles are composition edges
 - keep imports unconditional; guard conditional configuration instead
 - feature modules own related homepage, gatus, reverse proxy, grafana dashboard and alert, desktop shortcut, and window-rule integration
@@ -59,7 +59,7 @@ Clan owns inventory, tags, vars, and service role assignment. Host files own hos
 
 Services declare their own dashboard tile, health check, and reverse proxy defaults. Do not add a service registry. The `nixfiles.webServices` abstraction was rejected in 2026-07; keep hand-written per-module stanzas.
 
-- `nixfiles.features.<name>.exports.{homepage,gatus}` exports pure-data dashboard tiles and health checks across hosts; unmigrated modules still set `services.homepage-dashboard.services` and `services.gatus.settings.endpoints` without guarding on `enable`, collected by `modules/nixos/services/{homepage,gatus}/collector.nix`
+- `nixfiles.features.<name>.exports.{homepage,gatus}` exports pure-data dashboard tiles and health checks across hosts (`modules/nixos/services/{homepage,gatus}/collector.nix` consumes `nixfiles.exports.{homepage,gatus}` alongside local `nixbox` service definitions)
 - caddy has no cross-host collector; local routes use `services.caddy.virtualHosts.<host>.extraConfig`
 - `*.nx3.eu` forward-auth uses `tinyauth` (`import tinyauth` in Caddy vhosts and `services.tinyauth.settings.APPS_*` for per-app ACLs), not Authelia directly
 - public `*.fosskar.eu` ingress uses netbird-proxy on `gateway`, configured in the NetBird UI
