@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.workstation =
+  nixfiles.features.workstation.nixos =
     { lib, config, ... }:
     {
       hardware.i2c.enable = lib.mkDefault true;

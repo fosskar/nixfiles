@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.hcloud =
+  nixfiles.features.hcloud.nixos =
     { config, pkgs, ... }:
     let
       token = config.clan.core.vars.generators.hcloud.files.token;

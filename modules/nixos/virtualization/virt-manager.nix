@@ -1,13 +1,9 @@
-{ config, ... }:
-let
-  libvirtModule = config.flake.modules.nixos.libvirt;
-in
+{ nixfiles, ... }:
 {
-  flake.modules.nixos.virtManager =
+  nixfiles.features.virtManager.includes = [ nixfiles.features.libvirt ];
+  nixfiles.features.virtManager.nixos =
     { config, lib, ... }:
     {
-      imports = [ libvirtModule ];
-
       programs.virt-manager.enable = true;
 
       users.groups.libvirtd.members = lib.mkAfter config.users.groups.wheel.members;

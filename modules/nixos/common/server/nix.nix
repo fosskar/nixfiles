@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.server = {
+  nixfiles.features.server.nixos = {
     services.harmonia.gc = {
       enable = true;
       automatic = true;

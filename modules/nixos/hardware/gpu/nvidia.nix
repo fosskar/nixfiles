@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.nvidiaGpu =
+  nixfiles.features.nvidiaGpu.nixos =
     {
       config,
       lib,

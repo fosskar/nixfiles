@@ -1,15 +1,14 @@
+{ nixfiles, ... }:
 {
-  flake.modules.nixos.podman =
+  nixfiles.features.podman.includes = [ nixfiles.features.containers ];
+  nixfiles.features.podman.nixos =
     {
       config,
       lib,
       pkgs,
-      self,
       ...
     }:
     {
-      imports = [ self.modules.nixos.containers ];
-
       users.groups.podman.members = lib.mkAfter config.users.groups.wheel.members;
       virtualisation.podman = {
         enable = true;

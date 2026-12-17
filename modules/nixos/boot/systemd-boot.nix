@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.systemdBoot =
+  nixfiles.features.systemdBoot.nixos =
     { lib, ... }:
     {
       boot.loader.systemd-boot = {

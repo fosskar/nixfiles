@@ -4,7 +4,7 @@ all machines except nixworker use [preservation](../docs/decisions/state-persist
 
 ## configuration model
 
-machine configs are composition edges: `machines/<machine>/host.nix` composes `nixfiles.features.*` (and per-host user profiles) through `nixfiles.hosts.<machine>` (see [feature-composition](../docs/decisions/feature-composition.md)), alongside host-local modules in `configuration.nix` and clan inventory roles.
+machine configs are composition edges: `machines/<machine>/host.nix` composes `nixfiles.features.*`, per-host user profiles, and host-local overrides through `nixfiles.hosts.<machine>` (see [feature-composition](../docs/decisions/feature-composition.md)), alongside `disko.nix`, `facter.json`, and clan inventory roles.
 
 ### secrets and rollback
 

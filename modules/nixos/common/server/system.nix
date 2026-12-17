@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.server =
+  nixfiles.features.server.nixos =
     { lib, ... }:
     {
       # nixos-facter enables bluetooth when hardware is detected (e.g. nixworker)

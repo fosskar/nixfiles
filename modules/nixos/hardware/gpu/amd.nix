@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.amdGpu =
+  nixfiles.features.amdGpu.nixos =
     {
       config,
       lib,

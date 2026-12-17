@@ -33,7 +33,7 @@
                 type = lib.types.listOf lib.types.str;
                 default = [ ];
                 example = [ "calendar.*" ];
-                description = "gateway tools this agent may use, as <server>.<tool> globs; empty leaves it without the gateway. needs self.modules.nixos.mcp on the server.";
+                description = "gateway tools this agent may use, as <server>.<tool> globs; empty leaves it without the gateway. needs nixfiles.features.mcp on the server.";
               };
 
               soul = lib.mkOption {
@@ -330,7 +330,7 @@
                 };
               in
               {
-                imports = [ self.modules.nixos.fencr ];
+                imports = [ self.nixfiles.features.fencr.nixos ];
 
                 config = {
                   assertions = [

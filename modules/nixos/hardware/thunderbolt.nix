@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.thunderbolt = _: {
+  nixfiles.features.thunderbolt.nixos = _: {
     services = {
       hardware.bolt.enable = true;
 

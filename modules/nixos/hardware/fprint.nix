@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.fprint =
+  nixfiles.features.fprint.nixos =
     { config, pkgs, ... }:
     {
       services.fprintd.enable = true;

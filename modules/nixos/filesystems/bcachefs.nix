@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.bcachefs =
+  nixfiles.features.bcachefs.nixos =
     {
       lib,
       pkgs,

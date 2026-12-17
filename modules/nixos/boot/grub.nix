@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.grub =
+  nixfiles.features.grub.nixos =
     { lib, ... }:
     {
       boot.loader.grub = {

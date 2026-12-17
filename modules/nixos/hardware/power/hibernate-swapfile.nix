@@ -1,5 +1,5 @@
 _: {
-  flake.modules.nixos.hibernateSwapfile =
+  nixfiles.features.hibernateSwapfile.nixos =
     { lib, ... }:
     let
       path = "/swapfile";

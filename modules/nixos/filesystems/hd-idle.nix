@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.hdIdle =
+  nixfiles.features.hdIdle.nixos =
     { lib, pkgs, ... }:
     {
       environment.systemPackages = [ pkgs.hdparm ];

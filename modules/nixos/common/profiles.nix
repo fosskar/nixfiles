@@ -1,68 +1,60 @@
 {
-  config,
   inputs,
   nixfiles,
   ...
 }:
-let
-  legacy = config.flake.modules.nixos;
-in
 {
   nixfiles.features = {
     baseProfile = {
+      includes = [
+        nixfiles.features.base
+        nixfiles.features.immutable
+        nixfiles.features.iets
+      ];
       nixos = {
         imports = [
           inputs.srvos.nixosModules.common
           inputs.srvos.nixosModules.mixins-terminfo
           { srvos.flake = inputs.self; }
-          legacy.base
-          legacy.immutable
-          legacy.iets
         ];
       };
     };
 
     serverProfile = {
-      includes = [ nixfiles.features.baseProfile ];
+      includes = [
+        nixfiles.features.baseProfile
+        nixfiles.features.server
+      ];
       nixos = {
-        imports = [
-          inputs.srvos.nixosModules.server
-          legacy.server
-        ];
+        imports = [ inputs.srvos.nixosModules.server ];
       };
     };
 
     workstationProfile = {
       includes = [
         nixfiles.features.baseProfile
+        nixfiles.features.workstation
+        nixfiles.features.nixAccessTokens
+        nixfiles.features.hcloud
         nixfiles.features.yubikey
         nixfiles.features.umbriel
         nixfiles.features.luciole
       ];
       nixos = {
-        imports = [
-          inputs.srvos.nixosModules.desktop
-          legacy.workstation
-          legacy.nixAccessTokens
-          legacy.hcloud
-        ];
+        imports = [ inputs.srvos.nixosModules.desktop ];
       };
     };
 
     laptopProfile = {
       includes = [
         nixfiles.features.workstationProfile
+        nixfiles.features.laptop
+        nixfiles.features.logind
+        nixfiles.features.tunedPpd
+        nixfiles.features.upower
+        nixfiles.features.fprint
         nixfiles.features.yubikeyLockOnRemove
       ];
-      nixos = {
-        imports = [
-          legacy.laptop
-          legacy.logind
-          legacy.tunedPpd
-          legacy.upower
-          legacy.fprint
-        ];
-      };
     };
   };
 }

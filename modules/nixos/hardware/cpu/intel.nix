@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.intelCpu = {
+  nixfiles.features.intelCpu.nixos = {
     hardware.enableRedistributableFirmware = true;
 
     systemd.services."user@".serviceConfig.Delegate = "cpu cpuset io memory pids";

@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.workstation = _: {
+  nixfiles.features.workstation.nixos = _: {
     programs.fish = {
       enable = true;
       useBabelfish = true;

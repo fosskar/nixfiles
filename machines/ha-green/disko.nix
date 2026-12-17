@@ -1,14 +1,8 @@
 {
-  self,
   preservationDiskoPostMountHook,
   ...
 }:
 {
-  imports = [
-    self.modules.nixos.btrfs
-    self.modules.nixos.preservation
-  ];
-
   preservation.rollback.deviceLabel = "root";
 
   # ~95 MB of kernel and initrd per generation; the default of 20 does not fit /boot

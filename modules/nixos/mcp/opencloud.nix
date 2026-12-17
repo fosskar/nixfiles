@@ -1,5 +1,5 @@
 _: {
-  flake.modules.nixos.mcpOpencloud =
+  nixfiles.features.mcpOpencloud.nixos =
     {
       config,
       flake-self,

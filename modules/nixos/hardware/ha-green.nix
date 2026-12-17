@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.haGreen =
+  nixfiles.features.haGreen.nixos =
     {
       config,
       pkgs,

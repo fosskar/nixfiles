@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.wooting = _: {
+  nixfiles.features.wooting.nixos = _: {
     hardware.wooting.enable = true;
   };
 }

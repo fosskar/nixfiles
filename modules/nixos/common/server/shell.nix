@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.server =
+  nixfiles.features.server.nixos =
     { pkgs, ... }:
     {
       environment.systemPackages = [ pkgs.zellij ];

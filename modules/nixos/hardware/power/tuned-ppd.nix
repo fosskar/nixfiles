@@ -1,17 +1,18 @@
-{ config, ... }:
+{ nixfiles, ... }:
 {
-  flake.modules.nixos.tunedPpd = {
-    imports = [ config.flake.modules.nixos.tuned ];
-
-    services.tuned = {
-      ppdSupport = true;
-      settings.dynamic_tuning = true;
-      ppdSettings = {
-        battery.balanced = "laptop-battery-powersave";
-        profiles = {
-          power-saver = "powersave";
-          balanced = "balanced";
-          performance = "latency-performance";
+  nixfiles.features.tunedPpd = {
+    includes = [ nixfiles.features.tuned ];
+    nixos = {
+      services.tuned = {
+        ppdSupport = true;
+        settings.dynamic_tuning = true;
+        ppdSettings = {
+          battery.balanced = "laptop-battery-powersave";
+          profiles = {
+            power-saver = "powersave";
+            balanced = "balanced";
+            performance = "latency-performance";
+          };
         };
       };
     };

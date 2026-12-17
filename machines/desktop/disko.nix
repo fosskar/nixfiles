@@ -1,14 +1,8 @@
 {
-  self,
   preservationDiskoPostMountHook,
   ...
 }:
 {
-  imports = [
-    self.modules.nixos.btrfs
-    self.modules.nixos.preservation
-  ];
-
   preservation.rollback.deviceLabel = "nixos";
 
   disko.devices = {

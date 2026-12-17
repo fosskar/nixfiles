@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.containers = _: {
+  nixfiles.features.containers.nixos = _: {
     virtualisation.containers = {
       enable = true;
       registries.settings.unqualified-search-registries = [

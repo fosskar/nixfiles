@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.tracing =
+  nixfiles.features.tracing.nixos =
     {
       pkgs,
       ...

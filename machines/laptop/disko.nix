@@ -1,15 +1,9 @@
 {
-  self,
   config,
   preservationDiskoPostMountHook,
   ...
 }:
 {
-  imports = [
-    self.modules.nixos.bcachefs
-    self.modules.nixos.preservation
-  ];
-
   clan.core.vars.generators.disk-encryption-password = {
     prompts.password = {
       type = "hidden";

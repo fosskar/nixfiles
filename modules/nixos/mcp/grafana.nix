@@ -1,5 +1,5 @@
 _: {
-  flake.modules.nixos.mcpGrafana =
+  nixfiles.features.mcpGrafana.nixos =
     {
       config,
       flake-self,

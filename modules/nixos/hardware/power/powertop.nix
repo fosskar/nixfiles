@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.powertop =
+  nixfiles.features.powertop.nixos =
     { pkgs, ... }:
     {
       powerManagement.powertop.enable = true;

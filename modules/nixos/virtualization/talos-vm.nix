@@ -1,6 +1,6 @@
 {
   # bootstrap: talosctl gen config --config-patch @/etc/talos-vm/patch.yaml, apply-config, bootstrap, kubeconfig (remote: :50000, :16443)
-  flake.modules.nixos.talosVm =
+  nixfiles.features.talosVm.nixos =
     {
       config,
       flake-self,
