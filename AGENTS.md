@@ -35,8 +35,8 @@ Source routing:
 Non-obvious areas:
 
 - clan services export directly through `flake.clan.modules.<service>`
-- machine and device IPs live on `nixfiles.hosts.<name>.{lan,srv,wan,wan6}`: NixOS hosts in `machines/<machine>/host.nix` (`class = "nixos"`, `clan = true`), OpenWrt hosts in `openwrt/devices/{router,ap}/host.nix` (`class = "openwrt"`, `clan = false`), and unmanaged hardware appliances in `modules/flake-parts/network.nix` (`class = "device"`, `clan = false`)
-- `modules/flake-parts/network.nix` also defines `nixfiles.domains`, `nixfiles.lanAddress`, and `nixfiles.netbirdHost`
+- machine and device IPs live on `nixfiles.hosts.<name>.{lan,srv,wan,wan6}`: NixOS hosts in `machines/<machine>/host.nix` (`class = "nixos"`, `clan = true`), OpenWrt hosts in `openwrt/devices/{router,ap}/host.nix` (`class = "openwrt"`, `clan = false`), and unmanaged hardware appliances in `machines/devices.nix` (`class = "device"`, `clan = false`)
+- `modules/flake-parts/network.nix` defines `nixfiles.domains`, `nixfiles.lanAddress`, and `nixfiles.netbirdHost`
 - every module context (`flake-parts`, NixOS, home-manager, OpenWrt, inventory, clan services) receives `nixfiles` as a module argument
 - `modules/features/llm/AGENTS.md` is the user-global agent instruction file installed for pi, omp, claude-code, codex, and opencode; it does not scope `modules/features/llm/`
 - `modules/features/llm/` owns agent tooling, souls, and `pi-pack` wiring; both `pi` and `omp` contribute to `nixfiles.features.llm` and install applicable `pi-pack` extensions

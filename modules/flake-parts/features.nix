@@ -557,8 +557,12 @@ let
     let
       entries = if builtins.pathExists machinesDir then builtins.readDir machinesDir else { };
       dirs = attrNames (filterAttrs (n: t: t == "directory" && !(hasPrefix "_" n)) entries);
+      topFiles = attrNames (
+        filterAttrs (n: t: t == "regular" && !(hasPrefix "_" n) && lib.hasSuffix ".nix" n) entries
+      );
     in
-    filter builtins.pathExists (map (d: machinesDir + "/${d}/host.nix") dirs);
+    map (f: machinesDir + "/${f}") topFiles
+    ++ filter builtins.pathExists (map (d: machinesDir + "/${d}/host.nix") dirs);
 
   openwrtDevicesDir = ../../openwrt/devices;
   openwrtHostImports =

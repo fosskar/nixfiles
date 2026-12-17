@@ -29,7 +29,7 @@ the previous `flake.modules.<class>.<name>` layout (the `flake-parts.flakeModule
    - `features`: features included for `<user>` across all hosts (such as `git`, `ssh`, `fish`).
    - `homeManager`: shared `deferredModule` for `<user>`.
 
-3. **`nixfiles.hosts.<host>`**: an OS target or addressed device (`machines/<host>/host.nix`, `openwrt/devices/<device>/host.nix`, or unmanaged appliances in `modules/flake-parts/network.nix`). `machines/*/host.nix` and `openwrt/devices/*/host.nix` are auto-loaded.
+3. **`nixfiles.hosts.<host>`**: an OS target or addressed device (`machines/<host>/host.nix`, `openwrt/devices/<device>/host.nix`, or unmanaged appliances in `machines/devices.nix`). `machines/*.nix`, `machines/*/host.nix`, and `openwrt/devices/*/host.nix` are auto-loaded.
    - `system`: platform string (default `"x86_64-linux"`).
    - `class`: `"nixos"` (default), `"darwin"`, `"wsl"`, `"systemManager"`, `"openwrt"`, or `"device"`. `openwrt` and `device` hosts set `clan = false` and define only addresses.
    - `clan`: boolean (default `true`). controls whether the resolved OS module hands off to `flake.clan.machines.<host>` or builds a standalone flake output directly.
@@ -66,7 +66,7 @@ feature graph traversal, user routing, and `nixfiles.exports.<channel>` resoluti
 
 ### shared data and module arguments
 
-- `modules/flake-parts/network.nix` defines `nixfiles.domains` (`local`, `public`, `acmeEmail`), `nixfiles.lanAddress`, and `nixfiles.netbirdHost` next to the `class = "device"` hosts.
+- `modules/flake-parts/network.nix` defines `nixfiles.domains` (`local`, `public`, `acmeEmail`), `nixfiles.lanAddress`, and `nixfiles.netbirdHost`.
 - `nixfiles` is passed to every module class (`flake-parts`, NixOS, home-manager, OpenWrt, inventory, clan services) through `_module.args` or `specialArgs`, so modules take `{ nixfiles, ... }:` instead of reading `self` or `config.flake`.
 
 ### clan boundary
@@ -92,8 +92,9 @@ clan integration is a thin edge rather than a structural dependency of feature m
 
 ## repo wiring
 
-- `modules/flake-parts/features.nix`: `nixfiles.{features,users,hosts,homes,exports}` schema, target resolvers, `machines/*/host.nix` and `openwrt/devices/*/host.nix` loader, and `flake.clan.machines` / standalone output wiring.
-- `modules/flake-parts/network.nix`: `nixfiles.{domains,lanAddress,netbirdHost}` and unmanaged `class = "device"` hosts.
+- `modules/flake-parts/features.nix`: `nixfiles.{features,users,hosts,homes,exports}` schema, target resolvers, `machines/*.nix`, `machines/*/host.nix`, and `openwrt/devices/*/host.nix` loader, and `flake.clan.machines` / standalone output wiring.
+- `modules/flake-parts/network.nix`: `nixfiles.{domains,lanAddress,netbirdHost}`.
 - `machines/<host>/host.nix`: per-machine `nixfiles.hosts.<host>` composition (profile, features, user profile assignment, network addresses).
+- `machines/devices.nix`: unmanaged `class = "device"` appliance addresses and homepage tiles.
 - `openwrt/devices/<device>/host.nix`: `class = "openwrt"` address data for the router and AP.
 - `modules/clan-services/<service>/<service>.nix`: direct `flake.clan.modules.<service>` definitions.
