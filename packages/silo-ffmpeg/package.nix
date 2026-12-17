@@ -8,13 +8,13 @@
   python3,
 }:
 let
-  version = "8.1.3-silo6";
+  version = "8.1.3-silo7";
 
   siloOverlay = fetchFromGitHub {
     owner = "Silo-Server";
     repo = "silo-ffmpeg";
     tag = "v${version}";
-    hash = "sha256-VnBTgqWRLCzoQeQGt44a5C1KjQrUS8Wg27zhekyCEN8=";
+    hash = "sha256-+nTKgWvuTpO2YCuP5KETr5k+HFpZfY9c5eNcVonuZCo=";
   };
 in
 jellyfin-ffmpeg.overrideAttrs (old: {
