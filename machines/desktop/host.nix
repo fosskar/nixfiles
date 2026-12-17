@@ -3,8 +3,9 @@
   nixfiles.hosts.desktop = {
     lan = "192.168.10.100";
 
+    profiles = [ nixfiles.profiles.workstation ];
+
     features = [
-      nixfiles.features.workstationProfile
       nixfiles.features.btrfs
       nixfiles.features.preservation
       nixfiles.features.systemdBoot
@@ -32,7 +33,6 @@
 
     users.simon = {
       features = [
-        nixfiles.features.simonWorkstation
         nixfiles.features.voiceAssistant
       ];
 

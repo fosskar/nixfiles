@@ -3,8 +3,9 @@
   nixfiles.hosts.nixworker = {
     lan = "192.168.20.210";
 
+    profiles = [ nixfiles.profiles.server ];
+
     features = [
-      nixfiles.features.serverProfile
       nixfiles.features.btrfs
       nixfiles.features.systemdBoot
       nixfiles.features.intelGpu
@@ -60,8 +61,6 @@
         };
       };
 
-    users.simon.features = [
-      nixfiles.features.simonWorkspace
-    ];
+    users.simon.profiles = [ nixfiles.profiles.workspace ];
   };
 }

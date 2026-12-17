@@ -129,7 +129,7 @@ crowdsec: attack intelligence is shared across all users.
 geo-restrictions are enforced per-service inside `netbird-proxy` using its local
 GeoLite2 database (configured in the NetBird UI). `nb.fosskar.eu` is intentionally
 not geo-restricted so roaming NetBird clients can still reach the control plane
-outside DE. (`modules/nixos/services/traefik/geoblock.nix` remains available as
+outside DE. (`modules/features/services/traefik/geoblock.nix` remains available as
 the opt-in `nixfiles.features.traefikGeoblock` feature.)
 
 ## service binding

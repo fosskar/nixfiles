@@ -4,8 +4,9 @@
     lan = "192.168.10.150";
     roaming = true;
 
+    profiles = [ nixfiles.profiles.laptop ];
+
     features = [
-      nixfiles.features.laptopProfile
       nixfiles.features.bcachefs
       nixfiles.features.preservation
       nixfiles.features.lanzaboote
@@ -37,10 +38,6 @@
       };
 
     users.simon = {
-      features = [
-        nixfiles.features.simonWorkstation
-      ];
-
       homeManager = {
         imports = [
           ./home/kanshi.nix
