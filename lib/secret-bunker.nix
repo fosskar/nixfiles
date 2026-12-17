@@ -96,7 +96,9 @@ let
       active = varsSettings.secretStore == "secret-bunker";
       hostName = config.networking.hostName;
       isBunkerServer = active && (bCfg.host == hostName);
-      hasPreservation = (options ? preservation) && config.preservation.enable;
+      # Inactive `optionPaths` stubs `options.preservation` with a single sink option (`lib.isOption == true`).
+      hasPreservation =
+        (options ? preservation) && !(lib.isOption options.preservation) && config.preservation.enable;
 
       directLanIp =
         if bCfg.host == null then
