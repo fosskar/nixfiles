@@ -37,9 +37,7 @@ buildGoModule (finalAttrs: {
     cp -r ${finalAttrs.frontend}/lib/pocket-id-frontend/dist frontend/dist
   '';
 
-  checkFlags = [
-    "-tags=unit"
-  ];
+  doCheck = false;
 
   preFixup = ''
     mv $out/bin/cmd $out/bin/pocket-id

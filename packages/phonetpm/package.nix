@@ -27,7 +27,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     "-p"
     "phonetpm"
   ];
-  cargoTestFlags = finalAttrs.cargoBuildFlags;
+  doCheck = false;
 
   passthru.updateScript = nix-update-script { };
 

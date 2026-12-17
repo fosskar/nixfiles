@@ -1102,6 +1102,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-pg14": {
+      "locked": {
+        "lastModified": 1795258312,
+        "narHash": "sha256-IEuDsf80ubivfpidbRsIm30HVo7PZIdZt1stRsbaY4Y=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "94c3211b0ee8ba969a3f12eb4aff8ba0f72971dd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "94c3211b0ee8ba969a3f12eb4aff8ba0f72971dd",
+        "type": "github"
+      }
+    },
     "nixpkgs-small": {
       "locked": {
         "lastModified": 1797435583,
@@ -1642,14 +1658,15 @@
         "nixpkgs-pds": [
           "nixpkgs"
         ],
+        "nixpkgs-pg14": "nixpkgs-pg14",
         "sqlite-lib-src": "sqlite-lib-src",
         "timeless-fonts-src": "timeless-fonts-src"
       },
       "locked": {
-        "lastModified": 1797361650,
-        "narHash": "sha256-tKqOUIsi5K71PjoEyfPzGnBcy+ekZ2ajE6nZd6nsVJ0=",
+        "lastModified": 1797456764,
+        "narHash": "sha256-/J6wHevbdWJaKH5obbqFHKpS3iL53Ar+dTJRdgv3Ikw=",
         "ref": "refs/heads/master",
-        "rev": "2c5032bc44df595ba3fb5f62b32e54f7e6e307ef",
+        "rev": "2a6f50ef10dad52dbd6e513f6b1736d397b36e53",
         "shallow": true,
         "type": "git",
         "url": "https://tangled.org/@tangled.org/core"
@@ -1723,11 +1740,11 @@
         "xdg-desktop-portal-umbriel": "xdg-desktop-portal-umbriel"
       },
       "locked": {
-        "lastModified": 1797358280,
-        "narHash": "sha256-Tplkf+GWQCznJYs3NxV55uLwS8Mn++Cr/N+4Q5WN8r0=",
+        "lastModified": 1797387490,
+        "narHash": "sha256-T5E6qexKamhDbnWgOfN/QK9RQA8lyuYC2ySdnDNzZLM=",
         "owner": "noctalia-dev",
         "repo": "umbriel",
-        "rev": "ddbaab46d6052f5b87ad02e1fba3dfede25f09cb",
+        "rev": "cb1073bddc9d0f3043e954751c61514d3534ce17",
         "type": "github"
       },
       "original": {
