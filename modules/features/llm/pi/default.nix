@@ -30,9 +30,6 @@ _: {
           enableInstallTelemetry = false;
           defaultTools = [ "+codemode" ];
           warnings.anthropicExtraUsage = false;
-          packages = [
-            # { source = "git:github.com/championswimmer/pi-subagent-manager@v1.16.0"; }
-          ];
         };
       };
     };

@@ -188,11 +188,6 @@
       inputs.home-manager.follows = "home-manager";
     };
 
-    pi-subagent-manager = {
-      url = "github:championswimmer/pi-subagent-manager";
-      flake = false;
-    };
-
     sofka = {
       url = "github:nklmilojevic/sofka";
       inputs.nixpkgs.follows = "nixpkgs";
