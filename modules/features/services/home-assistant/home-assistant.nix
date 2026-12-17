@@ -2,6 +2,7 @@
 let
   port = 8123;
   localHost = "ha.${config.flake.domains.local}";
+  publicHost = "ha.${config.flake.domains.public}";
 in
 {
   nixfiles.features.homeAssistant = {
@@ -28,6 +29,48 @@ in
         alerts = [ { type = "matrix"; } ];
         interval = "5m";
         conditions = [ "[STATUS] == 200" ];
+      }
+    ];
+
+    exports.caddy = host: [
+      {
+        services.caddy.virtualHosts.${localHost}.extraConfig = ''
+          reverse_proxy http://${host.lan}:${toString port}
+        '';
+      }
+    ];
+
+    exports.authelia = _host: [
+      {
+        services.authelia.instances.main.settings.identity_providers.oidc = {
+          claims_policies.home_assistant.id_token = [
+            "groups"
+            "preferred_username"
+            "name"
+          ];
+          clients = [
+            {
+              client_id = "home-assistant";
+              client_name = "Home Assistant";
+              public = true;
+              require_pkce = true;
+              pkce_challenge_method = "S256";
+              token_endpoint_auth_method = "none";
+              consent_mode = "implicit";
+              authorization_policy = "users";
+              claims_policy = "home_assistant";
+              redirect_uris = [
+                "https://${localHost}/auth/oidc/callback"
+                "https://${publicHost}/auth/oidc/callback"
+              ];
+              scopes = [
+                "openid"
+                "profile"
+                "groups"
+              ];
+            }
+          ];
+        };
       }
     ];
 
@@ -748,46 +791,4 @@ in
         };
       };
   };
-
-  nixfiles.features.homeAssistantProxy.nixos =
-    { flake-self, ... }:
-    let
-      localHost = "ha.${flake-self.domains.local}";
-      publicHost = "ha.${flake-self.domains.public}";
-    in
-    {
-      services.caddy.virtualHosts.${localHost}.extraConfig = ''
-        reverse_proxy http://${flake-self.hosts.ha-green.lan}:${toString port}
-      '';
-
-      services.authelia.instances.main.settings.identity_providers.oidc = {
-        claims_policies.home_assistant.id_token = [
-          "groups"
-          "preferred_username"
-          "name"
-        ];
-        clients = [
-          {
-            client_id = "home-assistant";
-            client_name = "Home Assistant";
-            public = true;
-            require_pkce = true;
-            pkce_challenge_method = "S256";
-            token_endpoint_auth_method = "none";
-            consent_mode = "implicit";
-            authorization_policy = "users";
-            claims_policy = "home_assistant";
-            redirect_uris = [
-              "https://${localHost}/auth/oidc/callback"
-              "https://${publicHost}/auth/oidc/callback"
-            ];
-            scopes = [
-              "openid"
-              "profile"
-              "groups"
-            ];
-          }
-        ];
-      };
-    };
 }

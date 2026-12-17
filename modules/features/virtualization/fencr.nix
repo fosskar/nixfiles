@@ -1,4 +1,16 @@
 {
+  nixfiles.features.fencr.exports.grafana = [
+    {
+      dashboards = [
+        {
+          name = "fencr";
+          folder = "Machines";
+          options.path = ./fencr.dashboard.json;
+        }
+      ];
+    }
+  ];
+
   nixfiles.features.fencr.nixos =
     {
       config,
@@ -25,14 +37,6 @@
             "num_threads"
             "created_at"
           ];
-        }
-      ];
-
-      services.grafana.provision.dashboards.settings.providers = [
-        {
-          name = "fencr";
-          folder = "Machines";
-          options.path = ./fencr.dashboard.json;
         }
       ];
 

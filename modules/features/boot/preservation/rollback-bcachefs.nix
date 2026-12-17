@@ -1,5 +1,5 @@
 {
-  nixfiles.features.preservationRollbackBcachefs.nixos =
+  nixfiles.features.preservation.nixos =
     {
       config,
       lib,

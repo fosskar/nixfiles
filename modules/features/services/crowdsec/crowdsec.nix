@@ -1,4 +1,18 @@
+{ lib, ... }:
 {
+  nixfiles.features.crowdsec.exports.grafana = [
+    {
+      dashboards = [
+        {
+          name = "crowdsec";
+          folder = "Security";
+          options.path = ./crowdsec.dashboard.json;
+        }
+      ];
+      alerts = lib.importJSON ./crowdsec.alerts.json;
+    }
+  ];
+
   nixfiles.features.crowdsec.nixos =
     {
       config,
@@ -118,15 +132,6 @@
             urls = [ "http://127.0.0.1:6061/metrics" ];
           }
         ];
-
-        services.grafana.provision.dashboards.settings.providers = [
-          {
-            name = "crowdsec";
-            folder = "Security";
-            options.path = ./crowdsec.dashboard.json;
-          }
-        ];
-        services.grafana.provision.alerting.rules.settings.groups = lib.importJSON ./crowdsec.alerts.json;
 
         systemd.services = {
           crowdsec-update-hub.serviceConfig.ExecStartPost = lib.mkForce "+systemctl restart crowdsec.service";

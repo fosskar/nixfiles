@@ -9,6 +9,18 @@ let
 in
 {
   nixfiles.features.llamaCpp = {
+    exports.grafana = [
+      {
+        dashboards = [
+          {
+            name = "llama-cpp";
+            folder = "Machines";
+            options.path = ./llama-cpp.dashboard.json;
+          }
+        ];
+      }
+    ];
+
     exports.homepage = [
       {
         "tools" = [
@@ -248,14 +260,6 @@ in
             find ${modelsDir} -type d -empty -delete
           '';
         };
-
-        services.grafana.provision.dashboards.settings.providers = [
-          {
-            name = "llama-cpp";
-            folder = "Machines";
-            options.path = ./llama-cpp.dashboard.json;
-          }
-        ];
 
         # keep /v1/* open to lan clients; gate web ui and model management behind tinyauth
         services.caddy.virtualHosts.${localHost}.extraConfig = ''

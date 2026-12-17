@@ -1,5 +1,5 @@
 {
-  nixfiles.features.preservationRollbackBtrfs.nixos =
+  nixfiles.features.preservation.nixos =
     {
       config,
       lib,

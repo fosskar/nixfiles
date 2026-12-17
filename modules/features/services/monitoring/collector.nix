@@ -1,27 +1,17 @@
 {
-  # collect remote grafana dashboards/alerts; exclude self to avoid infinite recursion
   nixfiles.features.grafana.nixos =
     {
-      config,
       lib,
       self,
       ...
     }:
     let
-      inherit (lib) filterAttrs attrValues concatMap;
-      remote = attrValues (
-        filterAttrs (name: _: name != config.networking.hostName) self.nixosConfigurations
-      );
-      remoteProvision = map (h: h.config.services.grafana.provision) remote;
+      items = self.nixfiles.exports.grafana or [ ];
     in
     {
       services.grafana.provision = {
-        dashboards.settings.providers = concatMap (
-          p: if p.dashboards.settings == null then [ ] else p.dashboards.settings.providers
-        ) remoteProvision;
-        alerting.rules.settings.groups = concatMap (
-          p: if p.alerting.rules.settings == null then [ ] else p.alerting.rules.settings.groups
-        ) remoteProvision;
+        dashboards.settings.providers = lib.concatMap (item: item.dashboards or [ ]) items;
+        alerting.rules.settings.groups = lib.concatMap (item: item.alerts or [ ]) items;
       };
     };
 }

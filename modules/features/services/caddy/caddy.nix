@@ -23,6 +23,8 @@
         ...
       }:
       {
+        imports = flake-self.nixfiles.exports.caddy or [ ];
+
         config = {
           clan.core.vars.generators.caddy = {
             prompts."desec_token" = {

@@ -7,7 +7,7 @@
 - avoid Nix `with`; use explicit attrs
 - unless told otherwise, commit finished work and push it to `main`
 - unused or unimported modules are ready-to-enable features, not dead code; never remove one only because nothing imports it
-- in commit messages, PR and issue bodies, and comments, link GitHub issues and PRs as `https://redirect.github.com/<owner>/<repo>/(pull|issues)/<n>`; `github.com` URLs, `owner/repo#n`, and `#n` add a "mentioned this" event to the target
+- in commit messages, PR and issue bodies, and comments, link GitHub issues and PRs as `https://redirect.github.com/<owner>/<repo>/(pull|issues)/<n>`; `github.com` URLs, `owner/repo#n`, and `#n` add a “mentioned this” event to the target
 
 ## architecture
 
@@ -55,10 +55,11 @@ Clan owns inventory, tags, vars, and service role assignment. Host files own hos
 
 ## service exposure
 
-Services declare their own dashboard tile, health check, and reverse proxy defaults. Do not add a service registry. The `nixfiles.webServices` abstraction was rejected in 2026-07; keep hand-written per-module stanzas.
+Services declare their own dashboard tile, health check, and reverse proxy defaults. Do not add a service registry. The `nixfiles.webServices` abstraction was rejected in 2026-07. Keep hand-written per-module stanzas.
 
-- `nixfiles.features.<name>.exports.{homepage,gatus}` exports pure-data dashboard tiles and health checks across hosts (`modules/features/services/{homepage,gatus}/collector.nix` consumes `nixfiles.exports.{homepage,gatus}` alongside local `nixbox` service definitions)
-- caddy has no cross-host collector; local routes use `services.caddy.virtualHosts.<host>.extraConfig`
+- `nixfiles.features.<name>.exports.{homepage,gatus,authelia,caddy,grafana}` exports cross-host contributions; hosts forward the exports of features that clan services run on them through `nixfiles.hosts.<machine>.exports`
+- `homepage`, `gatus`, and `grafana` hold pure data (dashboard tiles, health checks, dashboards and alert rules) consumed by `modules/features/services/{homepage,gatus,monitoring}/collector.nix`
+- `authelia` and `caddy` hold deferred NixOS modules imported by `modules/features/services/authelia.nix` and `modules/features/services/caddy/caddy.nix` for cross-host OIDC clients and reverse-proxy vhosts; local routes on the Caddy host still set `services.caddy.virtualHosts.<host>.extraConfig` directly
 - `*.nx3.eu` forward-auth uses `tinyauth` (`import tinyauth` in Caddy vhosts and `services.tinyauth.settings.APPS_*` for per-app ACLs), not Authelia directly
 - public `*.fosskar.eu` ingress uses netbird-proxy on `gateway`, configured in the NetBird UI
 - public targets go directly to `peer:appPort`; bind the service to `0.0.0.0` or the NetBird interface and keep `openFirewall = false`
@@ -74,7 +75,7 @@ Services declare their own dashboard tile, health check, and reverse proxy defau
 
 ## verification
 
-- docs-only changes need no build
+- docs-only changes do not need a build
 - evaluate simple option changes with `nix eval .#nixosConfigurations.<machine>.config.<option> --json`
 - build structural module or import changes with `nix build .#nixosConfigurations.<machine>.config.system.build.toplevel`
 - for several targets, use `nix develop -c nix-fast-build --skip-cached --flake .#checks.x86_64-linux.<attr>`; check names include `nixos-<machine>`, `package-<name>`, `devshell-<name>`, and `clan-service-manifests`

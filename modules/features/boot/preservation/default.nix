@@ -1,11 +1,5 @@
-{ nixfiles, ... }:
 {
   nixfiles.features.preservation = {
-    includes = [
-      nixfiles.features.preservationRollbackBtrfs
-      nixfiles.features.preservationRollbackZfs
-      nixfiles.features.preservationRollbackBcachefs
-    ];
     nixos =
       {
         config,

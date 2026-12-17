@@ -1,4 +1,16 @@
 {
+  nixfiles.profiles.server.exports.grafana = [
+    {
+      dashboards = [
+        {
+          name = "audit";
+          folder = "Security";
+          options.path = ./audit.dashboard.json;
+        }
+      ];
+    }
+  ];
+
   nixfiles.profiles.server.nixos =
     { config, lib, ... }:
     {
@@ -38,13 +50,5 @@
           if lib.elemAt match 1 != null then lib.elemAt match 1 else lib.elemAt match 3
         )
       ) config.security.audit.rules;
-
-      services.grafana.provision.dashboards.settings.providers = [
-        {
-          name = "audit";
-          folder = "Security";
-          options.path = ./audit.dashboard.json;
-        }
-      ];
     };
 }
