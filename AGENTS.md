@@ -21,12 +21,10 @@
 
 Source routing:
 
-- cross-class features: `modules/features/`
-- global service behavior: `modules/nixos/services/`
-- home-manager features: `modules/home-manager/`
-- user profiles: `modules/users/`
+- features (services, llm, cli, desktop, boot, hardware, and the rest): `modules/features/<area>/`
+- profiles (`nixfiles.profiles.{base,server,workstation,laptop,workspace}`): `modules/profiles/`
+- shared user identities: `modules/users/`
 - host-local composition and hardware: `machines/<machine>/`
-- common roles: `modules/nixos/common/`
 - clan inventory and role assignment: `inventory/`
 - reusable clan services: `modules/clan-services/<service>/<service>.nix`
 - flake-level data and wiring: `modules/flake-parts/`
@@ -38,10 +36,10 @@ Non-obvious areas:
 
 - clan services export directly through `flake.clan.modules.<service>`
 - machine IPs are declared on `nixfiles.hosts.<machine>.{lan,wan,wan6}` in `machines/<machine>/host.nix` and synced to `flake.hosts` (`modules/flake-parts/network.nix` adds `router`, `ap`, `devices`, and address helpers); read them as `self.hosts` or `flake-self.hosts` in NixOS, home-manager, and clan service modules, and `config.flake.hosts` in flake-parts and inventory modules
-- `modules/llm/AGENTS.md` is the user-global agent instruction file installed for pi, omp, claude-code, codex, and opencode; it does not scope `modules/llm/`
-- `modules/llm/` owns agent tooling, souls, and `pi-pack` wiring; both `pi` and `omp` contribute to `nixfiles.features.llm` and install applicable `pi-pack` extensions
+- `modules/features/llm/AGENTS.md` is the user-global agent instruction file installed for pi, omp, claude-code, codex, and opencode; it does not scope `modules/features/llm/`
+- `modules/features/llm/` owns agent tooling, souls, and `pi-pack` wiring; both `pi` and `omp` contribute to `nixfiles.features.llm` and install applicable `pi-pack` extensions
 - `flake.llm.skills.<name>` and `flake.llm.souls.<name>` expose skills and souls to NixOS consumers such as Hermes
-- a tool feature contributes its agent skill through the home-manager option `llm.externalSkills` in the module that installs the tool; `modules/llm/skills/default.nix` keeps only `nixbot-cli`, which the devshell installs
+- a tool feature contributes its agent skill through the home-manager option `llm.externalSkills` in the module that installs the tool; `modules/features/llm/skills/default.nix` keeps only `nixbot-cli`, which the devshell installs
 - OpenWrt configuration belongs in `openwrt/`, not on the device
 
 ## clan
@@ -59,7 +57,7 @@ Clan owns inventory, tags, vars, and service role assignment. Host files own hos
 
 Services declare their own dashboard tile, health check, and reverse proxy defaults. Do not add a service registry. The `nixfiles.webServices` abstraction was rejected in 2026-07; keep hand-written per-module stanzas.
 
-- `nixfiles.features.<name>.exports.{homepage,gatus}` exports pure-data dashboard tiles and health checks across hosts (`modules/nixos/services/{homepage,gatus}/collector.nix` consumes `nixfiles.exports.{homepage,gatus}` alongside local `nixbox` service definitions)
+- `nixfiles.features.<name>.exports.{homepage,gatus}` exports pure-data dashboard tiles and health checks across hosts (`modules/features/services/{homepage,gatus}/collector.nix` consumes `nixfiles.exports.{homepage,gatus}` alongside local `nixbox` service definitions)
 - caddy has no cross-host collector; local routes use `services.caddy.virtualHosts.<host>.extraConfig`
 - `*.nx3.eu` forward-auth uses `tinyauth` (`import tinyauth` in Caddy vhosts and `services.tinyauth.settings.APPS_*` for per-app ACLs), not Authelia directly
 - public `*.fosskar.eu` ingress uses netbird-proxy on `gateway`, configured in the NetBird UI

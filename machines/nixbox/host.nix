@@ -3,8 +3,9 @@
   nixfiles.hosts.nixbox = {
     lan = "192.168.20.200";
 
+    profiles = [ nixfiles.profiles.server ];
+
     features = [
-      nixfiles.features.serverProfile
       nixfiles.features.zfs
       nixfiles.features.preservation
       nixfiles.features.grub

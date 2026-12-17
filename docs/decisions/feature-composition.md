@@ -1,6 +1,6 @@
 # local feature composition (`nixfiles.features`)
 
-this repo composes system and user configuration through a repo-local `flake-parts` module (`modules/flake-parts/features.nix`) under the `nixfiles.*` namespace (`nixfiles.features`, `nixfiles.hosts`, `nixfiles.users`, `nixfiles.homes`), replacing `flake-parts.flakeModules.modules` (`flake.modules.<class>.<name>`) and clan's `importer` profile instances.
+this repo composes system and user configuration through a repo-local `flake-parts` module (`modules/flake-parts/features.nix`) under the `nixfiles.*` namespace (`nixfiles.features`, `nixfiles.profiles`, `nixfiles.hosts`, `nixfiles.users`, `nixfiles.homes`), replacing `flake-parts.flakeModules.modules` (`flake.modules.<class>.<name>`) and clan's `importer` profile instances.
 
 scope: covers `nixfiles.{features,hosts,users,homes}`, cross-host exports (homepage tiles and gatus endpoints), and the handoff boundary to `clan-core`. clan remains responsible for `vars` (`secret-bunker`), ssh/deployment commands, and multi-host stateful services in `inventory/` and `modules/clan-services/`.
 
@@ -19,7 +19,7 @@ the previous `flake.modules.<class>.<name>` layout (the `flake-parts.flakeModule
 
 `modules/flake-parts/features.nix` declares four top-level `nixfiles` collections in `flake-parts` (also exposed at `flake.nixfiles` for inspection):
 
-1. **`nixfiles.features.<name>`**: a cross-class feature unit.
+1. **`nixfiles.features.<name>`**: a cross-class feature unit. feature modules live in `modules/features/`; `nixfiles.profiles.<name>` (`modules/profiles/`) bundles features into host and user profiles (`base`, `server`, `workstation`, `laptop`, `workspace`) assigned through `hosts.<h>.profiles` and `hosts.<h>.users.<u>.profiles`.
    - `includes`: list of dependent features (feature records or feature names). resolved as a DAG.
    - class slots (`lib.types.deferredModule`, defaulting to `{ }`): `nixos`, `darwin`, `wsl`, `systemManager`, `homeManager`. multiple files can define the same feature. `deferredModule` merges all contributions and preserves per-file locations in error traces.
    - `exports.<channel>`: pure-data producers exported across hosts (a static list or a `host: [ ... ]` function, merged as a list across contributing files) for channels such as `gatus` and `homepage`.

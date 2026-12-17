@@ -4,8 +4,9 @@
     system = "aarch64-linux";
     lan = "192.168.10.50";
 
+    profiles = [ nixfiles.profiles.server ];
+
     features = [
-      nixfiles.features.serverProfile
       nixfiles.features.btrfs
       nixfiles.features.preservation
       nixfiles.features.haGreen

@@ -40,11 +40,15 @@ let
   resolveFeatureRef =
     ref:
     if isString ref then
-      cfg.features.${ref} or (throw "nixfiles.features: unknown feature '${ref}'")
+      cfg.features.${ref} or cfg.profiles.${ref}
+        or (throw "nixfiles: unknown feature or profile '${ref}'")
     else if isAttrs ref && ref ? __name then
-      cfg.features.${ref.__name} or ref
+      if (ref.__kind or "feature") == "profile" then
+        cfg.profiles.${ref.__name} or ref
+      else
+        cfg.features.${ref.__name} or ref
     else
-      throw "nixfiles.features: invalid feature reference (expected feature attrset or feature name string)";
+      throw "nixfiles: invalid feature/profile reference (expected feature/profile attrset or name string)";
 
   # Topological DAG walk with diamond deduplication and explicit cycle detection.
   collectFeatures =
@@ -54,19 +58,19 @@ let
         visiting: acc: ref:
         let
           feat = resolveFeatureRef ref;
-          fname = feat.__name;
+          uid = "${feat.__kind or "feature"}:${feat.__name}";
         in
-        if elem fname visiting then
-          throw "nixfiles.features: circular include '${lib.concatStringsSep " -> " (visiting ++ [ fname ])}'"
-        else if acc.seen ? ${fname} then
+        if elem uid visiting then
+          throw "nixfiles: circular include '${lib.concatStringsSep " -> " (visiting ++ [ uid ])}'"
+        else if acc.seen ? ${uid} then
           acc
         else
           let
-            afterDeps = foldl' (step (visiting ++ [ fname ])) acc feat.includes;
+            afterDeps = foldl' (step (visiting ++ [ uid ])) acc feat.includes;
           in
           {
             seen = afterDeps.seen // {
-              ${fname} = true;
+              ${uid} = true;
             };
             list = afterDeps.list ++ [ feat ];
           };
@@ -105,10 +109,12 @@ let
     let
       userRefs = concatMap (
         uName:
-        (if cfg.users ? ${uName} then cfg.users.${uName}.features else [ ]) ++ host.users.${uName}.features
+        (if cfg.users ? ${uName} then cfg.users.${uName}.profiles ++ cfg.users.${uName}.features else [ ])
+        ++ host.users.${uName}.profiles
+        ++ host.users.${uName}.features
       ) (attrNames host.users);
     in
-    collectFeatures (host.features ++ userRefs);
+    collectFeatures (host.profiles ++ host.features ++ userRefs);
 
   exportsForHost =
     hostName: host:
@@ -201,7 +207,7 @@ let
     };
 
   compileFeatureSlice = class: feat: {
-    key = "nixfiles:feature:${feat.__name}:${class}";
+    key = "nixfiles:${feat.__kind or "feature"}:${feat.__name}:${class}";
     imports = [ feat.${class} ];
   };
 
@@ -213,8 +219,9 @@ let
         let
           sharedUser = cfg.users.${uName} or null;
           hmFeatures = collectFeatures (
-            optionals uCfg.receiveHostFeatures host.features
-            ++ (if sharedUser != null then sharedUser.features else [ ])
+            optionals uCfg.receiveHostFeatures (host.profiles ++ host.features)
+            ++ (if sharedUser != null then sharedUser.profiles ++ sharedUser.features else [ ])
+            ++ uCfg.profiles
             ++ uCfg.features
           );
         in
@@ -267,64 +274,82 @@ let
         imports = map (compileFeatureSlice "systemManager") osFeatures ++ [ host.systemManager ];
       };
 
-  featureType = types.submodule (
-    { name, ... }:
-    {
-      options = {
-        __name = mkOption {
-          type = types.str;
-          internal = true;
-          readOnly = true;
-          default = name;
-        };
+  mkUnitType =
+    kind:
+    types.submodule (
+      { name, ... }:
+      {
+        options = {
+          __kind = mkOption {
+            type = types.str;
+            internal = true;
+            readOnly = true;
+            default = kind;
+          };
 
-        includes = mkOption {
-          type = types.listOf featureRefType;
-          default = [ ];
-          description = "Dependent features pulled in whenever this feature is active.";
-        };
+          __name = mkOption {
+            type = types.str;
+            internal = true;
+            readOnly = true;
+            default = name;
+          };
 
-        nixos = mkOption {
-          type = types.deferredModule;
-          default = { };
-          description = "NixOS module slice for this feature.";
-        };
+          includes = mkOption {
+            type = types.listOf featureRefType;
+            default = [ ];
+            description = "Dependent features or profiles pulled in whenever this ${kind} is active.";
+          };
 
-        darwin = mkOption {
-          type = types.deferredModule;
-          default = { };
-          description = "nix-darwin module slice for this feature.";
-        };
+          nixos = mkOption {
+            type = types.deferredModule;
+            default = { };
+            description = "NixOS module slice for this ${kind}.";
+          };
 
-        wsl = mkOption {
-          type = types.deferredModule;
-          default = { };
-          description = "nixos-wsl module slice evaluated alongside `nixos` on WSL hosts.";
-        };
+          darwin = mkOption {
+            type = types.deferredModule;
+            default = { };
+            description = "nix-darwin module slice for this ${kind}.";
+          };
 
-        systemManager = mkOption {
-          type = types.deferredModule;
-          default = { };
-          description = "system-manager module slice for non-NixOS Linux hosts.";
-        };
+          wsl = mkOption {
+            type = types.deferredModule;
+            default = { };
+            description = "nixos-wsl module slice evaluated alongside `nixos` on WSL hosts.";
+          };
 
-        homeManager = mkOption {
-          type = types.deferredModule;
-          default = { };
-          description = "Home Manager module slice for this feature.";
-        };
+          systemManager = mkOption {
+            type = types.deferredModule;
+            default = { };
+            description = "system-manager module slice for non-NixOS Linux hosts.";
+          };
 
-        exports = mkOption {
-          type = types.attrsOf exportChannelType;
-          default = { };
-          description = "Pure-data cross-host export producers keyed by channel (e.g. `gatus`, `homepage`).";
+          homeManager = mkOption {
+            type = types.deferredModule;
+            default = { };
+            description = "Home Manager module slice for this ${kind}.";
+          };
+
+          exports = mkOption {
+            type = types.attrsOf exportChannelType;
+            default = { };
+            description = "Pure-data cross-host export producers keyed by channel (e.g. `gatus`, `homepage`).";
+          };
         };
-      };
-    }
-  );
+      }
+    );
+
+  featureType = mkUnitType "feature";
+  profileType = mkUnitType "profile";
 
   sharedUserType = types.submodule {
     options = {
+      profiles = mkOption {
+        type = types.listOf featureRefType;
+        default = [ ];
+        description = "Profiles included on every host or standalone home that references this user.";
+      };
+
       features = mkOption {
         type = types.listOf featureRefType;
         default = [ ];
@@ -341,6 +366,12 @@ let
 
   hostUserType = types.submodule {
     options = {
+      profiles = mkOption {
+        type = types.listOf featureRefType;
+        default = [ ];
+        description = "Per-host user profiles (their OS slices also apply to the enclosing host).";
+      };
+
       features = mkOption {
         type = types.listOf featureRefType;
         default = [ ];
@@ -405,6 +436,11 @@ let
         wan6 = mkOption {
           type = types.nullOr types.str;
           default = null;
+        };
+
+        profiles = mkOption {
+          type = types.listOf featureRefType;
+          default = [ ];
         };
 
         features = mkOption {
@@ -484,6 +520,11 @@ let
         stateVersion = mkOption {
           type = types.str;
           default = "25.11";
+        };
+
+        profiles = mkOption {
+          type = types.listOf featureRefType;
+          default = [ ];
         };
 
         features = mkOption {
@@ -591,7 +632,9 @@ let
     let
       sharedUser = if home.user != null then cfg.users.${home.user} or null else null;
       hmFeatures = collectFeatures (
-        (if sharedUser != null then sharedUser.features else [ ]) ++ home.features
+        (if sharedUser != null then sharedUser.profiles ++ sharedUser.features else [ ])
+        ++ home.profiles
+        ++ home.features
       );
     in
     inputs.home-manager.lib.homeManagerConfiguration {
@@ -637,6 +680,12 @@ in
   };
 
   options.nixfiles = {
+    profiles = mkOption {
+      type = types.attrsOf profileType;
+      default = { };
+      description = "Cross-class host and user profile bundles (`base`, `server`, `workstation`, `laptop`, `workspace`).";
+    };
+
     features = mkOption {
       type = types.attrsOf featureType;
       default = { };
