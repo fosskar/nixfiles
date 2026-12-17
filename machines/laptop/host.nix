@@ -2,6 +2,7 @@
 {
   nixfiles.hosts.laptop = {
     lan = "192.168.10.150";
+    roaming = true;
 
     features = [
       nixfiles.features.laptopProfile

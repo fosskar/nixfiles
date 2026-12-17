@@ -37,7 +37,7 @@ Source routing:
 Non-obvious areas:
 
 - clan services export directly through `flake.clan.modules.<service>`
-- machine IPs are declared on `nixfiles.hosts.<machine>.{lan,wan,wan6}` in `machines/<machine>/host.nix` and synced to `flake.hosts` (`modules/flake-parts/hosts.nix` adds `router`, `ap`, `devices`, and address helpers); read them as `self.hosts` or `flake-self.hosts` in NixOS, home-manager, and clan service modules, and `config.flake.hosts` in flake-parts and inventory modules
+- machine IPs are declared on `nixfiles.hosts.<machine>.{lan,wan,wan6}` in `machines/<machine>/host.nix` and synced to `flake.hosts` (`modules/flake-parts/network.nix` adds `router`, `ap`, `devices`, and address helpers); read them as `self.hosts` or `flake-self.hosts` in NixOS, home-manager, and clan service modules, and `config.flake.hosts` in flake-parts and inventory modules
 - `modules/llm/AGENTS.md` is the user-global agent instruction file installed for pi, omp, claude-code, codex, and opencode; it does not scope `modules/llm/`
 - `modules/llm/` owns agent tooling, souls, and `pi-pack` wiring; both `pi` and `omp` contribute to `nixfiles.features.llm` and install applicable `pi-pack` extensions
 - `flake.llm.skills.<name>` and `flake.llm.souls.<name>` expose skills and souls to NixOS consumers such as Hermes
@@ -69,7 +69,7 @@ Services declare their own dashboard tile, health check, and reverse proxy defau
 
 ## domains
 
-- `modules/flake-parts/domains.nix` defines `local = "nx3.eu"` and `public = "fosskar.eu"`
+- `modules/flake-parts/network.nix` defines `flake.domains` (`local = "nx3.eu"` and `public = "fosskar.eu"`)
 - NixOS, home-manager, and clan service modules use `self.domains` or `flake-self.domains`
 - flake-parts and inventory modules use `config.flake.domains`
 - there is no `config.domains`
