@@ -38,4 +38,29 @@
       # nixos-hardware may enable tlp; tuned conflicts with it
       services.tlp.enable = lib.mkForce false;
     };
+
+  nixfiles.features.tuned.configure =
+    profile:
+    if profile == "ppd" then
+      {
+        nixos.services.tuned = {
+          ppdSupport = true;
+          settings.dynamic_tuning = true;
+          ppdSettings = {
+            battery.balanced = "laptop-battery-powersave";
+            profiles = {
+              power-saver = "powersave";
+              balanced = "balanced";
+              performance = "latency-performance";
+            };
+          };
+        };
+      }
+    else
+      {
+        nixos = {
+          services.tuned.recommend.${profile} = { };
+          systemd.services.tuned.restartTriggers = [ profile ];
+        };
+      };
 }

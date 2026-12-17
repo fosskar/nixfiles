@@ -16,7 +16,6 @@
       {
         config,
         lib,
-        options,
         ...
       }:
       let
@@ -77,8 +76,7 @@
             };
           };
           clan.core.state.radicale.folders = [ "/var/lib/radicale" ];
-        }
-        // lib.optionalAttrs (options ? preservation) {
+
           preservation.preserveAt."/persist".directories = [
             {
               directory = "/var/lib/radicale";

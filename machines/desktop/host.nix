@@ -11,7 +11,7 @@
       nixfiles.features.systemd-boot
       nixfiles.features.amd-cpu
       nixfiles.features.amd-gpu
-      nixfiles.features.tuned-ppd
+      (nixfiles.features.tuned "ppd")
       nixfiles.features.deep-sleep
       nixfiles.features.podman
       nixfiles.features.betaflight
@@ -34,6 +34,7 @@
     users.simon = {
       features = [
         nixfiles.features.voice-assistant
+        (nixfiles.features.herdr-core { machines = [ "workspace" ]; })
       ];
 
       homeManager =
@@ -45,8 +46,6 @@
         }:
         {
           imports = [ ./displays.nix ];
-
-          programs.herdr-core.machines = [ "workspace" ];
 
           home.packages = [
             pkgs.protonmail-bridge

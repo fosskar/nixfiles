@@ -59,7 +59,6 @@ in
       {
         config,
         lib,
-        options,
         pkgs,
         ...
       }:
@@ -822,8 +821,7 @@ in
               flush_interval -1
             }
           '';
-        }
-        // lib.optionalAttrs (options ? preservation) {
+
           preservation.preserveAt."/persist".directories = [
             {
               directory = dataDir;

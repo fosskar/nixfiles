@@ -6,16 +6,22 @@
     profiles = [ nixfiles.profiles.server ];
 
     features = [
-      nixfiles.features.zfs
+      # leave RAM headroom for llama-cpp (~21 GiB MoE experts) and avoid fragmentation
+      (nixfiles.features.zfs { arcMaxBytes = 8 * 1024 * 1024 * 1024; })
       nixfiles.features.preservation
       nixfiles.features.grub
       nixfiles.features.amd-cpu
       nixfiles.features.nvidia-gpu
-      nixfiles.features.tuned-server-powersave
+      (nixfiles.features.tuned "server-powersave")
       nixfiles.features.hd-idle
       nixfiles.features.podman
       nixfiles.features.talos-vm
-      nixfiles.features.mcp
+      (nixfiles.features.mcp {
+        opencloudAccounts = {
+          hermes = "simon";
+          hermina = "hermina";
+        };
+      })
       nixfiles.features.arr-stack
       nixfiles.features.authelia
       nixfiles.features.bentopdf
@@ -67,14 +73,6 @@
           daily = 3;
           weekly = 2;
           monthly = 0;
-        };
-
-        # leave RAM headroom for llama-cpp (~21 GiB MoE experts) and avoid fragmentation
-        nixfiles.zfs.arcMaxBytes = 8 * 1024 * 1024 * 1024;
-
-        nixfiles.mcpOpencloud.accounts = {
-          hermes = "simon";
-          hermina = "hermina";
         };
 
         environment.systemPackages = [

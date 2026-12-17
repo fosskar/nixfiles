@@ -9,7 +9,7 @@
       nixfiles.features.btrfs
       nixfiles.features.systemd-boot
       nixfiles.features.intel-gpu
-      nixfiles.features.tuned-server-powersave
+      (nixfiles.features.tuned "server-powersave")
       nixfiles.features.nix-access-tokens
       nixfiles.features.immich-ml
       nixfiles.features.llama-cpp-rpc-server

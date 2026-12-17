@@ -5,7 +5,6 @@
       nixfiles,
       config,
       lib,
-      options,
       pkgs,
       ...
     }:
@@ -120,293 +119,288 @@
       };
     in
     {
-      config = lib.mkMerge [
-        {
-          # python3: kcolorscheme apply.py post-hook.
-          home.packages = [
-            pkgs.ddcutil
-            pkgs.python3
-            # For fosskar/displays plugin.
-            pkgs.wlr-randr
-            pkgs.wl-mirror
-            pkgs.wdisplays
-          ];
+      # python3: kcolorscheme apply.py post-hook.
+      home.packages = [
+        pkgs.ddcutil
+        pkgs.python3
+        # For fosskar/displays plugin.
+        pkgs.wlr-randr
+        pkgs.wl-mirror
+        pkgs.wdisplays
+      ];
 
-          # Upstream HM unit omits Type=notify; needed so dependents wait for the tray watcher.
-          systemd.user.services.noctalia.Service.Type = "notify";
+      # Upstream HM unit omits Type=notify; needed so dependents wait for the tray watcher.
+      systemd.user.services.noctalia.Service.Type = "notify";
 
-          programs.noctalia = {
-            enable = lib.mkDefault true;
-            package = pkgs.noctalia;
-            systemd.enable = lib.mkDefault true;
-            customPalettes.grey-teal = palette;
+      programs.noctalia = {
+        enable = lib.mkDefault true;
+        package = pkgs.noctalia;
+        systemd.enable = lib.mkDefault true;
+        customPalettes.grey-teal = palette;
 
-            settings = {
-              shell = {
-                launch_apps_as_systemd_services = lib.mkDefault true;
-                lang = lib.mkDefault "en";
-                font_family = lib.mkDefault theme.fonts.sans;
-                date_format = lib.mkDefault "%d.%m.%y";
-                polkit_agent = lib.mkDefault true;
-                screen_time_enabled = lib.mkDefault true;
-                screen_corners.enabled = lib.mkDefault true;
-                umbriel_overview_type_to_launch_enabled = lib.mkDefault true;
-                umbriel_audio_provider_enabled = lib.mkDefault true;
-                settings_show_advanced = lib.mkDefault true;
-                readline_shortcuts = lib.mkDefault true;
-                greeter_sync.auto_sync = lib.mkDefault true;
-                panel = {
-                  transparency_mode = lib.mkDefault "soft";
-                  open_near_click_control_center = lib.mkDefault true;
-                  session_placement = lib.mkDefault "floating";
-                  session_position = lib.mkDefault "center";
-                };
-              };
+        settings = {
+          shell = {
+            launch_apps_as_systemd_services = lib.mkDefault true;
+            lang = lib.mkDefault "en";
+            font_family = lib.mkDefault theme.fonts.sans;
+            date_format = lib.mkDefault "%d.%m.%y";
+            polkit_agent = lib.mkDefault true;
+            screen_time_enabled = lib.mkDefault true;
+            screen_corners.enabled = lib.mkDefault true;
+            umbriel_overview_type_to_launch_enabled = lib.mkDefault true;
+            umbriel_audio_provider_enabled = lib.mkDefault true;
+            settings_show_advanced = lib.mkDefault true;
+            readline_shortcuts = lib.mkDefault true;
+            greeter_sync.auto_sync = lib.mkDefault true;
+            panel = {
+              transparency_mode = lib.mkDefault "soft";
+              open_near_click_control_center = lib.mkDefault true;
+              session_placement = lib.mkDefault "floating";
+              session_position = lib.mkDefault "center";
+            };
+          };
 
-              osd = {
-                position = lib.mkDefault "center_right";
-                # sliders are vertical, so their placement comes from position_vertical
-                position_vertical = lib.mkDefault "center_right";
-                orientation = lib.mkDefault "vertical";
-                background_opacity = lib.mkDefault 0.80;
-                follow_focused_output = lib.mkDefault true;
-                kinds = {
-                  lock_keys = lib.mkDefault false;
-                  keyboard_layout = lib.mkDefault false;
-                  media = lib.mkDefault false;
-                };
-              };
+          osd = {
+            position = lib.mkDefault "center_right";
+            # sliders are vertical, so their placement comes from position_vertical
+            position_vertical = lib.mkDefault "center_right";
+            orientation = lib.mkDefault "vertical";
+            background_opacity = lib.mkDefault 0.80;
+            follow_focused_output = lib.mkDefault true;
+            kinds = {
+              lock_keys = lib.mkDefault false;
+              keyboard_layout = lib.mkDefault false;
+              media = lib.mkDefault false;
+            };
+          };
 
-              theme = {
-                source = lib.mkDefault "custom";
-                custom_palette = lib.mkDefault "grey-teal";
-                templates = {
-                  # Exclude gtk/btop/wezterm: themed in Nix, templates would overwrite HM files.
-                  builtin_ids = [
-                    "qt"
-                    "kcolorscheme"
-                  ];
-                  community_ids = [
-                    "zathura"
-                    "papirus-icons"
-                  ];
-                  user.luciole = {
-                    input_path = "${
-                      inputs.luciole.packages.${pkgs.stdenv.hostPlatform.system}.default
-                    }/share/luciole/templates/colors.toml";
-                    output_path = "$XDG_CONFIG_HOME/luciole/colors.toml";
-                  };
-                };
-              };
-
-              bar = {
-                order = [ "main" ];
-                main = {
-                  enabled = lib.mkDefault true;
-                  background_opacity = lib.mkDefault 0.7;
-                  margin_ends = lib.mkDefault 10;
-                  margin_edge = lib.mkDefault 5;
-                  widget_spacing = lib.mkDefault 10;
-                  start = [
-                    "control-center"
-                    "workspaces"
-                    "disk"
-                    "ram"
-                    "cpu"
-                    "cpu-temp"
-                    "gpu-temp"
-                  ];
-                  center = [
-                    "clock"
-                    "weather"
-                  ];
-                  end = [
-                    "tray"
-                    "tray-volume-spacer"
-                    "input-volume"
-                    "output-volume"
-                    "displays"
-                    "brightness"
-                    "network"
-                    "bluetooth"
-                    "battery"
-                    "notifications"
-                    "caffeine"
-                    "session"
-                  ];
-                };
-              };
-
-              backdrop = {
-                enabled = lib.mkDefault true;
-              };
-
-              plugins = {
-                enabled = [
-                  "fosskar/displays"
-                ];
-                source = [
-                  {
-                    kind = "path";
-                    name = "nixfiles";
-                    location = ./plugins;
-                  }
-                ];
-              };
-
-              widget = {
-                displays = {
-                  type = "fosskar/displays:indicator";
-                };
-                clock = {
-                  anchor = lib.mkDefault true;
-                  format = lib.mkDefault "{:%H:%M}\\n{:%d.%m.%y}";
-                };
-                workspaces = {
-                  label_source = lib.mkDefault "name";
-                  hide_when_empty = lib.mkDefault true;
-                  empty_color = lib.mkDefault "on_surface_variant";
-                };
-                disk = {
-                  type = "sysmon";
-                  stat = "disk_used_pct";
-                };
-                ram = {
-                  type = "sysmon";
-                  stat = "ram_pct";
-                };
-                cpu = {
-                  type = "sysmon";
-                  stat = "cpu_usage";
-                };
-                cpu-temp = {
-                  type = "sysmon";
-                  stat = "cpu_temp";
-                };
-                gpu-temp = {
-                  type = "sysmon";
-                  stat = "gpu_temp";
-                };
-                input-volume = {
-                  type = "volume";
-                  device = "input";
-                  peek = lib.mkDefault true;
-                };
-                output-volume = {
-                  type = "volume";
-                  device = "output";
-                  peek = lib.mkDefault true;
-                };
-                brightness.peek = lib.mkDefault true;
-                tray-volume-spacer = {
-                  type = "spacer";
-                  length = lib.mkDefault 20;
-                };
-                tray.drawer = lib.mkDefault false;
-                network.peek = lib.mkDefault true;
-                notifications.hide_when_no_unread = lib.mkDefault false;
-                session.color = lib.mkDefault "error";
-              };
-
-              idle.behavior = {
-                screen-off = {
-                  enabled = lib.mkDefault true;
-                  timeout = lib.mkDefault 300;
-                  action = "screen_off";
-                };
-                lock = {
-                  enabled = lib.mkDefault true;
-                  timeout = lib.mkDefault 1800;
-                  action = "lock";
-                };
-                suspend = {
-                  enabled = lib.mkDefault true;
-                  timeout = lib.mkDefault 3600;
-                  action = "suspend";
-                  lock_before_suspend = lib.mkDefault true;
-                };
-              };
-
-              battery.device.hidpp_battery_0.warning_threshold = lib.mkDefault 15;
-
-              brightness.enable_ddcutil = lib.mkDefault true;
-
-              bluetooth.connection_notifications = lib.mkDefault true;
-
-              calendar = {
-                enabled = lib.mkDefault true;
-                refresh_minutes = lib.mkDefault 15;
-              };
-
-              lockscreen = {
-                allow_empty_password = lib.mkDefault true;
-                blurred_desktop = lib.mkDefault true;
-                tint_intensity = lib.mkDefault 0.50;
-                dnd = lib.mkDefault true;
-              };
-
-              # Per-output widget coordinates live in machines/<machine>/displays.nix.
-              lockscreen_widgets.enabled = lib.mkDefault true;
-
-              location.auto_locate = lib.mkDefault true;
-
-              wallpaper.directory = lib.mkDefault "${config.home.homeDirectory}/Pictures/Wallpapers";
-
-              weather = {
-                enabled = lib.mkDefault true;
-              };
-
-              notification = {
-                position = lib.mkDefault "top_right";
-                background_opacity = lib.mkDefault 0.80;
-                follow_focused_output = lib.mkDefault true;
+          theme = {
+            source = lib.mkDefault "custom";
+            custom_palette = lib.mkDefault "grey-teal";
+            templates = {
+              # Exclude gtk/btop/wezterm: themed in Nix, templates would overwrite HM files.
+              builtin_ids = [
+                "qt"
+                "kcolorscheme"
+              ];
+              community_ids = [
+                "zathura"
+                "papirus-icons"
+              ];
+              user.luciole = {
+                input_path = "${
+                  inputs.luciole.packages.${pkgs.stdenv.hostPlatform.system}.default
+                }/share/luciole/templates/colors.toml";
+                output_path = "$XDG_CONFIG_HOME/luciole/colors.toml";
               };
             };
           };
 
-          # Prepend mutable UI-saved kanshi profiles so they shadow declarative ones.
-          services.kanshi.settings = lib.mkBefore [
-            { include = "${config.xdg.configHome}/kanshi/noctalia.conf"; }
-          ];
+          bar = {
+            order = [ "main" ];
+            main = {
+              enabled = lib.mkDefault true;
+              background_opacity = lib.mkDefault 0.7;
+              margin_ends = lib.mkDefault 10;
+              margin_edge = lib.mkDefault 5;
+              widget_spacing = lib.mkDefault 10;
+              start = [
+                "control-center"
+                "workspaces"
+                "disk"
+                "ram"
+                "cpu"
+                "cpu-temp"
+                "gpu-temp"
+              ];
+              center = [
+                "clock"
+                "weather"
+              ];
+              end = [
+                "tray"
+                "tray-volume-spacer"
+                "input-volume"
+                "output-volume"
+                "displays"
+                "brightness"
+                "network"
+                "bluetooth"
+                "battery"
+                "notifications"
+                "caffeine"
+                "session"
+              ];
+            };
+          };
 
-          # kanshi fails to start when an included file is missing; seed it empty.
-          home.activation.seedNoctaliaKanshiConf = lib.mkIf config.services.kanshi.enable (
-            lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-              if [ ! -f "${config.xdg.configHome}/kanshi/noctalia.conf" ]; then
-                run mkdir -p "${config.xdg.configHome}/kanshi"
-                run touch "${config.xdg.configHome}/kanshi/noctalia.conf"
-              fi
-            ''
-          );
-        }
-        (lib.optionalAttrs (options.programs ? umbriel) {
-          programs.umbriel.settings = {
-            keybinds = shellUmbrielBinds;
-            window_rule = [
-              {
-                match.app_id = "^dev\\.noctalia\\.Noctalia(\\.Settings)?$";
-                default_floating = true;
-                default_floating_size_px = {
-                  width = 1080;
-                  height = 920;
-                };
-              }
+          backdrop = {
+            enabled = lib.mkDefault true;
+          };
+
+          plugins = {
+            enabled = [
+              "fosskar/displays"
             ];
-            layer_rule = [
+            source = [
               {
-                match.namespace = "^noctalia-(bar-[^\"]+|notification|dock|panel|attached-panel|osd|desktop-widget-[^\"]*)$";
-                blur = true;
-                blur_ignore_alpha = 0.5;
-                blur_popups = true;
-              }
-              # panels open over windows, so they blur live content instead of the cached wallpaper
-              {
-                match.namespace = "^noctalia-(notification|dock|panel|attached-panel|osd)$";
-                blur_optimized = false;
+                kind = "path";
+                name = "nixfiles";
+                location = ./plugins;
               }
             ];
           };
-        })
+
+          widget = {
+            displays = {
+              type = "fosskar/displays:indicator";
+            };
+            clock = {
+              anchor = lib.mkDefault true;
+              format = lib.mkDefault "{:%H:%M}\\n{:%d.%m.%y}";
+            };
+            workspaces = {
+              label_source = lib.mkDefault "name";
+              hide_when_empty = lib.mkDefault true;
+              empty_color = lib.mkDefault "on_surface_variant";
+            };
+            disk = {
+              type = "sysmon";
+              stat = "disk_used_pct";
+            };
+            ram = {
+              type = "sysmon";
+              stat = "ram_pct";
+            };
+            cpu = {
+              type = "sysmon";
+              stat = "cpu_usage";
+            };
+            cpu-temp = {
+              type = "sysmon";
+              stat = "cpu_temp";
+            };
+            gpu-temp = {
+              type = "sysmon";
+              stat = "gpu_temp";
+            };
+            input-volume = {
+              type = "volume";
+              device = "input";
+              peek = lib.mkDefault true;
+            };
+            output-volume = {
+              type = "volume";
+              device = "output";
+              peek = lib.mkDefault true;
+            };
+            brightness.peek = lib.mkDefault true;
+            tray-volume-spacer = {
+              type = "spacer";
+              length = lib.mkDefault 20;
+            };
+            tray.drawer = lib.mkDefault false;
+            network.peek = lib.mkDefault true;
+            notifications.hide_when_no_unread = lib.mkDefault false;
+            session.color = lib.mkDefault "error";
+          };
+
+          idle.behavior = {
+            screen-off = {
+              enabled = lib.mkDefault true;
+              timeout = lib.mkDefault 300;
+              action = "screen_off";
+            };
+            lock = {
+              enabled = lib.mkDefault true;
+              timeout = lib.mkDefault 1800;
+              action = "lock";
+            };
+            suspend = {
+              enabled = lib.mkDefault true;
+              timeout = lib.mkDefault 3600;
+              action = "suspend";
+              lock_before_suspend = lib.mkDefault true;
+            };
+          };
+
+          battery.device.hidpp_battery_0.warning_threshold = lib.mkDefault 15;
+
+          brightness.enable_ddcutil = lib.mkDefault true;
+
+          bluetooth.connection_notifications = lib.mkDefault true;
+
+          calendar = {
+            enabled = lib.mkDefault true;
+            refresh_minutes = lib.mkDefault 15;
+          };
+
+          lockscreen = {
+            allow_empty_password = lib.mkDefault true;
+            blurred_desktop = lib.mkDefault true;
+            tint_intensity = lib.mkDefault 0.50;
+            dnd = lib.mkDefault true;
+          };
+
+          # Per-output widget coordinates live in machines/<machine>/displays.nix.
+          lockscreen_widgets.enabled = lib.mkDefault true;
+
+          location.auto_locate = lib.mkDefault true;
+
+          wallpaper.directory = lib.mkDefault "${config.home.homeDirectory}/Pictures/Wallpapers";
+
+          weather = {
+            enabled = lib.mkDefault true;
+          };
+
+          notification = {
+            position = lib.mkDefault "top_right";
+            background_opacity = lib.mkDefault 0.80;
+            follow_focused_output = lib.mkDefault true;
+          };
+        };
+      };
+
+      # Prepend mutable UI-saved kanshi profiles so they shadow declarative ones.
+      services.kanshi.settings = lib.mkBefore [
+        { include = "${config.xdg.configHome}/kanshi/noctalia.conf"; }
       ];
+
+      # kanshi fails to start when an included file is missing; seed it empty.
+      home.activation.seedNoctaliaKanshiConf = lib.mkIf config.services.kanshi.enable (
+        lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+          if [ ! -f "${config.xdg.configHome}/kanshi/noctalia.conf" ]; then
+            run mkdir -p "${config.xdg.configHome}/kanshi"
+            run touch "${config.xdg.configHome}/kanshi/noctalia.conf"
+          fi
+        ''
+      );
+
+      programs.umbriel.settings = {
+        keybinds = shellUmbrielBinds;
+        window_rule = [
+          {
+            match.app_id = "^dev\\.noctalia\\.Noctalia(\\.Settings)?$";
+            default_floating = true;
+            default_floating_size_px = {
+              width = 1080;
+              height = 920;
+            };
+          }
+        ];
+        layer_rule = [
+          {
+            match.namespace = "^noctalia-(bar-[^\"]+|notification|dock|panel|attached-panel|osd|desktop-widget-[^\"]*)$";
+            blur = true;
+            blur_ignore_alpha = 0.5;
+            blur_popups = true;
+          }
+          # panels open over windows, so they blur live content instead of the cached wallpaper
+          {
+            match.namespace = "^noctalia-(notification|dock|panel|attached-panel|osd)$";
+            blur_optimized = false;
+          }
+        ];
+      };
     };
 }

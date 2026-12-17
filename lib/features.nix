@@ -174,6 +174,25 @@ let
       };
     };
 
+  allDeclaredUnits = attrValues cfg.features ++ attrValues cfg.profiles;
+
+  inactiveSinksModules =
+    class: activeUnits:
+    let
+      activeSet = listToAttrs (
+        map (u: {
+          name = u.__name;
+          value = true;
+        }) activeUnits
+      );
+      inactive = filter (u: !(activeSet ? ${u.__name})) allDeclaredUnits;
+      paths = lib.unique (concatMap (u: u.optionPaths.${class} or [ ]) inactive);
+    in
+    map (p: {
+      key = "nixfiles:sink:${class}:${p}";
+      options = lib.setAttrByPath (splitString "." p) (lib.mkSinkUndeclaredOptions { });
+    }) paths;
+
   compileFeatureSlice = class: feat: {
     key = "nixfiles:${feat.__kind or "feature"}:${feat.__name}:${class}";
     imports = [ feat.${class} ];
@@ -197,7 +216,8 @@ let
           imports =
             map (compileFeatureSlice "homeManager") hmFeatures
             ++ optional (sharedUser != null) sharedUser.homeManager
-            ++ [ uCfg.homeManager ];
+            ++ [ uCfg.homeManager ]
+            ++ inactiveSinksModules "homeManager" hmFeatures;
         }
       ) host.users;
     in
@@ -225,7 +245,8 @@ let
           ++ optionals hasUsers [
             (mkEmbeddedHomeManager false)
             (resolveHostUsersModule host)
-          ];
+          ]
+          ++ inactiveSinksModules "nixos" osFeatures;
       }
     else if host.class == "darwin" then
       {
@@ -236,12 +257,16 @@ let
           ++ optionals hasUsers [
             (mkEmbeddedHomeManager true)
             (resolveHostUsersModule host)
-          ];
+          ]
+          ++ inactiveSinksModules "darwin" osFeatures;
       }
     else
       {
         key = "nixfiles:host:${hostName}:systemManager";
-        imports = map (compileFeatureSlice "systemManager") osFeatures ++ [ host.systemManager ];
+        imports =
+          map (compileFeatureSlice "systemManager") osFeatures
+          ++ [ host.systemManager ]
+          ++ inactiveSinksModules "systemManager" osFeatures;
       };
 
   refListOption =
@@ -294,7 +319,7 @@ let
   mkUnitType =
     kind:
     types.submodule (
-      { name, ... }:
+      { name, config, ... }:
       {
         options = osSliceOptions kind // {
           __kind = mkOption {
@@ -321,6 +346,79 @@ let
             type = types.attrsOf types.raw;
             default = { };
             description = "Shared metadata published by this ${kind} (ports, URLs, models, palettes, souls, skills).";
+          };
+
+          optionPaths = mkOption {
+            type = types.submodule {
+              options = {
+                nixos = mkOption {
+                  type = types.listOf types.str;
+                  default = [ ];
+                  description = "Dot-separated NixOS option roots owned by this ${kind}; replaced with a no-op sink when inactive.";
+                };
+                darwin = mkOption {
+                  type = types.listOf types.str;
+                  default = [ ];
+                  description = "Dot-separated nix-darwin option roots owned by this ${kind}; replaced with a no-op sink when inactive.";
+                };
+                systemManager = mkOption {
+                  type = types.listOf types.str;
+                  default = [ ];
+                  description = "Dot-separated system-manager option roots owned by this ${kind}; replaced with a no-op sink when inactive.";
+                };
+                homeManager = mkOption {
+                  type = types.listOf types.str;
+                  default = [ ];
+                  description = "Dot-separated Home Manager option roots owned by this ${kind}; replaced with a no-op sink when inactive.";
+                };
+              };
+            };
+            default = { };
+            description = "External option roots declared by this ${kind} so other features can set them without `options ?` guards.";
+          };
+
+          configure = mkOption {
+            type = types.nullOr (types.functionTo types.attrs);
+            default = null;
+            description = "Optional function accepting feature arguments (`(nixfiles.features.<name> arg)`), returning an inline slice record (`nixos`, `homeManager`, `exports`, `includes`, ...).";
+          };
+
+          __functor = mkOption {
+            type = types.raw;
+            internal = true;
+            readOnly = true;
+            default =
+              unitSelf: arg:
+              if config.configure == null then
+                throw "nixfiles.${kind}s.${name}: does not accept arguments (define `configure` on it first)"
+              else
+                let
+                  configured = config.configure arg;
+                  argTag =
+                    if isString arg then
+                      arg
+                    else
+                      let
+                        jsonTry = builtins.tryEval (builtins.toJSON arg);
+                      in
+                      if jsonTry.success then
+                        builtins.substring 0 12 (builtins.hashString "sha256" jsonTry.value)
+                      else
+                        "call";
+                in
+                {
+                  __kind = kind;
+                  __name = "${name}:${argTag}";
+                  includes = [ unitSelf ] ++ (configured.includes or [ ]);
+                  nixos = configured.nixos or { };
+                  darwin = configured.darwin or { };
+                  wsl = configured.wsl or { };
+                  systemManager = configured.systemManager or { };
+                  homeManager = configured.homeManager or { };
+                  exports = mapAttrs (_: v: if isFunction v then [ v ] else v) (configured.exports or { });
+                  meta = configured.meta or { };
+                  optionPaths = { };
+                };
           };
         };
       }
@@ -433,7 +531,7 @@ let
     }
   );
 
-  machinesDir = ../../machines;
+  machinesDir = ../machines;
   machineHostImports =
     let
       entries = if builtins.pathExists machinesDir then builtins.readDir machinesDir else { };
@@ -445,7 +543,7 @@ let
     map (f: machinesDir + "/${f}") topFiles
     ++ filter builtins.pathExists (map (d: machinesDir + "/${d}/host.nix") dirs);
 
-  openwrtDevicesDir = ../../openwrt/devices;
+  openwrtDevicesDir = ../openwrt/devices;
   openwrtHostImports =
     let
       entries = if builtins.pathExists openwrtDevicesDir then builtins.readDir openwrtDevicesDir else { };
@@ -553,7 +651,8 @@ let
             };
           }
           home.homeManager
-        ];
+        ]
+        ++ inactiveSinksModules "homeManager" hmFeatures;
     };
 in
 {

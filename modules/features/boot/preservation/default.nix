@@ -1,5 +1,7 @@
 {
   nixfiles.features.preservation = {
+    optionPaths.nixos = [ "preservation" ];
+
     nixos =
       {
         config,

@@ -1,4 +1,6 @@
 _: {
+  nixfiles.features.llm.optionPaths.homeManager = [ "llm" ];
+
   nixfiles.features.llm.nixos = {
     clan.core.vars.generators.kagi = {
       share = true;

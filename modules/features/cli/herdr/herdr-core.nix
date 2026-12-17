@@ -1,9 +1,16 @@
 {
+  nixfiles.features.herdr-core.configure =
+    {
+      machines ? [ ],
+    }:
+    {
+      homeManager.programs.herdr-core.machines = machines;
+    };
+
   nixfiles.features.herdr-core.homeManager =
     {
       config,
       inputs,
-      options,
       pkgs,
       lib,
       ...
@@ -32,9 +39,7 @@
           "herdr-core/templates".source = ./templates;
         };
 
-        llm = lib.optionalAttrs (options.llm or { } ? externalSkills) {
-          externalSkills.herdr-core = "${herdr-core}/share/skills/herdr-core/herdr-core/SKILL.md";
-        };
+        llm.externalSkills.herdr-core = "${herdr-core}/share/skills/herdr-core/herdr-core/SKILL.md";
 
         # Core stores remote IDs in machines.json, so register missing targets via retrying SSH unit.
         systemd.user.services.herdr-core-machines = lib.mkIf (machines != [ ]) {

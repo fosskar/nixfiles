@@ -1,6 +1,8 @@
 { inputs, ... }:
 {
   nixfiles.features.umbriel = {
+    optionPaths.homeManager = [ "programs.umbriel" ];
+
     nixos = {
       imports = [ inputs.umbriel.nixosModules.default ];
 

@@ -25,7 +25,6 @@ _: {
   nixfiles.features.workspace-client.homeManager =
     {
       lib,
-      options,
       pkgs,
       nixfiles,
       ...
@@ -54,69 +53,64 @@ _: {
       '';
     in
     {
-      config = lib.mkMerge [
-        {
-          home.packages = [ workspace-claim ];
+      home.packages = [ workspace-claim ];
 
-          # Per-client %L forwards are fanned out by host-socket-relay.nix to the active client.
-          programs.ssh.settings = {
-            "workspace" = {
-              HostName = workspaceHost;
-              User = "simon";
-              ConnectTimeout = 5;
-              ConnectionAttempts = 1;
-              ForwardAgent = "yes";
-              LocalForward = [ "54545 localhost:54545" ];
-              ServerAliveInterval = 15;
-              ServerAliveCountMax = 3;
-            };
-            "workspace-relay" = {
-              HostName = workspaceHost;
-              User = "simon";
-              ConnectTimeout = 5;
-              ConnectionAttempts = 1;
-              ControlMaster = "auto";
-              ControlPath = ctl;
-              # Disable ControlPersist so systemd tracks ExecStart instead of a forked master.
-              ControlPersist = "no";
-              ExitOnForwardFailure = "yes";
-              SessionType = "none";
-              ServerAliveInterval = 5;
-              ServerAliveCountMax = 3;
-              RemoteForward = [
-                "/run/user/1000/fwd/%L.gpg-extra /run/user/1000/gnupg/S.gpg-agent.extra"
-                "/run/user/1000/fwd/%L.ssh-agent /run/user/1000/gnupg/S.gpg-agent.ssh"
-                "/run/user/1000/fwd/%L.remote-portal /run/user/1000/remote-portal.sock"
-              ];
-            };
-          };
+      # Per-client %L forwards are fanned out by host-socket-relay.nix to the active client.
+      programs.ssh.settings = {
+        "workspace" = {
+          HostName = workspaceHost;
+          User = "simon";
+          ConnectTimeout = 5;
+          ConnectionAttempts = 1;
+          ForwardAgent = "yes";
+          LocalForward = [ "54545 localhost:54545" ];
+          ServerAliveInterval = 15;
+          ServerAliveCountMax = 3;
+        };
+        "workspace-relay" = {
+          HostName = workspaceHost;
+          User = "simon";
+          ConnectTimeout = 5;
+          ConnectionAttempts = 1;
+          ControlMaster = "auto";
+          ControlPath = ctl;
+          # Disable ControlPersist so systemd tracks ExecStart instead of a forked master.
+          ControlPersist = "no";
+          ExitOnForwardFailure = "yes";
+          SessionType = "none";
+          ServerAliveInterval = 5;
+          ServerAliveCountMax = 3;
+          RemoteForward = [
+            "/run/user/1000/fwd/%L.gpg-extra /run/user/1000/gnupg/S.gpg-agent.extra"
+            "/run/user/1000/fwd/%L.ssh-agent /run/user/1000/gnupg/S.gpg-agent.ssh"
+            "/run/user/1000/fwd/%L.remote-portal /run/user/1000/remote-portal.sock"
+          ];
+        };
+      };
 
-          systemd.user.services.workspace-relay = {
-            Unit = {
-              Description = "forward local agents to the workspace";
-              After = [ "network-online.target" ];
-              Wants = [ "network-online.target" ];
-            };
-            Service = {
-              # Clear stale control socket so ControlMaster=auto still multiplexes.
-              ExecStartPre = "${pkgs.coreutils}/bin/rm -f ${ctl}";
-              ExecStart = "${ssh} -NT workspace-relay";
-              Restart = "always";
-              RestartSec = 10;
-              # Back off to 5m when unreachable; resume hook above resets backoff on wake.
-              RestartSteps = 5;
-              RestartMaxDelaySec = 300;
-            };
-            Install.WantedBy = [ "default.target" ];
-          };
-        }
-        (lib.optionalAttrs (options.programs ? noctalia) {
-          programs.noctalia.settings.hooks = {
-            started = lib.getExe workspace-claim;
-            session_unlocked = lib.getExe workspace-claim;
-            session_locked = "${lib.getExe workspace-claim} --release";
-          };
-        })
-      ];
+      systemd.user.services.workspace-relay = {
+        Unit = {
+          Description = "forward local agents to the workspace";
+          After = [ "network-online.target" ];
+          Wants = [ "network-online.target" ];
+        };
+        Service = {
+          # Clear stale control socket so ControlMaster=auto still multiplexes.
+          ExecStartPre = "${pkgs.coreutils}/bin/rm -f ${ctl}";
+          ExecStart = "${ssh} -NT workspace-relay";
+          Restart = "always";
+          RestartSec = 10;
+          # Back off to 5m when unreachable; resume hook above resets backoff on wake.
+          RestartSteps = 5;
+          RestartMaxDelaySec = 300;
+        };
+        Install.WantedBy = [ "default.target" ];
+      };
+
+      programs.noctalia.settings.hooks = {
+        started = lib.getExe workspace-claim;
+        session_unlocked = lib.getExe workspace-claim;
+        session_locked = "${lib.getExe workspace-claim} --release";
+      };
     };
 }

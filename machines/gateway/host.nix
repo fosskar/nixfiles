@@ -10,7 +10,7 @@
       nixfiles.features.btrfs
       nixfiles.features.preservation
       nixfiles.features.grub
-      nixfiles.features.tuned-virtual-guest
+      (nixfiles.features.tuned "virtual-guest")
       nixfiles.features.iroh-relay
     ];
 

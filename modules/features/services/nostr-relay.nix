@@ -1,6 +1,6 @@
 {
   nixfiles.features.nostr-relay.nixos =
-    { lib, options, ... }:
+    _:
     let
       listenAddress = "0.0.0.0";
       listenPort = 7777;
@@ -19,8 +19,7 @@
             logging.invalidEvents = false;
           };
         };
-      }
-      // lib.optionalAttrs (options ? preservation) {
+
         preservation.preserveAt."/persist".directories = [
           {
             directory = "/var/lib/strfry";

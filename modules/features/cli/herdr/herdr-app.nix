@@ -3,7 +3,6 @@
     {
       inputs,
       lib,
-      options,
       pkgs,
       nixfiles,
       ...
@@ -75,30 +74,25 @@
       '';
     in
     {
-      config = lib.mkMerge [
-        {
-          home.packages = [ herdr-app ];
+      home.packages = [ herdr-app ];
 
-          xdg.configFile = {
-            "herdr-app/themes/${nixfiles.features.theme.meta.name}.json".text = builtins.toJSON (
-              mkTheme theme.dark theme.ansi
-            );
-            "herdr-app/themes/${nixfiles.features.theme.meta.name}-light.json".text = builtins.toJSON (
-              mkTheme theme.light theme.light.ansi
-            );
-            "herdr-app/layouts/glass.json".source = glassLayout;
-          };
+      xdg.configFile = {
+        "herdr-app/themes/${nixfiles.features.theme.meta.name}.json".text = builtins.toJSON (
+          mkTheme theme.dark theme.ansi
+        );
+        "herdr-app/themes/${nixfiles.features.theme.meta.name}-light.json".text = builtins.toJSON (
+          mkTheme theme.light theme.light.ansi
+        );
+        "herdr-app/layouts/glass.json".source = glassLayout;
+      };
 
-          home.activation.herdrAppSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-            run ${forceSettings}
-          '';
-        }
-        (lib.optionalAttrs (options.programs ? umbriel) {
-          programs.umbriel.settings.keybinds."Mod+E" = {
-            action = "spawn focus-or-spawn herdr-app herdr-app";
-            repeat = false;
-          };
-        })
-      ];
+      home.activation.herdrAppSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        run ${forceSettings}
+      '';
+
+      programs.umbriel.settings.keybinds."Mod+E" = {
+        action = "spawn focus-or-spawn herdr-app herdr-app";
+        repeat = false;
+      };
     };
 }

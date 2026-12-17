@@ -1,4 +1,10 @@
 {
+  nixfiles.features.zfs.configure =
+    { arcMaxBytes }:
+    {
+      nixos.nixfiles.zfs.arcMaxBytes = arcMaxBytes;
+    };
+
   nixfiles.features.zfs.nixos =
     {
       config,
