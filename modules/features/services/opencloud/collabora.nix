@@ -1,6 +1,6 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
-  officeHost = "collabora.${config.flake.domains.local}";
+  officeHost = "collabora.${nixfiles.domains.local}";
 in
 {
   nixfiles.features.opencloud = {

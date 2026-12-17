@@ -1,13 +1,13 @@
 _: {
   nixfiles.features.starship.homeManager =
     {
-      self,
+      nixfiles,
       config,
       lib,
       ...
     }:
     let
-      theme = self.themes.${self.theme};
+      theme = nixfiles.features.theme.meta.active;
     in
     {
       home.sessionVariables.STARSHIP_CACHE = "${config.xdg.cacheHome}/starship";

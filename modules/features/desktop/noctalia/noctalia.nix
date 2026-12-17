@@ -2,7 +2,7 @@
 {
   nixfiles.features.noctalia.homeManager =
     {
-      self,
+      nixfiles,
       config,
       lib,
       options,
@@ -11,7 +11,7 @@
     }:
     let
       cfg = config.programs.noctalia;
-      theme = self.themes.${self.theme};
+      theme = nixfiles.features.theme.meta.active;
 
       shellBinds = {
         "Mod+Space" = {

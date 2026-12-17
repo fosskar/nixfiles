@@ -1,7 +1,7 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   serviceName = "nixbot";
-  publicHost = "${serviceName}.${config.flake.domains.public}";
+  publicHost = "${serviceName}.${nixfiles.domains.public}";
 in
 {
   nixfiles.features.nixbot = {
@@ -84,7 +84,6 @@ in
 
     nixos =
       {
-        flake-self,
         config,
         inputs,
         lib,
@@ -143,11 +142,11 @@ in
             admins = [
               "github:fosskar"
               # authelia opaque sub for the simon account
-              "oidc:auth.${flake-self.domains.public}:d5103b45-c922-48f0-98fe-b9e249e32885"
+              "oidc:auth.${nixfiles.domains.public}:d5103b45-c922-48f0-98fe-b9e249e32885"
             ];
 
             # group:admin only: private build logs can leak secrets
-            privateRepoViewers."*" = [ "oidc:auth.${flake-self.domains.public}:group:admin" ];
+            privateRepoViewers."*" = [ "oidc:auth.${nixfiles.domains.public}:group:admin" ];
             buildSystems = lib.mkDefault (
               [ pkgs.stdenv.hostPlatform.system ] ++ config.boot.binfmt.emulatedSystems
             );
@@ -190,7 +189,7 @@ in
             oidc = {
               enable = true;
               name = "Authelia";
-              discoveryUrl = "https://auth.${flake-self.domains.public}/.well-known/openid-configuration";
+              discoveryUrl = "https://auth.${nixfiles.domains.public}/.well-known/openid-configuration";
               clientId = "nixbot";
               clientSecretFile = config.clan.core.vars.generators.nixbot-oidc.files."oauth-client-secret".path;
               scope = [

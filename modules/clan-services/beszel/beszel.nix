@@ -1,4 +1,4 @@
-{ self, ... }:
+{ nixfiles, ... }:
 {
   flake.clan.modules.beszel =
     { clanLib, ... }:
@@ -96,7 +96,6 @@
           {
             nixosModule =
               {
-                flake-self,
                 config,
                 lib,
                 pkgs,
@@ -105,7 +104,7 @@
               let
                 clientMachines = lib.attrNames (roles.client.machines or { });
                 beszelPort = 8090;
-                beszelDomain = "beszel.${flake-self.domains.local}";
+                beszelDomain = "beszel.${nixfiles.domains.local}";
 
                 beszelClientSystems = map (
                   machine:
@@ -155,7 +154,7 @@
                 reachableHosts =
                   agent: machine:
                   let
-                    allowedLan = self.lanAddress agent machine;
+                    allowedLan = nixfiles.lanAddress agent machine;
                   in
                   lib.filter (host: !isPrivateIPv4 host || host == allowedLan) (exportedHosts machine);
 

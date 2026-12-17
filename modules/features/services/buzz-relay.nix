@@ -1,6 +1,6 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
-  publicHost = "buzz.${config.flake.domains.public}";
+  publicHost = "buzz.${nixfiles.domains.public}";
   # "/" returns 404 on plain GET (nostr endpoint); probe /health locally
   listenUrl = "http://127.0.0.1:3010";
   healthUrl = "${listenUrl}/health";

@@ -1,17 +1,19 @@
-{ config, ... }:
+{ nixfiles, ... }:
+let
+  port = 8178;
+  url = "http://127.0.0.1:${toString port}";
+  model = "whisper-large-v3-turbo";
+in
 {
-  flake.sttServer = {
-    port = 8178;
-    url = "http://127.0.0.1:${toString config.flake.sttServer.port}";
-    model = "whisper-large-v3-turbo";
-  };
 
   # faster-whisper instead of whisper.cpp, which splits sub-word tokens for silo
   nixfiles.features.sttServer = {
+    meta = { inherit port url model; };
+
     exports.gatus = [
       {
         name = "STT Server";
-        url = "${config.flake.sttServer.url}/health";
+        url = "${url}/health";
         conditions = [ "[STATUS] == 200" ];
         enabled = true;
         alerts = [ { type = "matrix"; } ];
@@ -24,10 +26,10 @@
         "admin" = [
           {
             "Whisper STT" = {
-              href = "https://stt.${config.flake.domains.local}";
+              href = "https://stt.${nixfiles.domains.local}";
               icon = "mdi-microphone";
               description = "speech to text, transcription";
-              siteMonitor = "${config.flake.sttServer.url}/health";
+              siteMonitor = "${url}/health";
             };
           }
         ];
@@ -37,13 +39,11 @@
     nixos =
       {
         cudaPkgs,
-        flake-self,
         lib,
         pkgs,
         ...
       }:
       let
-        inherit (flake-self.sttServer) port;
         server = cudaPkgs.writers.writePython3Bin "stt-server" {
           libraries = [
             cudaPkgs.python3Packages.faster-whisper
@@ -127,8 +127,8 @@
         };
 
         # the hermes sandboxes reach nixbox only on :443
-        services.caddy.virtualHosts."stt.${flake-self.domains.local}".extraConfig = ''
-          reverse_proxy ${flake-self.sttServer.url}
+        services.caddy.virtualHosts."stt.${nixfiles.domains.local}".extraConfig = ''
+          reverse_proxy ${url}
         '';
       };
   };

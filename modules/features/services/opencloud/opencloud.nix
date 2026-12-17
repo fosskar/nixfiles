@@ -1,6 +1,6 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
-  localHost = "cloud.${config.flake.domains.local}";
+  localHost = "cloud.${nixfiles.domains.local}";
   listenAddress = "127.0.0.1";
   listenPort = 9200;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
@@ -39,7 +39,6 @@ in
 
     nixos =
       {
-        flake-self,
         config,
         lib,
         options,
@@ -49,7 +48,7 @@ in
       let
         dataDir = config.services.opencloud.environment.STORAGE_USERS_POSIX_ROOT;
         webListenPort = 9201;
-        oidcIssuerUrl = "https://auth.${flake-self.domains.public}";
+        oidcIssuerUrl = "https://auth.${nixfiles.domains.public}";
 
         oidcOrigins = [ oidcIssuerUrl ];
 
@@ -96,7 +95,7 @@ in
               "'self'"
               "blob:"
             ];
-            frame-src = oidcOrigins ++ [ "https://collabora.${flake-self.domains.local}" ];
+            frame-src = oidcOrigins ++ [ "https://collabora.${nixfiles.domains.local}" ];
           };
         };
 
@@ -113,7 +112,7 @@ in
               "excalidraw"
             ]
         );
-        mapsHost = "maps.${flake-self.domains.local}";
+        mapsHost = "maps.${nixfiles.domains.local}";
       in
       {
         config = {
@@ -301,7 +300,7 @@ in
               WEBFINGER_ANDROID_OIDC_CLIENT_SCOPES = "openid profile email groups offline_access";
               WEBFINGER_IOS_OIDC_CLIENT_ID = "OpenCloudIOS";
               WEBFINGER_IOS_OIDC_CLIENT_SCOPES = "openid profile email groups offline_access";
-              WEB_OPTION_ACCOUNT_EDIT_LINK_HREF = "https://auth.${flake-self.domains.public}/settings";
+              WEB_OPTION_ACCOUNT_EDIT_LINK_HREF = "https://auth.${nixfiles.domains.public}/settings";
               WEB_OPTION_DISABLE_FEEDBACK_LINK = "true";
               WEB_OPTION_DISABLE_SPONSOR_LINK = "true";
 

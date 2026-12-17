@@ -18,7 +18,7 @@ _: {
       inputs,
       pkgs,
       lib,
-      self,
+      nixfiles,
       ...
     }:
     let
@@ -31,7 +31,7 @@ _: {
       ++ lib.optionals (config.programs.codex.enable or false) [ ".codex/skills" ]
       ++ lib.optionals (config.programs.opencode.enable or false) [ ".config/opencode/skills" ];
 
-      ownSkills = self.llm.skills;
+      ownSkills = nixfiles.features.llm.meta.skills;
       piSkills = removeAttrs ownSkills inputs.pi-pack.lib.skills;
       externalSkills = config.llm.externalSkills;
       skillEntries = lib.listToAttrs (

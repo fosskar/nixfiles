@@ -1,7 +1,7 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   serviceName = "dawarich";
-  localHost = "${serviceName}.${config.flake.domains.local}";
+  localHost = "${serviceName}.${nixfiles.domains.local}";
   listenAddress = "127.0.0.1";
   listenPort = 17190;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
@@ -36,7 +36,6 @@ in
 
     nixos =
       {
-        flake-self,
         config,
         pkgs,
         ...
@@ -110,9 +109,9 @@ in
           redis.createLocally = true;
 
           smtp = {
-            host = flake-self.smtp.host;
-            port = flake-self.smtp.port;
-            fromAddress = flake-self.smtp.from;
+            host = nixfiles.features.smtp.meta.host;
+            port = nixfiles.features.smtp.meta.port;
+            fromAddress = nixfiles.features.smtp.meta.from;
           };
 
           extraEnvFiles = [
@@ -126,7 +125,7 @@ in
             TIME_ZONE = "Europe/Berlin";
 
             OIDC_CLIENT_ID = "dawarich";
-            OIDC_ISSUER = "https://auth.${flake-self.domains.public}";
+            OIDC_ISSUER = "https://auth.${nixfiles.domains.public}";
             OIDC_REDIRECT_URI = "https://${localHost}/users/auth/openid_connect/callback";
             OIDC_PKCE_ENABLED = "true";
             OIDC_PROVIDER_NAME = "Authelia";

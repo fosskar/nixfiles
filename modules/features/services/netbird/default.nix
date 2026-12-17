@@ -1,6 +1,6 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
-  nbDomain = "nb.${config.flake.domains.public}";
+  nbDomain = "nb.${nixfiles.domains.public}";
 in
 {
   nixfiles.features.netbirdServerStack = {

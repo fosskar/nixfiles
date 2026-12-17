@@ -83,26 +83,21 @@ let
   evalExportEntries =
     hostCtx: entries: concatMap (entry: if isFunction entry then entry hostCtx else [ entry ]) entries;
 
-  hostContextFor =
-    hostName: host:
-    let
-      fallback = config.flake.hosts.${hostName} or { };
-      lan = if host.lan != null then host.lan else (fallback.lan or null);
-      wan = if host.wan != null then host.wan else (fallback.wan or null);
-      wan6 = if host.wan6 != null then host.wan6 else (fallback.wan6 or null);
-    in
-    {
-      name = hostName;
-      inherit (host)
-        system
-        class
-        clan
-        roaming
-        ;
-      inherit lan wan wan6;
-      address = if wan != null then wan else lan;
-      domains = config.flake.domains or { };
-    };
+  hostContextFor = hostName: host: {
+    name = hostName;
+    inherit (host)
+      system
+      class
+      clan
+      roaming
+      lan
+      srv
+      wan
+      wan6
+      ;
+    address = if host.wan != null then host.wan else host.lan;
+    domains = cfg.domains or { };
+  };
 
   activeFeaturesForHost =
     host:
@@ -166,6 +161,7 @@ let
         extraSpecialArgs = {
           inherit inputs self;
           flake-self = self;
+          inherit (self) nixfiles;
         };
 
         sharedModules = [
@@ -194,6 +190,7 @@ let
         extraSpecialArgs = {
           inherit inputs self;
           flake-self = self;
+          inherit (self) nixfiles;
         };
         sharedModules = [
           {
@@ -244,7 +241,9 @@ let
       hasUsers = host.users != { };
       nixosOrWsl = host.class == "nixos" || host.class == "wsl";
     in
-    if nixosOrWsl then
+    if host.class == "openwrt" || host.class == "device" then
+      { }
+    else if nixosOrWsl then
       {
         key = "nixfiles:host:${hostName}:${host.class}";
         imports =
@@ -335,6 +334,12 @@ let
             default = { };
             description = "Pure-data cross-host export producers keyed by channel (e.g. `gatus`, `homepage`).";
           };
+
+          meta = mkOption {
+            type = types.attrsOf types.raw;
+            default = { };
+            description = "Shared metadata published by this ${kind} (ports, URLs, models, palettes, souls, skills).";
+          };
         };
       }
     );
@@ -407,6 +412,8 @@ let
             "darwin"
             "wsl"
             "systemManager"
+            "openwrt"
+            "device"
           ];
           default = "nixos";
         };
@@ -420,10 +427,15 @@ let
         roaming = mkOption {
           type = types.bool;
           default = false;
-          description = "Whether this host roams outside the home LAN (excludes it from direct `flake.lanAddress` dialing).";
+          description = "Whether this host roams outside the home LAN (excludes it from direct `nixfiles.lanAddress` dialing).";
         };
 
         lan = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+        };
+
+        srv = mkOption {
           type = types.nullOr types.str;
           default = null;
         };
@@ -548,6 +560,14 @@ let
     in
     filter builtins.pathExists (map (d: machinesDir + "/${d}/host.nix") dirs);
 
+  openwrtDevicesDir = ../../openwrt/devices;
+  openwrtHostImports =
+    let
+      entries = if builtins.pathExists openwrtDevicesDir then builtins.readDir openwrtDevicesDir else { };
+      dirs = attrNames (filterAttrs (n: t: t == "directory" && !(hasPrefix "_" n)) entries);
+    in
+    filter builtins.pathExists (map (d: openwrtDevicesDir + "/${d}/host.nix") dirs);
+
   perHostExports = mapAttrs exportsForHost cfg.hosts;
   allExportChannels = lib.unique (concatMap attrNames (attrValues perHostExports));
   aggregatedExports = listToAttrs (
@@ -577,6 +597,7 @@ let
       specialArgs = {
         inherit inputs self;
         flake-self = self;
+        inherit (self) nixfiles;
       };
       modules = [
         {
@@ -599,6 +620,7 @@ let
       specialArgs = {
         inherit inputs self;
         flake-self = self;
+        inherit (self) nixfiles;
       };
       modules = [
         {
@@ -620,6 +642,7 @@ let
       extraSpecialArgs = {
         inherit inputs self;
         flake-self = self;
+        inherit (self) nixfiles;
       };
       modules = [
         { nixpkgs.hostPlatform = lib.mkDefault host.system; }
@@ -642,6 +665,7 @@ let
       extraSpecialArgs = {
         inherit inputs self;
         flake-self = self;
+        inherit (self) nixfiles;
       };
       modules =
         map (compileFeatureSlice "homeManager") hmFeatures
@@ -660,24 +684,9 @@ let
           home.homeManager
         ];
     };
-
-  hostAddressesFromNixfiles = filterAttrs (_: addrs: addrs != { }) (
-    mapAttrs (
-      _: h:
-      filterAttrs (_: v: v != null) {
-        inherit (h) lan wan wan6;
-      }
-    ) cfg.hosts
-  );
 in
 {
-  imports = machineHostImports;
-
-  options.flake.hosts = mkOption {
-    type = types.attrsOf (types.attrsOf types.str);
-    default = { };
-    description = "Per-host network addresses (`lan`, `wan`, `wan6`), populated from `nixfiles.hosts`.";
-  };
+  imports = machineHostImports ++ openwrtHostImports;
 
   options.nixfiles = {
     profiles = mkOption {
@@ -723,9 +732,6 @@ in
       _module.args.nixfiles = cfg;
 
       flake.nixfiles = cfg;
-
-      # Sync host network addresses declared on `nixfiles.hosts.<host>` into `flake.hosts`.
-      flake.hosts = hostAddressesFromNixfiles;
 
       # Hand `clan = true` hosts to clan-core as per-machine deferredModules.
       flake.clan.machines = mapAttrs (_: host: host.resolvedModule) (

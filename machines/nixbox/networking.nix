@@ -1,4 +1,4 @@
-{ flake-self, ... }:
+{ nixfiles, ... }:
 {
   # static lan nic below; facter would run dhcp on every other nic
   hardware.facter.detected.dhcp.enable = false;
@@ -8,16 +8,16 @@
 
     useDHCP = false;
     defaultGateway = {
-      address = flake-self.router.srv;
+      address = nixfiles.hosts.router.srv;
       interface = "enp36s0f0np0";
     };
-    nameservers = [ flake-self.router.srv ];
+    nameservers = [ nixfiles.hosts.router.srv ];
 
     interfaces.enp36s0f0np0 = {
       useDHCP = false;
       ipv4.addresses = [
         {
-          address = flake-self.hosts.nixbox.lan;
+          address = nixfiles.hosts.nixbox.lan;
           prefixLength = 24;
         }
       ];

@@ -1,16 +1,18 @@
-{ config, ... }:
+{ nixfiles, ... }:
+let
+  port = 8179;
+  url = "http://127.0.0.1:${toString port}";
+  model = "omnivoice";
+in
 {
-  flake.ttsServer = {
-    port = 8179;
-    url = "http://127.0.0.1:${toString config.flake.ttsServer.port}";
-    model = "omnivoice";
-  };
 
   nixfiles.features.ttsServer = {
+    meta = { inherit port url model; };
+
     exports.gatus = [
       {
         name = "TTS Server";
-        url = "${config.flake.ttsServer.url}/health";
+        url = "${url}/health";
         conditions = [ "[STATUS] == 200" ];
         enabled = true;
         alerts = [ { type = "matrix"; } ];
@@ -23,10 +25,10 @@
         "admin" = [
           {
             "OmniVoice TTS" = {
-              href = "https://tts.${config.flake.domains.local}";
+              href = "https://tts.${nixfiles.domains.local}";
               icon = "mdi-volume-high";
               description = "text to speech, voice, audio";
-              siteMonitor = "${config.flake.ttsServer.url}/health";
+              siteMonitor = "${url}/health";
             };
           }
         ];
@@ -36,14 +38,12 @@
     nixos =
       {
         cudaPkgs,
-        flake-self,
         lib,
         options,
         pkgs,
         ...
       }:
       let
-        inherit (flake-self.ttsServer) port;
         stateDir = "/var/lib/tts-server";
         omnivoice = cudaPkgs.python3Packages.buildPythonPackage {
           pname = "omnivoice";
@@ -163,8 +163,8 @@
           };
 
           # the hermes sandboxes reach nixbox only on :443
-          services.caddy.virtualHosts."tts.${flake-self.domains.local}".extraConfig = ''
-            reverse_proxy ${flake-self.ttsServer.url}
+          services.caddy.virtualHosts."tts.${nixfiles.domains.local}".extraConfig = ''
+            reverse_proxy ${url}
           '';
 
           clan.core.state.tts-server.folders = [ "${stateDir}/voices" ];

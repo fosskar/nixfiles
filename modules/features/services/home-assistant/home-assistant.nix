@@ -1,8 +1,8 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   port = 8123;
-  localHost = "ha.${config.flake.domains.local}";
-  publicHost = "ha.${config.flake.domains.public}";
+  localHost = "ha.${nixfiles.domains.local}";
+  publicHost = "ha.${nixfiles.domains.public}";
 in
 {
   nixfiles.features.homeAssistant = {
@@ -77,7 +77,6 @@ in
     nixos =
       {
         config,
-        flake-self,
         lib,
         pkgs,
         ...
@@ -103,7 +102,7 @@ in
         );
         dashboardArgs = {
           inherit rooms;
-          localDomain = flake-self.domains.local;
+          localDomain = nixfiles.domains.local;
         };
         dashboards = {
           dashboard-overview = {
@@ -214,7 +213,7 @@ in
             };
             auth_oidc = {
               client_id = "home-assistant";
-              discovery_url = "https://auth.${flake-self.domains.public}/.well-known/openid-configuration";
+              discovery_url = "https://auth.${nixfiles.domains.public}/.well-known/openid-configuration";
               display_name = "Authelia";
               # auth_oidc defaults admin role to "admins"
               roles = {

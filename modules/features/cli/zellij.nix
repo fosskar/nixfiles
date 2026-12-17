@@ -1,8 +1,8 @@
 _: {
   nixfiles.features.zellij.homeManager =
-    { self, ... }:
+    { nixfiles, ... }:
     let
-      t = self.themes.${self.theme};
+      t = nixfiles.features.theme.meta.active;
     in
     {
       programs.zellij = {

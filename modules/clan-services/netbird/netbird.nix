@@ -1,4 +1,4 @@
-{ self, ... }:
+{ self, nixfiles, ... }:
 {
   flake.clan.modules.netbird =
     {
@@ -61,7 +61,6 @@
             nixosModule =
               {
                 config,
-                flake-self,
                 pkgs,
                 ...
               }:
@@ -102,7 +101,7 @@
                   package = pkgs.netbird-combined;
                   authSecretFile = relaySecretPath;
                   encryptionKeyFile = encryptionKeyPath;
-                  ownerEmail = "admin@${flake-self.domains.public}";
+                  ownerEmail = "admin@${nixfiles.domains.public}";
                   ownerPasswordHashFile =
                     config.clan.core.vars.generators.netbird-server.files."owner-password-hash".path;
                 };

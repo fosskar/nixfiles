@@ -1,7 +1,7 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   serviceName = "feed";
-  localHost = "${serviceName}.${config.flake.domains.local}";
+  localHost = "${serviceName}.${nixfiles.domains.local}";
   listenAddress = "127.0.0.1";
   listenPort = 8787;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
@@ -36,7 +36,6 @@ in
 
     nixos =
       {
-        flake-self,
         config,
         pkgs,
         ...
@@ -105,7 +104,7 @@ in
             OAUTH2_PROVIDER = "oidc";
             OAUTH2_CLIENT_ID = "miniflux";
             OAUTH2_REDIRECT_URL = "https://${localHost}/oauth2/oidc/callback";
-            OAUTH2_OIDC_DISCOVERY_ENDPOINT = "https://auth.${flake-self.domains.public}";
+            OAUTH2_OIDC_DISCOVERY_ENDPOINT = "https://auth.${nixfiles.domains.public}";
             OAUTH2_USER_CREATION = "1";
           };
         };

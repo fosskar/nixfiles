@@ -1,6 +1,6 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
-  localHost = "media.${config.flake.domains.local}";
+  localHost = "media.${nixfiles.domains.local}";
   listenPort = 8190;
   listenUrl = "http://127.0.0.1:${toString listenPort}";
   transcodePort = 8190;
@@ -57,7 +57,6 @@ in
 
     nixos =
       {
-        flake-self,
         config,
         lib,
         options,
@@ -67,10 +66,10 @@ in
       let
         serviceName = "silo";
         # the old name stays served for apps still set to it
-        legacyHost = "${serviceName}.${flake-self.domains.local}";
+        legacyHost = "${serviceName}.${nixfiles.domains.local}";
         jellyfinPort = 8096;
         metricsPort = 8191;
-        jellyfinHost = "jellyfin.${flake-self.domains.local}";
+        jellyfinHost = "jellyfin.${nixfiles.domains.local}";
         jellyfinListenUrl = "http://127.0.0.1:${toString jellyfinPort}";
         dataDir = "/var/lib/silo";
         mediaRoot = "/tank/media";
@@ -170,7 +169,7 @@ in
             dependencies = [ "meilisearch-master" ];
             files.api-key.restartUnits = [ "silo.service" ];
             script = ''
-              ${flake-self.meilisearch.tenantKey pkgs "silo"} > "$out/api-key"
+              ${nixfiles.features.meilisearch.meta.tenantKey pkgs "silo"} > "$out/api-key"
             '';
           };
 
@@ -207,7 +206,7 @@ in
               "silo.auth.oidc" = {
                 config = {
                   connection = {
-                    issuer_url = "https://auth.${flake-self.domains.public}";
+                    issuer_url = "https://auth.${nixfiles.domains.public}";
                     client_id = "silo";
                     client_secret.fromFile = "${credentialsDir}/oidc-client-secret";
                     request_groups_scope = true;
@@ -244,7 +243,7 @@ in
               ${speechProvider} = {
                 type = "whisper";
                 name = "faster-whisper";
-                base_url = flake-self.sttServer.url;
+                base_url = nixfiles.features.sttServer.meta.url;
               };
             };
           };
@@ -298,7 +297,7 @@ in
               SILO_TRANSCODE_NODES_FILE = settingsFormat.generate "silo-transcode-nodes.json" {
                 apiVersion = 1;
                 nodes.${transcodeNodeName} = {
-                  url = "http://${flake-self.hosts.nixworker.lan}:${toString transcodePort}";
+                  url = "http://${nixfiles.hosts.nixworker.lan}:${toString transcodePort}";
                   key.fromFile = "${credentialsDir}/nixworker-node-key";
                 };
               };
@@ -763,7 +762,7 @@ in
                     "subtitle_ai.enabled": "true",
                     "subtitle_ai.transcribe_enabled": "true",
                     "ai.speech_provider_id": "${speechProvider}",
-                    "ai.asr_model": "${flake-self.sttServer.model}",
+                    "ai.asr_model": "${nixfiles.features.sttServer.meta.model}",
                     "ai.text_provider_id": "${aiProvider}",
                     "ai.chat_model": "${chatModel}",
                     "ai.reasoning_effort": "none",
@@ -839,15 +838,14 @@ in
   nixfiles.features.siloTranscodeNode.nixos =
     {
       config,
-      flake-self,
       lib,
       pkgs,
       ...
     }:
     let
       generators = config.clan.core.vars.generators;
-      coreHost = "media.${flake-self.domains.local}";
-      nodeUrl = "http://${flake-self.hosts.nixworker.lan}:${toString transcodePort}";
+      coreHost = "media.${nixfiles.domains.local}";
+      nodeUrl = "http://${nixfiles.hosts.nixworker.lan}:${toString transcodePort}";
       # intel arc b50 (0x8086); keeps transcoding off the amd igpu
       hwDeviceByPath = "/dev/dri/by-path/pci-0000:0a:00.0-render";
       # resolve by-path symlink to renderD*: gpudetect and nodemetrics require the renderD* name
@@ -943,7 +941,7 @@ in
       ];
 
       networking.firewall.extraInputRules = ''
-        ip saddr ${flake-self.hosts.nixbox.lan} tcp dport ${toString transcodePort} accept
+        ip saddr ${nixfiles.hosts.nixbox.lan} tcp dport ${toString transcodePort} accept
       '';
     };
 }

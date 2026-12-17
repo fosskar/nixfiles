@@ -1,5 +1,5 @@
 {
-  config,
+  nixfiles,
   ...
 }:
 {
@@ -18,8 +18,8 @@
           # protomaps-cors sets the bucket cors rules with this key
           owner = true;
           aliases = [
-            "maps.${config.flake.domains.public}"
-            "maps.${config.flake.domains.local}"
+            "maps.${nixfiles.domains.public}"
+            "maps.${nixfiles.domains.local}"
           ];
         };
         # niks3 binary cache; public niks3.<public> maps here so only reads leave the mesh
@@ -28,8 +28,8 @@
           aliases = [
             "nixworker.s"
             "nixworker.lan"
-            "nixworker.nb.${config.flake.domains.public}"
-            "niks3.${config.flake.domains.public}"
+            "nixworker.nb.${nixfiles.domains.public}"
+            "niks3.${nixfiles.domains.public}"
           ];
         };
       };
@@ -39,11 +39,11 @@
           capacity = "1T";
           dataPath = "/tank/apps/garage";
           ui.enable = true;
-          rpcAddr = config.flake.hosts.nixbox.lan;
+          rpcAddr = nixfiles.hosts.nixbox.lan;
         };
         "nixworker".settings = {
           capacity = "1T";
-          rpcAddr = config.flake.hosts.nixworker.lan;
+          rpcAddr = nixfiles.hosts.nixworker.lan;
         };
       };
     };

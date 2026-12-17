@@ -1,3 +1,4 @@
+{ nixfiles, ... }:
 {
   nixfiles.features.traefik.exports.grafana = [
     {
@@ -13,7 +14,6 @@
 
   nixfiles.features.traefik.nixos =
     {
-      flake-self,
       config,
       lib,
       options,
@@ -21,7 +21,7 @@
       ...
     }:
     let
-      inherit (flake-self.domains) acmeEmail;
+      inherit (nixfiles.domains) acmeEmail;
       metricsAddress = "127.0.0.1:8082";
     in
     {

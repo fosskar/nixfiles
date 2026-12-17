@@ -1,20 +1,18 @@
-{ config, ... }:
+let
+  port = 7263;
+  url = "http://127.0.0.1:${toString port}";
+in
 {
-  flake.sandServer = {
-    port = 7263;
-    url = "http://127.0.0.1:${toString config.flake.sandServer.port}";
-  };
+  nixfiles.features.sandServer.meta = { inherit port url; };
 
   nixfiles.features.sandServer.nixos =
     {
-      flake-self,
       inputs,
       lib,
       pkgs,
       ...
     }:
     let
-      inherit (flake-self.sandServer) port;
       sand = inputs.sand.packages.${pkgs.stdenv.hostPlatform.system}.sand;
     in
     {

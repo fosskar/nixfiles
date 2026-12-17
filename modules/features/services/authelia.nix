@@ -1,7 +1,7 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   serviceName = "auth";
-  publicHost = "${serviceName}.${config.flake.domains.public}";
+  publicHost = "${serviceName}.${nixfiles.domains.public}";
   listenAddress = "0.0.0.0";
   listenPort = 9091;
   listenUrl = "http://127.0.0.1:${toString listenPort}";
@@ -120,7 +120,7 @@ in
               };
 
               totp = {
-                issuer = flake-self.domains.public;
+                issuer = nixfiles.domains.public;
                 # sha1 for new enrollments; keep SHA512 allowed for existing ones
                 algorithm = "sha1";
                 allowed_algorithms = [

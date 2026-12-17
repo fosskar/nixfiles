@@ -1,7 +1,7 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   serviceName = "knot";
-  publicHost = "${serviceName}.${config.flake.domains.public}";
+  publicHost = "${serviceName}.${nixfiles.domains.public}";
 in
 {
   nixfiles.features.tangledKnot = {
@@ -18,7 +18,6 @@ in
 
     nixos =
       {
-        flake-self,
         inputs,
         config,
         lib,
@@ -28,7 +27,7 @@ in
       let
         listenPort = 5555;
         ownerDid = "did:plc:an4f4yxu6sfuhvc7ih56dyl2";
-        ownerHandle = flake-self.domains.public;
+        ownerHandle = nixfiles.domains.public;
         indexDir = "/var/lib/tangled-index";
         indexFile = "${indexDir}/index.html";
         indexEnv = {
@@ -37,7 +36,7 @@ in
           KNOT_SSH_PORT = "2222";
           OWNER_DID = ownerDid;
           OWNER_HANDLE = ownerHandle;
-          HOME_URL = "https://simon.${flake-self.domains.public}";
+          HOME_URL = "https://simon.${nixfiles.domains.public}";
           GITHUB_URL = "https://github.com/fosskar";
         };
         index = pkgs.writers.writePython3Bin "tangled-index" {
@@ -83,7 +82,7 @@ in
                 trusted_proxy_header = "x-forwarded-for";
                 trusted_proxies = [ "100.116.0.0/16" ];
               };
-              contact.email = "admin@${flake-self.domains.public}";
+              contact.email = "admin@${nixfiles.domains.public}";
             };
           };
 

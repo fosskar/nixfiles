@@ -1,4 +1,4 @@
-{ self, ... }:
+{ self, nixfiles, ... }:
 {
   flake.clan.modules.hermes =
     _:
@@ -11,7 +11,7 @@
         opencode_go = "opencode";
       };
       webappPort = 9120;
-      webappHost = instanceName: "${instanceName}.${self.domains.local}";
+      webappHost = instanceName: "${instanceName}.${nixfiles.domains.local}";
     in
     {
 
@@ -163,7 +163,7 @@
                 enable = lib.mkEnableOption "the home assistant integration";
                 address = lib.mkOption {
                   type = lib.types.str;
-                  default = self.hosts.ha-green.lan;
+                  default = nixfiles.hosts.ha-green.lan;
                   description = "home assistant IPv4 address used in the agent's URL.";
                 };
                 port = lib.mkOption {
@@ -303,7 +303,7 @@
                     self.nixfiles.features.hermesAgent.nixos
 
                     (
-                      { config, flake-self, ... }:
+                      { config, nixfiles, ... }:
                       {
                         services.hermes-agent = {
                           localProvider.enable = localProvider;
@@ -313,13 +313,13 @@
                             map (
                               dir: "${config.services.hermes-agent.package}/share/hermes-agent/${dir}"
                             ) settings.packageSkills
-                            ++ map (name: "${flake-self.llm.skills.${name}}") settings.skills;
+                            ++ map (name: "${nixfiles.features.llm.meta.skills.${name}}") settings.skills;
 
                           inherit (settings) catalogPlugins;
 
                           overrides = settings.agentSettings;
 
-                          soul = if settings.soul == null then null else flake-self.llm.souls.${settings.soul};
+                          soul = if settings.soul == null then null else nixfiles.features.llm.meta.souls.${settings.soul};
                         };
                       }
                     )
@@ -362,7 +362,7 @@
                             trusted_proxies = [ agentSandbox.hostIp ];
                             # public pkce client; the sign-in gate is mandatory off loopback
                             oauth.self_hosted = {
-                              issuer = "https://auth.${self.domains.public}";
+                              issuer = "https://auth.${nixfiles.domains.public}";
                               client_id = oidcClientId;
                               # without a refresh token the session ends with the id token (1 h)
                               scopes = "openid profile email offline_access";
@@ -377,12 +377,13 @@
                       inherit self;
                       inherit (self) inputs;
                       flake-self = self;
+                      inherit (self) nixfiles;
                     };
                     inbound = lib.optional settings.webapp.enable webappPort;
                     outbound = [
                       "internet"
                       # fencr reaches host-local caddy (*.nx3.eu) only via host:<port>
-                      (if config.networking.hostName == "nixbox" then "host:443" else "${self.hosts.nixbox.lan}:443")
+                      (if config.networking.hostName == "nixbox" then "host:443" else "${nixfiles.hosts.nixbox.lan}:443")
                     ]
                     ++ lib.optional settings.homeAssistant.enable "${settings.homeAssistant.address}:${toString settings.homeAssistant.port}";
                     mcp = {

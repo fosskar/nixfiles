@@ -1,8 +1,8 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   rpcPort = 50052;
   serviceName = "llama-cpp";
-  localHost = "${serviceName}.${config.flake.domains.local}";
+  localHost = "${serviceName}.${nixfiles.domains.local}";
   listenAddress = "127.0.0.1";
   listenPort = 18080;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
@@ -50,7 +50,6 @@ in
     nixos =
       {
         config,
-        flake-self,
         lib,
         pkgs,
         ...
@@ -160,7 +159,7 @@ in
                 mmproj = modelPath "LiquidAI/d1-2B-GGUF" "mmproj-d1-2B-F16.gguf";
                 alias = "d1";
                 # runs on nixworker arc b50 via llamaCppRpcServer
-                rpc = "${flake-self.hosts.nixworker.lan}:${toString rpcPort}";
+                rpc = "${nixfiles.hosts.nixworker.lan}:${toString rpcPort}";
                 device = "RPC0";
                 n-gpu-layers = 999;
                 # d1 reads a question in one batch, so ubatch caps state plus media
@@ -174,7 +173,7 @@ in
                 alias = "qwen3-embedding-0.6b";
                 embeddings = true;
                 pooling = "last";
-                rpc = "${flake-self.hosts.nixworker.lan}:${toString rpcPort}";
+                rpc = "${nixfiles.hosts.nixworker.lan}:${toString rpcPort}";
                 device = "RPC0";
                 n-gpu-layers = 999;
                 # a pooled embedding needs its whole input in one ubatch
@@ -284,13 +283,12 @@ in
   nixfiles.features.llamaCppRpcServer.nixos =
     {
       config,
-      flake-self,
       pkgs,
       ...
     }:
     let
       package = pkgs.local.llama-cpp;
-      listenAddress = flake-self.hosts.${config.networking.hostName}.lan;
+      listenAddress = nixfiles.hosts.${config.networking.hostName}.lan;
     in
     {
       systemd.services.ggml-rpc-server = {
@@ -346,7 +344,7 @@ in
 
       # rpc has no authentication; only the router host may connect
       networking.firewall.extraInputRules = ''
-        ip saddr ${flake-self.hosts.nixbox.lan} tcp dport ${toString rpcPort} accept
+        ip saddr ${nixfiles.hosts.nixbox.lan} tcp dport ${toString rpcPort} accept
       '';
     };
 }

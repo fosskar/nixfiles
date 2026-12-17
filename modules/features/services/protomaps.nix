@@ -1,9 +1,9 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   bucket = "maps";
   object = "protomaps.pmtiles";
-  publicHost = "maps.${config.flake.domains.public}";
-  localHost = "maps.${config.flake.domains.local}";
+  publicHost = "maps.${nixfiles.domains.public}";
+  localHost = "maps.${nixfiles.domains.local}";
 in
 {
   nixfiles.features.protomaps = {

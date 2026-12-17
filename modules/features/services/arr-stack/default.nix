@@ -1,7 +1,7 @@
+{ nixfiles, ... }:
 {
   nixfiles.features.arrStack.nixos =
     {
-      flake-self,
       config,
       lib,
       ...
@@ -80,7 +80,7 @@
                 key = lib.toUpper app;
               in
               {
-                "APPS_${key}_CONFIG_DOMAIN" = "${app}.${flake-self.domains.local}";
+                "APPS_${key}_CONFIG_DOMAIN" = "${app}.${nixfiles.domains.local}";
                 "APPS_${key}_OAUTH_GROUPS" = "admin";
                 "APPS_${key}_PATH_ALLOW" = "^/(api|feed).*";
               }

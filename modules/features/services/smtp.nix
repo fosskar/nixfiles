@@ -1,16 +1,16 @@
-{ config, ... }:
-{
-  flake.smtp = {
+{ nixfiles, ... }:
+let
+  smtp = {
     host = "smtp.mailbox.org";
     port = 587;
-    from = "noreply@${config.flake.domains.local}";
+    from = "noreply@${nixfiles.domains.local}";
   };
+in
+{
+  nixfiles.features.smtp.meta = smtp;
 
   nixfiles.features.smtp.nixos =
-    { flake-self, ... }:
-    let
-      inherit (flake-self) smtp;
-    in
+    _:
     {
       config = {
         clan.core.vars.generators.smtp = {

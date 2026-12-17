@@ -3,7 +3,7 @@
   nixfiles.features.talosVm.nixos =
     {
       config,
-      flake-self,
+      nixfiles,
       options,
       lib,
       pkgs,
@@ -20,7 +20,7 @@
       vmIp = "10.20.2.2";
       vmMac = "52:54:00:74:61:6c";
       vmHostname = "kube-${config.networking.hostName}";
-      vmFqdn = "${vmHostname}.${flake-self.domains.local}";
+      vmFqdn = "${vmHostname}.${nixfiles.domains.local}";
       # yggdrasil owns 6443 on the host address
       kubePort = 16443;
       talosPort = 50000;

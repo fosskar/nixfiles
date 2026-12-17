@@ -25,7 +25,7 @@ _: {
     {
       lib,
       osConfig ? null,
-      self,
+      nixfiles,
       ...
     }:
     # hosts outside the clan (nixwork) import this feature without the vars
@@ -40,7 +40,7 @@ _: {
           type = "caldav";
           provider = "custom";
           name = "opencloud";
-          server_url = "https://cloud.${self.domains.local}/caldav/";
+          server_url = "https://cloud.${nixfiles.domains.local}/caldav/";
           username = "simon";
           credential_source = "file";
           password_file = osConfig.clan.core.vars.generators.noctalia-caldav.files.password.path;

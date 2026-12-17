@@ -1,11 +1,11 @@
-{ config, ... }:
+{ nixfiles, ... }:
 {
   nixfiles.features.caddy = {
     # caddy renews at ~30d left; <10d means renewal has failed
     exports.gatus = [
       {
         name = "Caddy TLS wildcard";
-        url = "https://caddy.${config.flake.domains.local}";
+        url = "https://caddy.${nixfiles.domains.local}";
         enabled = true;
         alerts = [ { type = "matrix"; } ];
         interval = "6h";
@@ -43,7 +43,7 @@
           services.caddy = {
             enable = true;
             package = pkgs.local.caddy;
-            email = flake-self.domains.acmeEmail;
+            email = nixfiles.domains.acmeEmail;
             # unix socket avoids default tcp admin endpoint accepting /load from any local uid
             globalConfig = ''
               admin unix//run/caddy/admin.sock
@@ -69,7 +69,7 @@
                 }
               }
             '';
-            virtualHosts."*.${flake-self.domains.local}".extraConfig = "";
+            virtualHosts."*.${nixfiles.domains.local}".extraConfig = "";
           };
 
           services.telegraf.extraConfig.inputs.prometheus = lib.mkIf config.services.telegraf.enable [

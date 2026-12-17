@@ -1,7 +1,7 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   serviceName = "shelfmark";
-  localHost = "${serviceName}.${config.flake.domains.local}";
+  localHost = "${serviceName}.${nixfiles.domains.local}";
   listenAddress = "127.0.0.1";
   listenPort = 8084;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
@@ -36,7 +36,6 @@ in
 
     nixos =
       {
-        flake-self,
         config,
         lib,
         pkgs,
@@ -78,7 +77,7 @@ in
 
           clan.core.vars.generators.shelfmark-newznab = {
             prompts.api-key = {
-              description = "scryer newznab client api key (https://scryer.${flake-self.domains.local}, Indexers -> Client management)";
+              description = "scryer newznab client api key (https://scryer.${nixfiles.domains.local}, Indexers -> Client management)";
               type = "hidden";
               persist = true;
             };
@@ -118,7 +117,7 @@ in
               METADATA_PROVIDER = "hardcover";
               HARDCOVER_ENABLED = "true";
 
-              AUDIOBOOK_LIBRARY_URL = "https://media.${flake-self.domains.local}";
+              AUDIOBOOK_LIBRARY_URL = "https://media.${nixfiles.domains.local}";
               # audiobookshelf scans the same folders; silo's api only issues 24h tokens
               LIBRARY_CHECK_AUDIOBOOKSHELF_ENABLED = "true";
               AUDIOBOOKSHELF_URL = "http://127.0.0.1:${toString config.services.audiobookshelf.port}/audiobookshelf";
@@ -143,7 +142,7 @@ in
               NZBGET_CATEGORY = "books";
 
               AUTH_METHOD = "oidc";
-              OIDC_DISCOVERY_URL = "https://auth.${flake-self.domains.public}/.well-known/openid-configuration";
+              OIDC_DISCOVERY_URL = "https://auth.${nixfiles.domains.public}/.well-known/openid-configuration";
               OIDC_CLIENT_ID = serviceName;
               OIDC_ADMIN_GROUP = "admin";
               OIDC_USE_ADMIN_GROUP = "true";

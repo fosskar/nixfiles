@@ -1,4 +1,4 @@
-{ self, ... }:
+{ self, nixfiles, ... }:
 {
   flake.clan.modules.nix-grpc-store =
     { clanLib, ... }:
@@ -137,8 +137,8 @@
                   lib.attrNames (roles.client.machines or { })
                 );
                 machineName = config.clan.core.settings.machine.name;
-                lanClients = lib.filter (m: self.lanAddress m machineName != null) clientMachines;
-                nbHost = self.netbirdHost clanLib exports machineName;
+                lanClients = lib.filter (m: nixfiles.lanAddress m machineName != null) clientMachines;
+                nbHost = nixfiles.netbirdHost clanLib exports machineName;
                 vars = config.clan.core.vars.generators;
               in
               {
@@ -150,7 +150,7 @@
                     domain = config.clan.core.settings.domain;
                     keyOwner = "nix-grpc-daemon";
                     extraSans =
-                      lib.optional (lanClients != [ ]) "IP:${self.hosts.${machineName}.lan}"
+                      lib.optional (lanClients != [ ]) "IP:${nixfiles.hosts.${machineName}.lan}"
                       ++ lib.optional (nbHost != null) "DNS:${nbHost}";
                   })
                 ];
@@ -177,7 +177,7 @@
                 networking.firewall.interfaces.ygg.allowedTCPPorts = [ port ];
                 networking.firewall.extraInputRules = lib.mkIf (lanClients != [ ]) ''
                   ip saddr { ${
-                    lib.concatMapStringsSep ", " (m: self.hosts.${m}.lan) lanClients
+                    lib.concatMapStringsSep ", " (m: nixfiles.hosts.${m}.lan) lanClients
                   } } tcp dport ${toString port} accept
                 '';
 
@@ -231,8 +231,8 @@
                 builderHost =
                   builderName:
                   lib.defaultTo (lib.defaultTo "${builderName}.${config.clan.core.settings.domain}" (
-                    self.netbirdHost clanLib exports builderName
-                  )) (self.lanAddress machine.name builderName);
+                    nixfiles.netbirdHost clanLib exports builderName
+                  )) (nixfiles.lanAddress machine.name builderName);
               in
               {
                 imports = [

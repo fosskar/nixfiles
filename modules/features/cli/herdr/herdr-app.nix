@@ -5,12 +5,12 @@
       lib,
       options,
       pkgs,
-      self,
+      nixfiles,
       ...
     }:
     let
       herdr-app = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.herdr-app;
-      theme = self.themes.${self.theme};
+      theme = nixfiles.features.theme.meta.active;
 
       mkTheme = mode: ansi: {
         background = mode.bg.base;
@@ -69,7 +69,7 @@
         settings="''${XDG_CONFIG_HOME:-$HOME/.config}/herdr-app/settings.json"
         mkdir -p "$(dirname "$settings")"
         [ -e "$settings" ] || echo '{}' > "$settings"
-        ${lib.getExe pkgs.jq} '.telemetry = false | .theme = { dark: "${self.theme}", light: "${self.theme}-light" }' \
+        ${lib.getExe pkgs.jq} '.telemetry = false | .theme = { dark: "${nixfiles.features.theme.meta.name}", light: "${nixfiles.features.theme.meta.name}-light" }' \
           "$settings" > "$settings.tmp"
         mv "$settings.tmp" "$settings"
       '';
@@ -80,8 +80,10 @@
           home.packages = [ herdr-app ];
 
           xdg.configFile = {
-            "herdr-app/themes/${self.theme}.json".text = builtins.toJSON (mkTheme theme.dark theme.ansi);
-            "herdr-app/themes/${self.theme}-light.json".text = builtins.toJSON (
+            "herdr-app/themes/${nixfiles.features.theme.meta.name}.json".text = builtins.toJSON (
+              mkTheme theme.dark theme.ansi
+            );
+            "herdr-app/themes/${nixfiles.features.theme.meta.name}-light.json".text = builtins.toJSON (
               mkTheme theme.light theme.light.ansi
             );
             "herdr-app/layouts/glass.json".source = glassLayout;

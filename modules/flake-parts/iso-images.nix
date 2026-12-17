@@ -11,7 +11,11 @@ in
           (lib.nixosSystem {
             inherit system;
             modules = [ (self.outPath + "/images/vm-base.nix") ];
-            specialArgs = { inherit inputs; };
+            specialArgs = {
+              inherit inputs self;
+              flake-self = self;
+              inherit (self) nixfiles;
+            };
           }).config.system.build.isoImage;
       };
     };
@@ -23,6 +27,10 @@ in
         self.nixfiles.features.haGreen.nixos
         (self.outPath + "/images/ha-green-installer.nix")
       ];
-      specialArgs = { inherit inputs; };
+      specialArgs = {
+        inherit inputs self;
+        flake-self = self;
+        inherit (self) nixfiles;
+      };
     }).config.system.build.sdImage;
 }

@@ -19,6 +19,7 @@
               _module.args = {
                 inherit pkgs self';
                 flake-self = self;
+                inherit (self) nixfiles;
               };
             }
             (dir + "/nix/module-options.nix")

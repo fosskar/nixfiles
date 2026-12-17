@@ -1,9 +1,9 @@
+{ nixfiles, ... }:
 {
   nixfiles.features.crowdsecWhitelist.nixos =
     {
       config,
       lib,
-      flake-self,
       ...
     }:
     let
@@ -13,16 +13,16 @@
         (map (line: lib.head (lib.splitString " " line)))
         lib.unique
       ];
-      publicIP = lib.attrByPath [ config.networking.hostName "wan" ] null flake-self.hosts;
-      publicIP6 = lib.attrByPath [ config.networking.hostName "wan6" ] null flake-self.hosts;
+      publicIP = lib.attrByPath [ config.networking.hostName "wan" ] null nixfiles.hosts;
+      publicIP6 = lib.attrByPath [ config.networking.hostName "wan6" ] null nixfiles.hosts;
       trustedIPs =
         clanMeshIPs
         ++ lib.optional (publicIP != null) publicIP
         ++ lib.optional (publicIP6 != null) publicIP6;
       # union predicate: one overflow can mix vhosts, so per-vhost all() never matches
       benignProbing = [
-        ".GetMeta('http_hostname') == 'niks3.${flake-self.domains.public}'"
-        ".GetMeta('http_hostname') == 'matrix.${flake-self.domains.public}' && .GetMeta('http_path') startsWith '/_matrix/'"
+        ".GetMeta('http_hostname') == 'niks3.${nixfiles.domains.public}'"
+        ".GetMeta('http_hostname') == 'matrix.${nixfiles.domains.public}' && .GetMeta('http_path') startsWith '/_matrix/'"
       ];
     in
     {

@@ -7,14 +7,18 @@ let
     );
 in
 {
-  flake.llm.skills = skillsFrom ./skills // skillsFrom (inputs.pi-pack + "/skills");
+  nixfiles.features.llm.meta = {
+    skills = skillsFrom ./skills // skillsFrom (inputs.pi-pack + "/skills");
 
-  flake.llm.souls.tars = ./souls/TARS.md;
-  flake.llm.souls.rocky = ./souls/ROCKY.md;
-  # SOUL.md from github.com/will-assistant/openclaw-agents at 2c04d54d (MIT)
-  flake.llm.souls.ted-lasso = ./souls/TED-LASSO.md;
-  flake.llm.souls.rick-sanchez = ./souls/RICK-SANCHEZ.md;
-  flake.llm.souls.angela-merkel = ./souls/ANGELA-MERKEL.md;
-  flake.llm.souls.captain-picard = ./souls/CAPTAIN-PICARD.md;
-  flake.llm.souls.aang = ./souls/AANG.md;
+    souls = {
+      tars = ./souls/TARS.md;
+      rocky = ./souls/ROCKY.md;
+      # SOUL.md from github.com/will-assistant/openclaw-agents at 2c04d54d (MIT)
+      ted-lasso = ./souls/TED-LASSO.md;
+      rick-sanchez = ./souls/RICK-SANCHEZ.md;
+      angela-merkel = ./souls/ANGELA-MERKEL.md;
+      captain-picard = ./souls/CAPTAIN-PICARD.md;
+      aang = ./souls/AANG.md;
+    };
+  };
 }

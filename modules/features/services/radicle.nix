@@ -1,7 +1,7 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   serviceName = "radicle";
-  publicHost = "${serviceName}.${config.flake.domains.public}";
+  publicHost = "${serviceName}.${nixfiles.domains.public}";
 in
 {
   nixfiles.features.radicleSeed = {
@@ -33,7 +33,6 @@ in
 
     nixos =
       {
-        flake-self,
         config,
         lib,
         pkgs,
@@ -114,7 +113,7 @@ in
             settings = {
               preferredSeeds = bootstrapSeeds;
               node = {
-                externalAddresses = [ "seed.${flake-self.domains.public}:${toString nodePort}" ];
+                externalAddresses = [ "seed.${nixfiles.domains.public}:${toString nodePort}" ];
                 alias = publicHost;
                 connect = bootstrapSeeds;
                 fetch.signedReferences.featureLevel.minimum = "parent";

@@ -1,11 +1,11 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   serviceName = "matrix";
   serverName = "fosskar.de";
-  publicHost = "${serviceName}.${config.flake.domains.public}";
+  publicHost = "${serviceName}.${nixfiles.domains.public}";
   listenPort = 6167;
   listenUrl = "http://127.0.0.1:${toString listenPort}";
-  oidcDiscoveryUrl = "https://auth.${config.flake.domains.public}";
+  oidcDiscoveryUrl = "https://auth.${nixfiles.domains.public}";
 in
 {
   nixfiles.features.matrix = {

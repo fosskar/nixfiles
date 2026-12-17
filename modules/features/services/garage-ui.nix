@@ -1,7 +1,7 @@
+{ nixfiles, ... }:
 {
   nixfiles.features.garageUi.nixos =
     {
-      flake-self,
       config,
       lib,
       pkgs,
@@ -13,7 +13,7 @@
       configFile = settingsFormat.generate "garage-ui.yaml" cfg.settings;
 
       serviceName = "s3";
-      localHost = "${serviceName}.${flake-self.domains.local}";
+      localHost = "${serviceName}.${nixfiles.domains.local}";
       listenAddress = "127.0.0.1";
       listenPort = 3909;
       listenUrl = "http://${listenAddress}:${toString listenPort}";
@@ -59,7 +59,7 @@
             enabled = lib.mkDefault true;
             provider_name = lib.mkDefault "Authelia";
             client_id = lib.mkDefault "garage-ui";
-            issuer_url = lib.mkDefault "https://auth.${flake-self.domains.public}";
+            issuer_url = lib.mkDefault "https://auth.${nixfiles.domains.public}";
             scopes = lib.mkDefault [
               "openid"
               "email"

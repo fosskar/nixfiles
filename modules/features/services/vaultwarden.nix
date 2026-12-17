@@ -1,7 +1,7 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   serviceName = "vault";
-  localHost = "${serviceName}.${config.flake.domains.local}";
+  localHost = "${serviceName}.${nixfiles.domains.local}";
   listenAddress = "127.0.0.1";
   listenPort = 8222;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
@@ -36,7 +36,6 @@ in
 
     nixos =
       {
-        flake-self,
         config,
         lib,
         pkgs,
@@ -142,7 +141,7 @@ in
             SSO_SIGNUPS_ALLOWED = true;
             SSO_PKCE = true;
             SSO_CLIENT_ID = "vaultwarden";
-            SSO_AUTHORITY = "https://auth.${flake-self.domains.public}";
+            SSO_AUTHORITY = "https://auth.${nixfiles.domains.public}";
             SSO_CLIENT_CACHE_EXPIRATION = 3600;
             SSO_AUTH_ONLY_NOT_SESSION = true;
           };

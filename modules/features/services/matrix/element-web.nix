@@ -1,7 +1,7 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   serviceName = "element";
-  localHost = "${serviceName}.${config.flake.domains.local}";
+  localHost = "${serviceName}.${nixfiles.domains.local}";
 in
 {
   nixfiles.features.matrix = {
@@ -34,7 +34,6 @@ in
     nixos =
       {
         config,
-        flake-self,
         pkgs,
         ...
       }:
@@ -46,7 +45,7 @@ in
               # default_server_config sets base_url directly (skipping .well-known lookup)
               "m.homeserver" = {
                 server_name = serverName;
-                base_url = "https://matrix.${flake-self.domains.public}";
+                base_url = "https://matrix.${nixfiles.domains.public}";
               };
               "m.identity_server".base_url = "";
             };

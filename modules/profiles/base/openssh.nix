@@ -1,14 +1,26 @@
 {
   nixfiles.profiles.base.nixos =
-    { lib, self, ... }:
+    {
+      lib,
+      nixfiles,
+      self,
+      ...
+    }:
     let
       # clan machine login sources; netbird peers are matched by mesh prefix below
       knownSources = [
         "127.0.0.1"
         "::1"
       ]
-      ++ lib.concatMap lib.attrValues (lib.attrValues self.hosts)
-      ++ lib.attrValues self.router
+      ++ lib.concatMap (
+        h:
+        lib.filter (v: v != null) [
+          h.lan
+          h.srv
+          h.wan
+          h.wan6
+        ]
+      ) (lib.attrValues (lib.filterAttrs (name: h: h.clan || name == "router") nixfiles.hosts))
       ++ lib.concatMap (
         machine:
         lib.optional (

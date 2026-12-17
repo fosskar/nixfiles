@@ -1,8 +1,8 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   dnsPort = 5335;
   webPort = 5380;
-  netbirdHost = "gateway.nb.${config.flake.domains.public}";
+  netbirdHost = "gateway.nb.${nixfiles.domains.public}";
 in
 {
   nixfiles.features.technitium = {

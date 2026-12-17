@@ -2,7 +2,7 @@
   nixfiles.features.autoUpgrade.nixos =
     {
       config,
-      flake-self,
+      nixfiles,
       lib,
       pkgs,
       ...
@@ -12,7 +12,7 @@
       # nixfiles on radicle, seeded by radicle-mirror on nixworker
       rid = "z4X1gDvBMpZLyzkQEj7dCMpurwqkV";
       seedNode = "z6Mkfs9BG9u9P6mzwH1ioSQiS6TbpXGUHiAWrmVjYtLnzP9G";
-      seedAddress = "${seedNode}@seed.${flake-self.domains.public}:8776";
+      seedAddress = "${seedNode}@seed.${nixfiles.domains.public}:8776";
       radHome = "/var/lib/radicle";
       storage = "${cfg.radHome}/storage/${rid}";
       srcDir = "/var/lib/nixos-upgrade/src";
@@ -22,10 +22,10 @@
       currentGeneration = "/nix/var/nix/profiles/$(readlink /nix/var/nix/profiles/system)";
       machine = config.clan.core.settings.machine.name;
       cache =
-        if flake-self.lanAddress machine "nixworker" != null then
+        if nixfiles.lanAddress machine "nixworker" != null then
           "http://nixworker.lan:3902"
         else if config.services.netbird.clients != { } then
-          "http://nixworker.nb.${flake-self.domains.public}:3902"
+          "http://nixworker.nb.${nixfiles.domains.public}:3902"
         else
           "http://nixworker.${config.clan.core.settings.domain}:3902";
       vars = config.clan.core.vars.generators.radicle-node;

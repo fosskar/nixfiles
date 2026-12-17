@@ -1,7 +1,7 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   serviceName = "ldap";
-  localHost = "${serviceName}.${config.flake.domains.local}";
+  localHost = "${serviceName}.${nixfiles.domains.local}";
   listenAddress = "127.0.0.1";
   listenPort = 17170;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
@@ -37,7 +37,6 @@ in
 
     nixos =
       {
-        flake-self,
         config,
         lib,
         pkgs,
@@ -74,7 +73,7 @@ in
           settings = {
             ldap_base_dn = "dc=nixbox,dc=local";
             ldap_host = "127.0.0.1";
-            ldap_user_email = "admin@${flake-self.domains.public}";
+            ldap_user_email = "admin@${nixfiles.domains.public}";
 
             http_host = listenAddress;
             http_port = listenPort;

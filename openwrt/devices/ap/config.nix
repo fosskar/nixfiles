@@ -1,12 +1,12 @@
 # Zyxel NWA50AX Pro, dumb AP
-{ flake-self, ... }:
+{ nixfiles, ... }:
 {
   imports = [
     ../../profiles/common.nix
     ../../profiles/roaming.nix
   ];
 
-  host = "192.168.10.2";
+  host = nixfiles.hosts.ap.lan;
   hostname = "openwrt-ap";
   beszelTokenSecret = "beszel_token_ap";
   beszelFingerprint = "30dfb07ac519f6c45ec34c1562dbeaeb30174746b1531283";
@@ -41,9 +41,9 @@
         _type = "interface";
         device = "br-lan";
         proto = "static";
-        ipaddr = "192.168.10.2/24";
-        gateway = flake-self.router.lan;
-        dns = flake-self.router.lan;
+        ipaddr = "${nixfiles.hosts.ap.lan}/24";
+        gateway = nixfiles.hosts.router.lan;
+        dns = nixfiles.hosts.router.lan;
       };
     };
 

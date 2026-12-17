@@ -1,9 +1,8 @@
-{ inputs, ... }:
+{ inputs, nixfiles, ... }:
 {
   nixfiles.features.hermesBuzz.nixos =
     {
       config,
-      flake-self,
       lib,
       pkgs,
       ...
@@ -16,7 +15,7 @@
       options.services.hermes-agent.buzz = {
         relayUrl = lib.mkOption {
           type = lib.types.str;
-          default = "wss://buzz.${flake-self.domains.public}";
+          default = "wss://buzz.${nixfiles.domains.public}";
         };
         channels = lib.mkOption {
           type = lib.types.listOf lib.types.str;

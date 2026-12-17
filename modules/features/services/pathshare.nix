@@ -1,7 +1,7 @@
-{ config, inputs, ... }:
+{ inputs, nixfiles, ... }:
 let
-  localHost = "share.${config.flake.domains.local}";
-  publicHost = "share.${config.flake.domains.public}";
+  localHost = "share.${nixfiles.domains.local}";
+  publicHost = "share.${nixfiles.domains.public}";
   listenPort = 8094;
   listenUrl = "http://127.0.0.1:${toString listenPort}";
 in

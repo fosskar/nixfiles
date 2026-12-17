@@ -27,13 +27,13 @@ _: {
       lib,
       options,
       pkgs,
-      self,
+      nixfiles,
       ...
     }:
     let
       ctl = "/run/user/1000/workspace-relay.ctl";
       ssh = lib.getExe pkgs.openssh;
-      workspaceHost = "nixworker.nb.${self.domains.public}";
+      workspaceHost = "nixworker.nb.${nixfiles.domains.public}";
 
       # Claim active client over workspace-relay (no yubikey prompt); --release drops it.
       workspace-claim = pkgs.writeShellScriptBin "workspace-claim" ''

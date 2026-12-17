@@ -1,8 +1,8 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   serviceName = "bin";
-  localHost = "${serviceName}.${config.flake.domains.local}";
-  publicHost = "${serviceName}.${config.flake.domains.public}";
+  localHost = "${serviceName}.${nixfiles.domains.local}";
+  publicHost = "${serviceName}.${nixfiles.domains.public}";
   listenAddress = "0.0.0.0";
   listenPort = 8083;
   listenUrl = "http://127.0.0.1:${toString listenPort}";

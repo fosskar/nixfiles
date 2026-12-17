@@ -1,4 +1,4 @@
-{ config, ... }:
+{ nixfiles, ... }:
 {
   flake.clan.inventory.instances = {
     hermes = {
@@ -68,7 +68,7 @@
         input = "buzz-flake";
       };
       roles.server.machines.nixbox.settings = {
-        relayUrl = "wss://buzz.${config.flake.domains.public}";
+        relayUrl = "wss://buzz.${nixfiles.domains.public}";
         # default 3000 collides with convertx; netbird-proxy targets this port
         bindAddress = "0.0.0.0:3010";
         pairingRelay = {
@@ -103,20 +103,19 @@
       };
       roles.default = {
         machines.nixbox.settings = {
-          publicHost = "idm.${config.flake.domains.public}";
+          publicHost = "idm.${nixfiles.domains.public}";
           # netbird-proxy dials nixbox:1411 directly over wt0
           extraSettings.HOST = "0.0.0.0";
         };
         extraModules = [
           (
             {
-              flake-self,
               lib,
               pkgs,
               ...
             }:
             let
-              publicHost = "idm.${flake-self.domains.public}";
+              publicHost = "idm.${nixfiles.domains.public}";
             in
             {
               services.pocket-id.package = pkgs.local.pocket-id;

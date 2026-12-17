@@ -1,6 +1,6 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
-  domain = "relay.${config.flake.domains.public}";
+  domain = "relay.${nixfiles.domains.public}";
 in
 {
   nixfiles.features.irohRelay = {

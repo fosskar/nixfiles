@@ -1,4 +1,9 @@
-{ inputs, lib, ... }:
+{
+  inputs,
+  lib,
+  nixfiles,
+  ...
+}:
 let
   # upstream ships 0.0.0; derive min version from plugin-catalog so plugins pass requires_hermes
   hermesVersion =
@@ -24,7 +29,6 @@ in
   nixfiles.features.hermesAgent.nixos =
     {
       config,
-      flake-self,
       lib,
       pkgs,
       ...
@@ -354,7 +358,7 @@ in
         lib.mapAttrsToList (name: path: {
           name = "${name}.md";
           inherit path;
-        }) flake-self.llm.souls
+        }) nixfiles.features.llm.meta.souls
       );
       soulTemplatesDir = "${stateDir}/.hermes/soul-templates";
       soulTemplatesSkill = pkgs.writeTextDir "soul-templates/SKILL.md" ''
@@ -423,9 +427,9 @@ in
         tts = {
           provider = "openai";
           openai = {
-            base_url = "https://tts.${flake-self.domains.local}/v1";
+            base_url = "https://tts.${nixfiles.domains.local}/v1";
             api_key = "not-needed";
-            model = flake-self.ttsServer.model;
+            model = nixfiles.features.ttsServer.meta.model;
             voice = "warm";
           };
         };
@@ -439,9 +443,9 @@ in
           echo_transcripts = false;
           provider = "openai";
           openai = {
-            base_url = "https://stt.${flake-self.domains.local}/v1";
+            base_url = "https://stt.${nixfiles.domains.local}/v1";
             api_key = "not-needed";
-            model = flake-self.sttServer.model;
+            model = nixfiles.features.sttServer.meta.model;
           };
         };
         # prevent hermes from downloading an unpatched chromium binary
@@ -541,7 +545,7 @@ in
       // lib.optionalAttrs cfg.localProvider.enable {
         providers.local = {
           name = "Local";
-          api = "https://llama-cpp.${flake-self.domains.local}/v1";
+          api = "https://llama-cpp.${nixfiles.domains.local}/v1";
           api_key = "no-key-required";
           default_model = localModel;
           context_length = null;
@@ -663,7 +667,7 @@ in
           managed.settings = lib.recursiveUpdate defaults cfg.overrides;
 
           managed.environment = {
-            SEARXNG_URL = "https://search.${flake-self.domains.local}/";
+            SEARXNG_URL = "https://search.${nixfiles.domains.local}/";
             HERMES_GATEWAY_BUSY_ACK_ENABLED = "false";
           };
         };
@@ -752,7 +756,7 @@ in
         # bw only allows changing server while logged out
         systemd.services.hermes-bitwarden-server =
           let
-            server = "https://vault.${flake-self.domains.local}";
+            server = "https://vault.${nixfiles.domains.local}";
           in
           {
             description = "point the bitwarden cli at vaultwarden";

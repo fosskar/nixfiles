@@ -2,14 +2,14 @@ _: {
   nixfiles.features.mcpOpencloud.nixos =
     {
       config,
-      flake-self,
+      nixfiles,
       lib,
       pkgs,
       ...
     }:
     let
       inherit (config.nixfiles.mcpOpencloud) accounts;
-      opencloudUrl = "https://cloud.${flake-self.domains.local}";
+      opencloudUrl = "https://cloud.${nixfiles.domains.local}";
       generatorOf = account: "opencloud-mcp-${account}";
     in
     {
@@ -72,7 +72,7 @@ _: {
                 exec ${lib.getExe pkgs.local.calendar-mcp}
               ''}"
             ];
-            outbound = [ "${flake-self.hosts.nixbox.lan}/32" ];
+            outbound = [ "${nixfiles.hosts.nixbox.lan}/32" ];
           };
           opencloud = {
             command = [
@@ -83,7 +83,7 @@ _: {
                 exec ${lib.getExe pkgs.local.opencloud-mcp}
               ''}"
             ];
-            outbound = [ "${flake-self.hosts.nixbox.lan}/32" ];
+            outbound = [ "${nixfiles.hosts.nixbox.lan}/32" ];
           };
         };
 

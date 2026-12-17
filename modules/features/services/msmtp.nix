@@ -1,13 +1,13 @@
-_: {
+{ nixfiles, ... }:
+{
   nixfiles.features.msmtp.nixos =
     {
       config,
-      flake-self,
       pkgs,
       ...
     }:
     let
-      inherit (flake-self) smtp;
+      smtp = nixfiles.features.smtp.meta;
       varsPath = config.clan.core.vars.generators.smtp;
     in
     {

@@ -35,10 +35,12 @@ Source routing:
 Non-obvious areas:
 
 - clan services export directly through `flake.clan.modules.<service>`
-- machine IPs are declared on `nixfiles.hosts.<machine>.{lan,wan,wan6}` in `machines/<machine>/host.nix` and synced to `flake.hosts` (`modules/flake-parts/network.nix` adds `router`, `ap`, `devices`, and address helpers); read them as `self.hosts` or `flake-self.hosts` in NixOS, home-manager, and clan service modules, and `config.flake.hosts` in flake-parts and inventory modules
+- machine and device IPs live on `nixfiles.hosts.<name>.{lan,srv,wan,wan6}`: NixOS hosts in `machines/<machine>/host.nix` (`class = "nixos"`, `clan = true`), OpenWrt hosts in `openwrt/devices/{router,ap}/host.nix` (`class = "openwrt"`, `clan = false`), and unmanaged hardware appliances in `modules/flake-parts/network.nix` (`class = "device"`, `clan = false`)
+- `modules/flake-parts/network.nix` also defines `nixfiles.domains`, `nixfiles.lanAddress`, and `nixfiles.netbirdHost`
+- every module context (`flake-parts`, NixOS, home-manager, OpenWrt, inventory, clan services) receives `nixfiles` as a module argument
 - `modules/features/llm/AGENTS.md` is the user-global agent instruction file installed for pi, omp, claude-code, codex, and opencode; it does not scope `modules/features/llm/`
 - `modules/features/llm/` owns agent tooling, souls, and `pi-pack` wiring; both `pi` and `omp` contribute to `nixfiles.features.llm` and install applicable `pi-pack` extensions
-- `flake.llm.skills.<name>` and `flake.llm.souls.<name>` expose skills and souls to NixOS consumers such as Hermes
+- feature-owned shared metadata is defined on `nixfiles.features.<name>.meta`: `nixfiles.features.llm.meta.{skills,souls}` exposes skills and souls to consumers such as Hermes, `nixfiles.features.theme.meta` (`modules/features/desktop/theme.nix`) exposes palettes and fonts, and service features publish shared connection data on `.meta`
 - a tool feature contributes its agent skill through the home-manager option `llm.externalSkills` in the module that installs the tool; `modules/features/llm/skills/default.nix` keeps only `nixbot-cli`, which the devshell installs
 - OpenWrt configuration belongs in `openwrt/`, not on the device
 
@@ -68,9 +70,8 @@ Services declare their own dashboard tile, health check, and reverse proxy defau
 
 ## domains
 
-- `modules/flake-parts/network.nix` defines `flake.domains` (`local = "nx3.eu"` and `public = "fosskar.eu"`)
-- NixOS, home-manager, and clan service modules use `self.domains` or `flake-self.domains`
-- flake-parts and inventory modules use `config.flake.domains`
+- `modules/flake-parts/network.nix` defines `nixfiles.domains` (`local = "nx3.eu"`, `public = "fosskar.eu"`, `acmeEmail`)
+- all module contexts read `nixfiles.domains` via `{ nixfiles, ... }:`
 - there is no `config.domains`
 
 ## verification

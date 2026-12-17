@@ -1,7 +1,7 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   serviceName = "readmeabook";
-  localHost = "${serviceName}.${config.flake.domains.local}";
+  localHost = "${serviceName}.${nixfiles.domains.local}";
   listenAddress = "127.0.0.1";
   listenPort = 3030;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
@@ -36,7 +36,6 @@ in
 
     nixos =
       {
-        flake-self,
         config,
         lib,
         pkgs,
@@ -142,7 +141,7 @@ in
               "authMethod": "oidc",
               "oidc": {
                   "provider_name": "Authelia",
-                  "issuer_url": "https://auth.${flake-self.domains.public}",
+                  "issuer_url": "https://auth.${nixfiles.domains.public}",
                   "client_id": "${serviceName}",
                   "client_secret": oidc_secret,
                   "access_control_method": "open",
