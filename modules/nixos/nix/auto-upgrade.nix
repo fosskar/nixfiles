@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.autoUpgrade =
+  nixfiles.features.autoUpgrade.nixos =
     {
       config,
       flake-self,

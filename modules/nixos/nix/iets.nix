@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.iets =
+  nixfiles.features.iets.nixos =
     {
       inputs,
       pkgs,

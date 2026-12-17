@@ -1,10 +1,11 @@
-{ config, ... }:
+{ nixfiles, ... }:
 {
-  flake.modules.nixos.tunedServerPowersave = {
-    imports = [ config.flake.modules.nixos.tuned ];
+  nixfiles.features.tunedServerPowersave = {
+    includes = [ nixfiles.features.tuned ];
+    nixos = {
+      services.tuned.recommend.server-powersave = { };
 
-    services.tuned.recommend.server-powersave = { };
-
-    systemd.services.tuned.restartTriggers = [ "server-powersave" ];
+      systemd.services.tuned.restartTriggers = [ "server-powersave" ];
+    };
   };
 }

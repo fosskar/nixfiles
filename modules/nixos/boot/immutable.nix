@@ -1,6 +1,6 @@
 {
   # perlless erofs /etc overlay (mutable default); forbiddenDependenciesRegexes off for grub/git/etc.
-  flake.modules.nixos.immutable =
+  nixfiles.features.immutable.nixos =
     {
       config,
       lib,

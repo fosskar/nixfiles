@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.betaflight =
+  nixfiles.features.betaflight.nixos =
     { config, lib, ... }:
     {
       users.groups.plugdev.members = lib.mkAfter config.users.groups.wheel.members;

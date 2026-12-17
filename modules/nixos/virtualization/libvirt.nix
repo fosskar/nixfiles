@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.libvirt =
+  nixfiles.features.libvirt.nixos =
     { pkgs, ... }:
     {
       virtualisation.libvirtd = {

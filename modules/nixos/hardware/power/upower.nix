@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.upower =
+  nixfiles.features.upower.nixos =
     { lib, ... }:
     {
       services.upower = {

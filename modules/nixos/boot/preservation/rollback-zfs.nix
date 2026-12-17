@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.preservationRollbackZfs =
+  nixfiles.features.preservationRollbackZfs.nixos =
     { config, lib, ... }:
     let
       cfg = config.preservation;

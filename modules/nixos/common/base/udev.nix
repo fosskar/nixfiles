@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.base =
+  nixfiles.features.base.nixos =
     { config, ... }:
     let
       # zfs has its own i/o scheduler

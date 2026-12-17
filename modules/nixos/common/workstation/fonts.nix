@@ -3,7 +3,7 @@ let
   themeFonts = config.flake.themes.${config.flake.theme}.fonts;
 in
 {
-  flake.modules.nixos.workstation =
+  nixfiles.features.workstation.nixos =
     { lib, pkgs, ... }:
     {
       fonts = {

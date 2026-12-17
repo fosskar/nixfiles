@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.workstation =
+  nixfiles.features.workstation.nixos =
     { pkgs, ... }:
     {
       services.printing = {

@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.preservationRollbackBcachefs =
+  nixfiles.features.preservationRollbackBcachefs.nixos =
     {
       config,
       lib,

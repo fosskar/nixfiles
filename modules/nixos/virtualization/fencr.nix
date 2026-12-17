@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.fencr =
+  nixfiles.features.fencr.nixos =
     {
       config,
       flake-self,

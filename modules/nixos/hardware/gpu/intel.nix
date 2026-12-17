@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.intelGpu =
+  nixfiles.features.intelGpu.nixos =
     {
       config,
       lib,

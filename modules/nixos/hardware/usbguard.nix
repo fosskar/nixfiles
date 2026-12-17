@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.usbguard = _: {
+  nixfiles.features.usbguard.nixos = _: {
     services.usbguard = {
       enable = true;
       dbus.enable = true;

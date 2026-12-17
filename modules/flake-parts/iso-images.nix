@@ -20,7 +20,7 @@ in
   flake.packages.aarch64-linux.ha-green-installer =
     (lib.nixosSystem {
       modules = [
-        self.modules.nixos.haGreen
+        self.nixfiles.features.haGreen.nixos
         (self.outPath + "/images/ha-green-installer.nix")
       ];
       specialArgs = { inherit inputs; };

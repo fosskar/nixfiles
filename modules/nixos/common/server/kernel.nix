@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.server = {
+  nixfiles.features.server.nixos = {
     boot = {
       kernelParams = [
         "panic=1"

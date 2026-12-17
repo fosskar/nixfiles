@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.logind = {
+  nixfiles.features.logind.nixos = {
     services.logind.settings.Login = {
       HandleHibernateKey = "suspend";
       HandleLidSwitch = "suspend";

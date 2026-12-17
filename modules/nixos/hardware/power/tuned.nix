@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.tuned =
+  nixfiles.features.tuned.nixos =
     {
       config,
       lib,

@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.server =
+  nixfiles.features.server.nixos =
     { config, lib, ... }:
     let
       redisEnabled = lib.any (s: s.enable) (lib.attrValues config.services.redis.servers);

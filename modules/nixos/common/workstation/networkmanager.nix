@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.workstation =
+  nixfiles.features.workstation.nixos =
     { lib, config, ... }:
     {
       users.groups.networkmanager.members = lib.mkAfter config.users.groups.wheel.members;

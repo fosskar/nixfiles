@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.lanzaboote =
+  nixfiles.features.lanzaboote.nixos =
     {
       lib,
       pkgs,

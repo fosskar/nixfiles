@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.base = _: {
+  nixfiles.features.base.nixos = _: {
     console = {
       keyMap = "de";
       earlySetup = true;

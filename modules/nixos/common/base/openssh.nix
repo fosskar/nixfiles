@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.base =
+  nixfiles.features.base.nixos =
     { lib, self, ... }:
     let
       # clan machine login sources; netbird peers are matched by mesh prefix below

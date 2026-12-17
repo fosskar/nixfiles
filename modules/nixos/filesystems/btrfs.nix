@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.btrfs = {
+  nixfiles.features.btrfs.nixos = {
     boot = {
       supportedFilesystems = [ "btrfs" ];
       initrd.supportedFilesystems = [ "btrfs" ];

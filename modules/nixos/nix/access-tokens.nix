@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.nixAccessTokens =
+  nixfiles.features.nixAccessTokens.nixos =
     { config, ... }:
     {
       clan.core.vars.generators.nix-access-tokens = {

@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.preservationRollbackBtrfs =
+  nixfiles.features.preservationRollbackBtrfs.nixos =
     {
       config,
       lib,

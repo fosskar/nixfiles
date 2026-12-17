@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.workstation = _: {
+  nixfiles.features.workstation.nixos = _: {
     boot.kernel.sysctl = {
       "vm.vfs_cache_pressure" = 50;
       "vm.dirty_bytes" = 268435456;

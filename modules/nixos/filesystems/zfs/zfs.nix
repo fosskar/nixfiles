@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.zfs =
+  nixfiles.features.zfs.nixos =
     {
       config,
       flake-self,
