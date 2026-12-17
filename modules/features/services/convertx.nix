@@ -1,7 +1,7 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   serviceName = "converter";
-  localHost = "${serviceName}.${config.flake.domains.local}";
+  localHost = "${serviceName}.${nixfiles.domains.local}";
   listenAddress = "127.0.0.1";
   listenPort = 3000;
   listenUrl = "http://${listenAddress}:${toString listenPort}";

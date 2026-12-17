@@ -1,4 +1,4 @@
-{ flake-self, ... }:
+{ nixfiles, ... }:
 {
   networking = {
     networkmanager.ensureProfiles.profiles."lan" = {
@@ -9,8 +9,8 @@
       };
       ipv4 = {
         method = "manual";
-        address1 = "${flake-self.hosts.desktop.lan}/24,${flake-self.router.lan}";
-        dns = "${flake-self.router.lan};";
+        address1 = "${nixfiles.hosts.desktop.lan}/24,${nixfiles.hosts.router.lan}";
+        dns = "${nixfiles.hosts.router.lan};";
       };
       ipv6.method = "auto";
     };

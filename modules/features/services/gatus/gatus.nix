@@ -1,7 +1,7 @@
+{ nixfiles, ... }:
 {
   nixfiles.features.gatus.nixos =
     {
-      flake-self,
       config,
       lib,
       pkgs,
@@ -9,7 +9,7 @@
     }:
     let
       serviceName = "gatus";
-      localHost = "${serviceName}.${flake-self.domains.local}";
+      localHost = "${serviceName}.${nixfiles.domains.local}";
       listenAddress = "127.0.0.1";
       listenPort = 8700;
       listenUrl = "http://${listenAddress}:${toString listenPort}";

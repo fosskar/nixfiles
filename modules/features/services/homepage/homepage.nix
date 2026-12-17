@@ -1,14 +1,14 @@
+{ nixfiles, ... }:
 {
   nixfiles.features.homepage.nixos =
     {
-      flake-self,
       lib,
       pkgs,
       ...
     }:
     let
       serviceName = "home";
-      localHost = "${serviceName}.${flake-self.domains.local}";
+      localHost = "${serviceName}.${nixfiles.domains.local}";
       listenAddress = "127.0.0.1";
       listenPort = 8082;
       listenUrl = "http://${listenAddress}:${toString listenPort}";

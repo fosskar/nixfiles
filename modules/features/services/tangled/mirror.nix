@@ -1,7 +1,7 @@
+{ nixfiles, ... }:
 {
   nixfiles.features.tangledMirror.nixos =
     {
-      flake-self,
       config,
       lib,
       pkgs,
@@ -28,7 +28,7 @@
         prompts.app-password = {
           type = "hidden";
           persist = true;
-          description = "atproto app password for ${flake-self.domains.public} (Tangled GitHub mirror)";
+          description = "atproto app password for ${nixfiles.domains.public} (Tangled GitHub mirror)";
         };
       };
 

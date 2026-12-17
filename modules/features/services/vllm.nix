@@ -1,6 +1,6 @@
-{ config, nixfiles, ... }:
+{ nixfiles, ... }:
 let
-  localHost = "vllm.${config.flake.domains.local}";
+  localHost = "vllm.${nixfiles.domains.local}";
   # exports cannot read nixos config, so they use these option defaults
   defaultHost = "127.0.0.1";
   defaultPort = 8000;

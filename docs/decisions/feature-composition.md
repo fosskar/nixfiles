@@ -23,16 +23,17 @@ the previous `flake.modules.<class>.<name>` layout (the `flake-parts.flakeModule
    - `includes`: list of dependent features (feature records or feature names). resolved as a DAG.
    - class slots (`lib.types.deferredModule`, defaulting to `{ }`): `nixos`, `darwin`, `wsl`, `systemManager`, `homeManager`. multiple files can define the same feature. `deferredModule` merges all contributions and preserves per-file locations in error traces.
    - `exports.<channel>`: producers exported across hosts (a static list or a `host: [ ... ]` function, merged as a list across contributing files). `gatus`, `homepage`, and `grafana` entries are pure data. `authelia` and `caddy` entries are deferred NixOS modules that the authelia and caddy hosts import.
+   - `meta`: feature-owned shared data read by other modules, such as `nixfiles.features.llm.meta.{skills,souls}`, palettes and fonts on `nixfiles.features.theme.meta`, and connection data published by service features.
 
 2. **`nixfiles.users.<user>`**: shared user defaults applied wherever `<user>` is present on a host.
    - `features`: features included for `<user>` across all hosts (such as `git`, `ssh`, `fish`).
    - `homeManager`: shared `deferredModule` for `<user>`.
 
-3. **`nixfiles.hosts.<host>`**: an OS target (`machines/<host>/host.nix`).
+3. **`nixfiles.hosts.<host>`**: an OS target or addressed device (`machines/<host>/host.nix`, `openwrt/devices/<device>/host.nix`, or unmanaged appliances in `modules/flake-parts/network.nix`). `machines/*/host.nix` and `openwrt/devices/*/host.nix` are auto-loaded.
    - `system`: platform string (default `"x86_64-linux"`).
-   - `class`: `"nixos"` (default), `"darwin"`, `"wsl"`, or `"systemManager"`.
+   - `class`: `"nixos"` (default), `"darwin"`, `"wsl"`, `"systemManager"`, `"openwrt"`, or `"device"`. `openwrt` and `device` hosts set `clan = false` and define only addresses.
    - `clan`: boolean (default `true`). controls whether the resolved OS module hands off to `flake.clan.machines.<host>` or builds a standalone flake output directly.
-   - `lan`, `wan`, `wan6`: optional host addresses, synced with `flake.hosts`.
+   - `lan`, `srv`, `wan`, `wan6`: optional host addresses, read directly as `nixfiles.hosts.<host>.*`.
    - `features`: host-level features.
    - `nixos`, `darwin`, `wsl`, `systemManager`: host-local `deferredModule` overrides.
    - `exports.<channel>`: host-local export entries. a host also forwards here the exports of features that a clan service role imports on it, since those features are not in `hosts.<h>.features`.
@@ -60,8 +61,13 @@ every compiled per-class module sets `key = "nixfiles:feature:<name>:<class>"`. 
 feature graph traversal, user routing, and `nixfiles.exports.<channel>` resolution run on pure Nix attrsets before `lib.evalModules` is called:
 
 - building a standalone `nixfiles.homes.<name>` or a `clan = false` host evaluates only that target's `evalModules` fixpoint.
-- `nixfiles.exports.{authelia,caddy,gatus,grafana,homepage}` aggregate feature and host export functions across `nixfiles.hosts` using host metadata (`host.lan`, `host.wan`, `flake.domains`) without touching `self.nixosConfigurations`.
+- `nixfiles.exports.{authelia,caddy,gatus,grafana,homepage}` aggregate feature and host export functions across `nixfiles.hosts` using host metadata (`host.lan`, `host.wan`, `nixfiles.domains`) without touching `self.nixosConfigurations`.
 - for `clan = true` machines, clan's own distributed-service evaluator still couples machines that share clan service exports. keeping single-host features and host profiles in `nixfiles.features` rather than clan `importer` instances restricts that coupling to actual multi-host clan services.
+
+### shared data and module arguments
+
+- `modules/flake-parts/network.nix` defines `nixfiles.domains` (`local`, `public`, `acmeEmail`), `nixfiles.lanAddress`, and `nixfiles.netbirdHost` next to the `class = "device"` hosts.
+- `nixfiles` is passed to every module class (`flake-parts`, NixOS, home-manager, OpenWrt, inventory, clan services) through `_module.args` or `specialArgs`, so modules take `{ nixfiles, ... }:` instead of reading `self` or `config.flake`.
 
 ### clan boundary
 
@@ -86,6 +92,8 @@ clan integration is a thin edge rather than a structural dependency of feature m
 
 ## repo wiring
 
-- `modules/flake-parts/features.nix`: `nixfiles.{features,users,hosts,homes,exports}` schema, target resolvers, `machines/*/host.nix` loader, and `flake.clan.machines` / standalone output wiring.
+- `modules/flake-parts/features.nix`: `nixfiles.{features,users,hosts,homes,exports}` schema, target resolvers, `machines/*/host.nix` and `openwrt/devices/*/host.nix` loader, and `flake.clan.machines` / standalone output wiring.
+- `modules/flake-parts/network.nix`: `nixfiles.{domains,lanAddress,netbirdHost}` and unmanaged `class = "device"` hosts.
 - `machines/<host>/host.nix`: per-machine `nixfiles.hosts.<host>` composition (profile, features, user profile assignment, network addresses).
+- `openwrt/devices/<device>/host.nix`: `class = "openwrt"` address data for the router and AP.
 - `modules/clan-services/<service>/<service>.nix`: direct `flake.clan.modules.<service>` definitions.

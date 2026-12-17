@@ -1,5 +1,5 @@
 {
-  config,
+  nixfiles,
   ...
 }:
 {
@@ -28,7 +28,7 @@
           certificate.searchDomains = [
             "lan"
             "local"
-            config.flake.domains.local
+            nixfiles.domains.local
           ];
         };
       };

@@ -1,7 +1,7 @@
 _: {
   nixfiles.features.gtk.homeManager =
     {
-      self,
+      nixfiles,
       pkgs,
       config,
       ...
@@ -15,7 +15,7 @@ _: {
     {
       gtk = {
         enable = true;
-        font.name = self.themes.${self.theme}.fonts.sans;
+        font.name = nixfiles.features.theme.meta.active.fonts.sans;
         theme = {
           name = "adw-gtk3-dark";
           package = pkgs.adw-gtk3;

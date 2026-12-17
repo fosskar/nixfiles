@@ -1,14 +1,14 @@
+{ nixfiles, ... }:
 {
   nixfiles.features.victoriaMetrics.nixos =
     {
-      flake-self,
       config,
       lib,
       ...
     }:
     let
       serviceName = "vm";
-      localHost = "${serviceName}.${flake-self.domains.local}";
+      localHost = "${serviceName}.${nixfiles.domains.local}";
       listenAddress = "127.0.0.1";
       listenPort = 8428;
       listenUrl = "http://${config.services.victoriametrics.listenAddress}";

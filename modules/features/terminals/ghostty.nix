@@ -1,8 +1,8 @@
 _: {
   nixfiles.features.ghostty.homeManager =
-    { self, lib, ... }:
+    { nixfiles, lib, ... }:
     let
-      t = self.themes.${self.theme};
+      t = nixfiles.features.theme.meta.active;
     in
     {
       programs.ghostty = {
@@ -40,7 +40,7 @@ _: {
         };
         settings = {
           theme = "grey-teal";
-          font-family = self.themes.${self.theme}.fonts.mono;
+          font-family = nixfiles.features.theme.meta.active.fonts.mono;
           font-size = lib.mkDefault 10;
           copy-on-select = false;
           background-opacity = lib.mkDefault 0.8;

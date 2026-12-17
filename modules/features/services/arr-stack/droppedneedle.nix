@@ -1,7 +1,7 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   serviceName = "droppedneedle";
-  localHost = "music.${config.flake.domains.local}";
+  localHost = "music.${nixfiles.domains.local}";
   listenAddress = "127.0.0.1";
   listenPort = 8688;
   listenUrl = "http://${listenAddress}:${toString listenPort}";

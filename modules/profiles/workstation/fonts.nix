@@ -1,6 +1,6 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
-  themeFonts = config.flake.themes.${config.flake.theme}.fonts;
+  themeFonts = nixfiles.features.theme.meta.active.fonts;
 in
 {
   nixfiles.profiles.workstation.nixos =

@@ -60,9 +60,9 @@ all machines join netbird and yggdrasil; nixbox and nixworker route the home lan
 
 ### static IPs
 
-source of truth: `nixfiles.hosts.<machine>.{lan,wan,wan6}` in `machines/<machine>/host.nix`, synced into `flake.hosts` (with `router`, `ap`, and `devices` in `modules/flake-parts/network.nix`). machine
+source of truth: `nixfiles.hosts.<name>.{lan,srv,wan,wan6}` in `machines/<machine>/host.nix`, `openwrt/devices/<device>/host.nix`, and `modules/flake-parts/network.nix`. machine
 `networking.nix`, the `internet` inventory instance, and feature
-modules all read from `flake.hosts`. this table is a derived copy, so update `host.nix` first.
+modules all read `nixfiles.hosts` directly. this table is a derived copy, so update `host.nix` first.
 
 | machine   | IP               | method                               |
 | --------- | ---------------- | ------------------------------------ |

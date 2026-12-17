@@ -1,7 +1,7 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   serviceName = "trmnl";
-  localHost = "${serviceName}.${config.flake.domains.local}";
+  localHost = "${serviceName}.${nixfiles.domains.local}";
 in
 {
   # self-hosted TRMNL: trmnl.com blocks private-IP ICS URLs

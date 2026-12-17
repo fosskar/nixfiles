@@ -1,12 +1,13 @@
 # GL.iNet GL-MT6000 (flint 2), main router
 {
   lib,
-  flake-self,
+  nixfiles,
   ...
 }:
 let
-  inherit (flake-self) hosts router;
-  apIp = "192.168.10.2";
+  inherit (nixfiles) hosts;
+  inherit (hosts) router;
+  apIp = hosts.ap.lan;
 
   mkGuestWifi = device: {
     _type = "wifi-iface";

@@ -1,6 +1,6 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
-  localHost = "kiwix.${config.flake.domains.local}";
+  localHost = "kiwix.${nixfiles.domains.local}";
   listenPort = 18090;
   listenUrl = "http://127.0.0.1:${toString listenPort}";
 in

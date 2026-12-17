@@ -2,7 +2,7 @@
   nixfiles.features.zfs.nixos =
     {
       config,
-      flake-self,
+      nixfiles,
       lib,
       pkgs,
       ...
@@ -50,7 +50,7 @@
           trim.enable = lib.mkDefault true;
           # zed mail auto-enables when msmtp sendmail exists; only recipient is needed
           zed.settings = {
-            ZED_EMAIL_ADDR = [ "zfs@${flake-self.domains.local}" ];
+            ZED_EMAIL_ADDR = [ "zfs@${nixfiles.domains.local}" ];
             ZED_NOTIFY_VERBOSE = true;
           };
           # clan-core enables zfs-auto-snapshot without mkDefault; sanoid replaces it

@@ -1,8 +1,8 @@
 # forward-auth shim for *.nx3.eu delegating to authelia so all apps share one passkey rp id
-{ config, ... }:
+{ nixfiles, ... }:
 let
   serviceName = "auth";
-  localHost = "${serviceName}.${config.flake.domains.local}";
+  localHost = "${serviceName}.${nixfiles.domains.local}";
 in
 {
   nixfiles.features.tinyauth = {
@@ -19,13 +19,12 @@ in
 
     nixos =
       {
-        flake-self,
         config,
         pkgs,
         ...
       }:
       let
-        publicAuthHost = "auth.${flake-self.domains.public}";
+        publicAuthHost = "auth.${nixfiles.domains.public}";
         listenAddress = "127.0.0.1";
         listenPort = 9092;
         listenUrl = "http://${listenAddress}:${toString listenPort}";

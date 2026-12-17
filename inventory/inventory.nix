@@ -10,6 +10,7 @@
     specialArgs = {
       inherit inputs;
       flake-self = self;
+      inherit (self) nixfiles;
     };
 
     meta = {

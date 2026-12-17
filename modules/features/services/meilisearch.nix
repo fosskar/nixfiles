@@ -1,7 +1,8 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   listenPort = 7700;
-  localHost = "meilisearch.${config.flake.domains.local}";
+  localHost = "meilisearch.${nixfiles.domains.local}";
+  url = "https://${localHost}";
   writeActions = [
     "search"
     "documents.*"
@@ -10,50 +11,53 @@ let
     "tasks.*"
     "stats.*"
   ];
-in
-{
-  # shared tenant metadata exposed via flake-self for cross-host consumers
-  flake.meilisearch = {
-    url = "https://${localHost}";
 
-    # fixed arbitrary uids: meilisearch derives each tenant's api key from it
-    tenants = {
-      silo = {
-        uid = "1c0dad77-d863-45b3-b1cf-23af79aa45d3";
-        indexes = [ "silo_*" ];
-        actions = writeActions;
-      };
-      radicle-search = {
-        uid = "21d5efb6-07bf-4ce7-b0d3-44f01ed84714";
-        indexes = [ "radicle_*" ];
-        actions = writeActions;
-      };
-      radicle-httpd = {
-        uid = "148e4aab-a98f-42b3-b505-cf69bfd0d834";
-        indexes = [ "radicle_*" ];
-        actions = [ "search" ];
-      };
+  # fixed arbitrary uids: meilisearch derives each tenant's api key from it
+  tenants = {
+    silo = {
+      uid = "1c0dad77-d863-45b3-b1cf-23af79aa45d3";
+      indexes = [ "silo_*" ];
+      actions = writeActions;
     };
-
-    # stays in vars store (deploy = false); host and tenants derive keys via identical clan defs
-    masterGenerator = pkgs: {
-      share = true;
-      files.key.deploy = false;
-      runtimeInputs = [ pkgs.openssl ];
-      script = ''
-        openssl rand -hex 32 | tr -d '\n' > "$out/key"
-      '';
+    radicle-search = {
+      uid = "21d5efb6-07bf-4ce7-b0d3-44f01ed84714";
+      indexes = [ "radicle_*" ];
+      actions = writeActions;
     };
-
-    # prints HMAC-SHA256(master key, uid), matching the key meilisearch derives for that uid
-    tenantKey =
-      pkgs: tenant:
-      "${pkgs.lib.getExe pkgs.python3} -c 'import hmac, sys; print(hmac.new(open(sys.argv[1], \"rb\").read(), sys.argv[2].encode(), \"sha256\").hexdigest())' \"$in/meilisearch-master/key\" ${
-        config.flake.meilisearch.tenants.${tenant}.uid
-      }";
+    radicle-httpd = {
+      uid = "148e4aab-a98f-42b3-b505-cf69bfd0d834";
+      indexes = [ "radicle_*" ];
+      actions = [ "search" ];
+    };
   };
 
+  # stays in vars store (deploy = false); host and tenants derive keys via identical clan defs
+  masterGenerator = pkgs: {
+    share = true;
+    files.key.deploy = false;
+    runtimeInputs = [ pkgs.openssl ];
+    script = ''
+      openssl rand -hex 32 | tr -d '\n' > "$out/key"
+    '';
+  };
+
+  # prints HMAC-SHA256(master key, uid), matching the key meilisearch derives for that uid
+  tenantKey =
+    pkgs: tenant:
+    "${pkgs.lib.getExe pkgs.python3} -c 'import hmac, sys; print(hmac.new(open(sys.argv[1], \"rb\").read(), sys.argv[2].encode(), \"sha256\").hexdigest())' \"$in/meilisearch-master/key\" ${tenants.${tenant}.uid}";
+in
+{
   nixfiles.features.meilisearch = {
+    # shared tenant metadata for cross-host consumers
+    meta = {
+      inherit
+        url
+        tenants
+        masterGenerator
+        tenantKey
+        ;
+    };
+
     exports.gatus = [
       {
         name = "Meilisearch";
@@ -67,7 +71,6 @@ in
 
     nixos =
       {
-        flake-self,
         config,
         lib,
         pkgs,
@@ -80,10 +83,10 @@ in
           inherit name;
           inherit (tenant) uid indexes actions;
           expiresAt = null;
-        }) flake-self.meilisearch.tenants;
+        }) tenants;
       in
       {
-        clan.core.vars.generators.meilisearch-master = flake-self.meilisearch.masterGenerator pkgs;
+        clan.core.vars.generators.meilisearch-master = masterGenerator pkgs;
 
         clan.core.vars.generators.meilisearch = {
           dependencies = [ "meilisearch-master" ];

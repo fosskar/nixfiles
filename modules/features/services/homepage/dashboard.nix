@@ -1,15 +1,16 @@
+{ nixfiles, ... }:
 {
   nixfiles.features.homepage.nixos =
-    { flake-self, lib, ... }:
+    { lib, ... }:
     let
-      sansFont = flake-self.themes.${flake-self.theme}.fonts.sans;
+      sansFont = nixfiles.features.theme.meta.active.fonts.sans;
     in
     {
       services.homepage-dashboard = {
         settings.quicklaunch = {
           searchDescriptions = true;
           provider = "custom";
-          url = "https://search.${flake-self.domains.local}/search?q=";
+          url = "https://search.${nixfiles.domains.local}/search?q=";
           mobileButtonPosition = "bottom-right";
         };
 
@@ -34,69 +35,6 @@
           { "Community".tab = "Bookmarks"; }
           { "DNS Management".tab = "Bookmarks"; }
           { "Hosting".tab = "Bookmarks"; }
-        ];
-
-        services = [
-          {
-            "admin" = [
-              {
-                "OpenWrt Router" = {
-                  href = "https://${flake-self.router.lan}";
-                  icon = "sh-openwrt";
-                  description = "router, network";
-                };
-              }
-              {
-                "OpenWrt AP" = {
-                  href = "https://${flake-self.ap.lan}";
-                  icon = "sh-openwrt";
-                  description = "wifi, access point";
-                };
-              }
-              {
-                "AdGuard Home" = {
-                  href = "http://${flake-self.router.lan}:8080";
-                  icon = "sh-adguard-home";
-                  description = "dns, ad blocking";
-                };
-              }
-              {
-                # no siteMonitor: srv -> lan traffic from nixbox is blocked by router firewall
-                "JetKVM HA" = {
-                  href = "http://jetkvm-ha.lan";
-                  icon = "sh-jetkvm";
-                  description = "kvm, remote console";
-                };
-              }
-              {
-                "JetKVM nixworker" = {
-                  href = "http://${flake-self.devices.jetkvmNixworker}";
-                  icon = "sh-jetkvm";
-                  description = "kvm, remote console";
-                  siteMonitor = "http://${flake-self.devices.jetkvmNixworker}";
-                };
-              }
-              {
-                # no siteMonitor: nixbox cannot reach its own BMC on the shared NIC
-                "Nixbox BMC" = {
-                  href = "https://${flake-self.devices.nixboxBmc}";
-                  icon = "mdi-server-network";
-                  description = "ipmi, remote console";
-                };
-              }
-            ];
-          }
-          {
-            "tools" = [
-              {
-                "HP Printer" = {
-                  href = "http://${flake-self.devices.printer}";
-                  icon = "hp.svg";
-                  description = "print, scan";
-                };
-              }
-            ];
-          }
         ];
 
         bookmarks = [
@@ -262,7 +200,7 @@
           {
             search = {
               provider = "custom";
-              url = "https://search.${flake-self.domains.local}/search?q=";
+              url = "https://search.${nixfiles.domains.local}/search?q=";
               target = "_blank";
             };
           }

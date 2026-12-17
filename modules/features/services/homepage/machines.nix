@@ -1,8 +1,8 @@
+{ nixfiles, ... }:
 {
   nixfiles.features.homepage.nixos =
     {
       config,
-      flake-self,
       lib,
       pkgs,
       ...
@@ -11,11 +11,29 @@
       hub = config.services.beszel.hub;
       api = "http://${hub.host}:${toString hub.port}/api";
 
-      toAddresses = lib.mapAttrsToList (label: address: { inherit label address; });
-      addresses = lib.mapAttrs (_: toAddresses) flake-self.hosts // {
-        openwrt = toAddresses flake-self.router;
-        "openwrt-ap" = toAddresses flake-self.ap;
-      };
+      toAddresses =
+        h:
+        lib.mapAttrsToList (label: address: { inherit label address; }) (
+          lib.filterAttrs (_: v: v != null) {
+            inherit (h)
+              lan
+              srv
+              wan
+              wan6
+              ;
+          }
+        );
+      addresses = lib.mapAttrs' (
+        name: h:
+        lib.nameValuePair (
+          if name == "router" then
+            "openwrt"
+          else if name == "ap" then
+            "openwrt-ap"
+          else
+            name
+        ) (toAddresses h)
+      ) (lib.filterAttrs (_: h: h.class != "device") nixfiles.hosts);
 
       exportScript = pkgs.writeShellScript "homepage-beszel-export" ''
         set -euo pipefail
@@ -88,7 +106,7 @@
         ${builtins.readFile ./machines.js}
       '';
 
-      services.caddy.virtualHosts."home.${flake-self.domains.local}".extraConfig = lib.mkBefore ''
+      services.caddy.virtualHosts."home.${nixfiles.domains.local}".extraConfig = lib.mkBefore ''
         handle /machines.json {
           root * /run/homepage-beszel
           file_server

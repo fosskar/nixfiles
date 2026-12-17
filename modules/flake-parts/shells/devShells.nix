@@ -85,11 +85,11 @@
               lib.mapAttrsToList (
                 h: _:
                 let
-                  ip = if h == bunkerHost then "127.0.0.1" else config.flake.lanAddress h bunkerHost;
+                  ip = if h == bunkerHost then "127.0.0.1" else config.nixfiles.lanAddress h bunkerHost;
                 in
                 lib.optionalString (ip != null)
                   "  ${lib.escapeShellArg h}) export CLAN_BUNKER_ADDR=${lib.escapeShellArg "${ip}:${bunkerPort}"} ;;"
-              ) config.flake.hosts
+              ) (lib.filterAttrs (_: h: h.clan) config.nixfiles.hosts)
             )
           );
     in
@@ -97,7 +97,7 @@
       devShells = {
         default = pkgs.mkShellNoCC {
           name = defaultShellName;
-          NIXBOT_URL = "https://nixbot.${config.flake.domains.public}";
+          NIXBOT_URL = "https://nixbot.${config.nixfiles.domains.public}";
           # Auto-enable CLAN_IETS_BUILDER when configured (and client certs are readable for grpc://).
           shellHook = ''
             export name="${defaultShellName}"

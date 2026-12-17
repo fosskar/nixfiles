@@ -1,4 +1,4 @@
-{ self, ... }:
+{ nixfiles, ... }:
 {
   flake.clan.modules.harmonia =
     { clanLib, lib, ... }:
@@ -95,8 +95,8 @@
                       machineName: srv:
                       let
                         host = lib.defaultTo (lib.defaultTo "${machineName}${dotDomain}" (
-                          self.netbirdHost clanLib exports machineName
-                        )) (self.lanAddress config.networking.hostName machineName);
+                          nixfiles.netbirdHost clanLib exports machineName
+                        )) (nixfiles.lanAddress config.networking.hostName machineName);
                       in
                       "http://${host}:${toString srv.settings.port}?priority=3"
                     ) serverMachines;

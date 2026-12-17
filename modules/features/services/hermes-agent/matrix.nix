@@ -1,8 +1,8 @@
-_: {
+{ nixfiles, ... }:
+{
   nixfiles.features.hermesMatrix.nixos =
     {
       config,
-      flake-self,
       lib,
       ...
     }:
@@ -13,7 +13,7 @@ _: {
       options.services.hermes-agent.matrix = {
         homeserver = lib.mkOption {
           type = lib.types.str;
-          default = "https://matrix.${flake-self.domains.public}";
+          default = "https://matrix.${nixfiles.domains.public}";
         };
         userId = lib.mkOption {
           type = lib.types.str;

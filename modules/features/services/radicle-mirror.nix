@@ -1,6 +1,6 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
-  publicHost = "radicle.${config.flake.domains.public}";
+  publicHost = "radicle.${nixfiles.domains.public}";
 in
 {
   nixfiles.features.radicleMirror = {
@@ -66,7 +66,7 @@ in
       let
         mirrorPort = 4128;
         apiPort = 8080;
-        searchUrl = flake-self.meilisearch.url;
+        searchUrl = nixfiles.features.meilisearch.meta.url;
         searchIndex = "radicle_repos";
         explorerPort = 8090;
         anubisPort = 8097;
@@ -201,15 +201,16 @@ in
           };
         };
 
-        clan.core.vars.generators.meilisearch-master = flake-self.meilisearch.masterGenerator pkgs;
+        clan.core.vars.generators.meilisearch-master =
+          nixfiles.features.meilisearch.meta.masterGenerator pkgs;
 
         clan.core.vars.generators.radicle-search = {
           dependencies = [ "meilisearch-master" ];
           files."indexer.env".restartUnits = [ "radicle-search.service" ];
           files."httpd.env".restartUnits = [ "radicle-httpd.service" ];
           script = ''
-            echo "RADICLE_SEARCH_MEILI_KEY=$(${flake-self.meilisearch.tenantKey pkgs "radicle-search"})" > "$out/indexer.env"
-            echo "RADICLE_SEARCH_KEY=$(${flake-self.meilisearch.tenantKey pkgs "radicle-httpd"})" > "$out/httpd.env"
+            echo "RADICLE_SEARCH_MEILI_KEY=$(${nixfiles.features.meilisearch.meta.tenantKey pkgs "radicle-search"})" > "$out/indexer.env"
+            echo "RADICLE_SEARCH_KEY=$(${nixfiles.features.meilisearch.meta.tenantKey pkgs "radicle-httpd"})" > "$out/httpd.env"
           '';
         };
 

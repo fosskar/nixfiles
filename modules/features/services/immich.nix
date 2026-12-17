@@ -1,8 +1,8 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   mlPort = 3003;
   serviceName = "immich";
-  localHost = "${serviceName}.${config.flake.domains.local}";
+  localHost = "${serviceName}.${nixfiles.domains.local}";
   listenPort = 2283;
   listenUrl = "http://127.0.0.1:${toString listenPort}";
 in
@@ -36,18 +36,17 @@ in
 
     nixos =
       {
-        flake-self,
         config,
         lib,
         pkgs,
         ...
       }:
       let
-        publicHost = "${serviceName}.${flake-self.domains.public}";
+        publicHost = "${serviceName}.${nixfiles.domains.public}";
         listenAddress = "0.0.0.0";
         apiMetricsPort = 2284;
         msMetricsPort = 2285;
-        mlUrl = "http://${flake-self.hosts.nixworker.lan}:${toString mlPort}";
+        mlUrl = "http://${nixfiles.hosts.nixworker.lan}:${toString mlPort}";
       in
       {
         clan.core.vars.generators.immich = {
@@ -178,11 +177,11 @@ in
 
             notifications.smtp = {
               enabled = true;
-              from = "Immich <${flake-self.smtp.from}>";
-              replyTo = flake-self.smtp.from;
+              from = "Immich <${nixfiles.features.smtp.meta.from}>";
+              replyTo = nixfiles.features.smtp.meta.from;
               transport = {
-                host = flake-self.smtp.host;
-                port = flake-self.smtp.port;
+                host = nixfiles.features.smtp.meta.host;
+                port = nixfiles.features.smtp.meta.port;
                 username._secret = config.clan.core.vars.generators.smtp.files.username.path;
                 password._secret = config.clan.core.vars.generators.smtp.files.password.path;
               };
@@ -193,7 +192,7 @@ in
               buttonText = "Login with Authelia";
               clientId = "immich";
               clientSecret._secret = config.clan.core.vars.generators.immich.files."oauth-client-secret".path;
-              issuerUrl = "https://auth.${flake-self.domains.public}/.well-known/openid-configuration";
+              issuerUrl = "https://auth.${nixfiles.domains.public}/.well-known/openid-configuration";
               scope = "openid profile email groups";
               roleClaim = "immich_role";
             };
@@ -268,13 +267,12 @@ in
     nixos =
       {
         config,
-        flake-self,
         lib,
         pkgs,
         ...
       }:
       let
-        listenAddress = flake-self.hosts.${config.networking.hostName}.lan;
+        listenAddress = nixfiles.hosts.${config.networking.hostName}.lan;
         cacheDir = "/var/cache/immich-ml";
       in
       {
@@ -336,7 +334,7 @@ in
 
         # immich-ml has no authentication; only nixbox may connect
         networking.firewall.extraInputRules = ''
-          ip saddr ${flake-self.hosts.nixbox.lan} tcp dport ${toString mlPort} accept
+          ip saddr ${nixfiles.hosts.nixbox.lan} tcp dport ${toString mlPort} accept
         '';
       };
   };

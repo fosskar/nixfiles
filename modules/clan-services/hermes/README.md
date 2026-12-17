@@ -7,13 +7,13 @@ inventory.instances.hermes = {
     input = "self";
   };
   roles.server.machines.nixbox.settings = {
-    soul = "tars";                         # key into flake.llm.souls; omit for the agent's built-in default
+    soul = "tars";                         # key into nixfiles.features.llm.meta.souls; omit for the agent's built-in default
     webapp.enable = true;                  # https://hermes.<local domain>, authelia oidc
     providers = { local.enable = true; opencode_go.enable = true; };
     agentSettings = { };                   # merged over the service defaults
     fastModel = { provider = "opencode-go"; model = "minimax-m3.1-flash"; };
     deepModel = { provider = "opencode-go"; model = "glm-5.3"; };
-    skills = [ ];                          # keys into flake.llm.skills
+    skills = [ ];                          # keys into nixfiles.features.llm.meta.skills
     packageSkills = [ "optional-skills/devops/watchers" ];
     catalogPlugins = [ ];                  # entries of hermes' plugin-catalog/
     mnemosyne.enable = true;               # local sqlite + vector memory provider

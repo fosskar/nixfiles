@@ -1,6 +1,6 @@
 _: {
   nixfiles.features.wezterm.homeManager =
-    { self, ... }:
+    { nixfiles, ... }:
     {
       programs.wezterm = {
         enable = true;
@@ -42,7 +42,7 @@ _: {
             enable_scroll_bar = false,
             enable_kitty_keyboard = true,
             font = wezterm.font_with_fallback({
-              "${self.themes.${self.theme}.fonts.mono}",
+              "${nixfiles.features.theme.meta.active.fonts.mono}",
               "Noto Color Emoji",
             }),
             dpi = 96.0,

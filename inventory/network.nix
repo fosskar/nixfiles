@@ -1,5 +1,6 @@
 {
-  config,
+  lib,
+  nixfiles,
   ...
 }:
 {
@@ -19,8 +20,8 @@
 
     internet = {
       roles.default.machines = builtins.mapAttrs (_: host: {
-        settings.host = host.wan or host.lan;
-      }) config.flake.hosts;
+        settings.host = if host.wan != null then host.wan else host.lan;
+      }) (lib.filterAttrs (_: host: host.clan) nixfiles.hosts);
     };
 
     yggdrasil = {
@@ -64,8 +65,8 @@
       module.input = "self";
 
       roles.server.machines."gateway".settings = {
-        domain = "nb.${config.flake.domains.public}";
-        proxyDomain = "proxy.${config.flake.domains.public}";
+        domain = "nb.${nixfiles.domains.public}";
+        proxyDomain = "proxy.${nixfiles.domains.public}";
         # tangled knot ssh on nixworker, mapped by a tcp service in the netbird ui
         proxyTCPPorts = [ 2222 ];
         port = 51821;

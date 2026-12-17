@@ -1,7 +1,7 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
-  localHost = "fosskar.${config.flake.domains.local}";
-  statsHost = "stats.${config.flake.domains.local}";
+  localHost = "fosskar.${nixfiles.domains.local}";
+  statsHost = "stats.${nixfiles.domains.local}";
 in
 {
   nixfiles.features.website = {
@@ -31,7 +31,6 @@ in
     nixos =
       {
         config,
-        flake-self,
         inputs,
         lib,
         pkgs,
@@ -48,7 +47,7 @@ in
           listen = "127.0.0.1:${toString statsPort}";
           data_dir = "/var/lib/liwan";
         };
-        publicHost = "simon.${flake-self.domains.public}";
+        publicHost = "simon.${nixfiles.domains.public}";
       in
       {
         services.caddy.virtualHosts = {

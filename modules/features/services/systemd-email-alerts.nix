@@ -1,7 +1,7 @@
+{ nixfiles, ... }:
 {
   nixfiles.features.systemdEmailAlerts.nixos =
     {
-      flake-self,
       config,
       lib,
       options,
@@ -9,8 +9,8 @@
       ...
     }:
     let
-      from = flake-self.smtp.from;
-      to = "${config.networking.hostName}@${flake-self.domains.local}";
+      from = nixfiles.features.smtp.meta.from;
+      to = "${config.networking.hostName}@${nixfiles.domains.local}";
       cooldown = 300;
       alertDelay = 300;
       excludeServices = [ "nixos-rebuild-switch-to-configuration" ];

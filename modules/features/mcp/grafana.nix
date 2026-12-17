@@ -2,7 +2,7 @@ _: {
   nixfiles.features.mcpGrafana.nixos =
     {
       config,
-      flake-self,
+      nixfiles,
       lib,
       pkgs,
       ...
@@ -50,11 +50,11 @@ _: {
           "create_datasource"
           "update_datasource"
         ];
-        outbound = [ "${flake-self.hosts.nixbox.lan}/32" ];
+        outbound = [ "${nixfiles.hosts.nixbox.lan}/32" ];
       };
 
       systemd.services."fencr-mcp-backend-grafana@" = {
-        environment.GRAFANA_URL = "https://grafana.${flake-self.domains.local}";
+        environment.GRAFANA_URL = "https://grafana.${nixfiles.domains.local}";
         serviceConfig.LoadCredential = [ "token:${vars.files.token.path}" ];
       };
     };

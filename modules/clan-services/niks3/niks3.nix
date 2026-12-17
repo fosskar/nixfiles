@@ -1,4 +1,4 @@
-{ self, ... }:
+{ self, nixfiles, ... }:
 {
   flake.clan.modules.niks3 =
     { clanLib, lib, ... }:
@@ -12,7 +12,7 @@
           files.sign-key.deploy = false;
           files.pub-key.secret = false;
           script = ''
-            ${pkgs.nix}/bin/nix-store --generate-binary-cache-key niks3.${self.domains.public}-1 \
+            ${pkgs.nix}/bin/nix-store --generate-binary-cache-key niks3.${nixfiles.domains.public}-1 \
               $out/sign-key \
               $out/pub-key
           '';
@@ -93,7 +93,7 @@
                 readProxy.enable = true;
 
                 # niks3 uploads a generated index.html landing page to the bucket
-                cacheUrl = "https://niks3.${self.domains.public}";
+                cacheUrl = "https://niks3.${nixfiles.domains.public}";
 
                 gc.enable = true;
                 gc.olderThan = "720h";
@@ -178,9 +178,9 @@
                     flip map (attrNames serverMachines) (
                       machineName:
                       let
-                        nbHost = self.netbirdHost clanLib exports machineName;
+                        nbHost = nixfiles.netbirdHost clanLib exports machineName;
                         host =
-                          if self.lanAddress config.networking.hostName machineName != null then
+                          if nixfiles.lanAddress config.networking.hostName machineName != null then
                             "${machineName}.lan"
                           else if nbHost != null then
                             nbHost

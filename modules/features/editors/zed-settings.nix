@@ -1,8 +1,8 @@
 _: {
   nixfiles.features.zed.homeManager =
-    { self, ... }:
+    { nixfiles, ... }:
     let
-      t = self.themes.${self.theme};
+      t = nixfiles.features.theme.meta.active;
     in
     {
       programs.zed-editor = {
@@ -89,9 +89,9 @@ _: {
             };
           };
           icon_theme = "Material Icon Theme";
-          buffer_font_family = self.themes.${self.theme}.fonts.mono;
+          buffer_font_family = nixfiles.features.theme.meta.active.fonts.mono;
           buffer_line_height = "standard";
-          ui_font_family = self.themes.${self.theme}.fonts.sans;
+          ui_font_family = nixfiles.features.theme.meta.active.fonts.sans;
           confirm_quit = true;
           show_whitespaces = "boundary";
           calls = {

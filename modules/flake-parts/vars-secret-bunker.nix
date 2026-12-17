@@ -6,6 +6,7 @@
   ...
 }:
 let
+  inherit (config.nixfiles) lanAddress;
   placeholderId = "0000000000000000000000000000000000000000000000000000000000000000";
   metaPath = self + "/vars/secret-bunker.json";
   meta =
@@ -103,7 +104,7 @@ let
         else if hostName == bCfg.host then
           "127.0.0.1"
         else
-          self.lanAddress hostName bCfg.host;
+          lanAddress hostName bCfg.host;
 
       bunkerAddrs = lib.optional (directLanIp != null) "${directLanIp}:${toString bCfg.port}";
 

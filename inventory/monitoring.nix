@@ -1,4 +1,4 @@
-{ config, ... }:
+{ nixfiles, ... }:
 {
   flake.clan.inventory.instances = {
     monitoring = {
@@ -12,7 +12,7 @@
           extraTelegrafTargets = [ "openwrt.lan:9273" ];
           # public certs on gateway (local wildcard is checked by gatus in caddy.nix)
           certificateSources =
-            (map (host: "https://${host}.${config.flake.domains.public}:443") [
+            (map (host: "https://${host}.${nixfiles.domains.public}:443") [
               "auth"
               "bin"
               "buzz"
@@ -50,7 +50,7 @@
           # round trip through netbird-proxy on gateway
           {
             system = "nixbox";
-            target = "https://niks3.${config.flake.domains.public}/nix-cache-info";
+            target = "https://niks3.${nixfiles.domains.public}/nix-cache-info";
             protocol = "http";
           }
           # probe via router agent to hit adguard+unbound directly, bypassing systemd-resolved
@@ -64,12 +64,12 @@
           {
             name = "openwrt";
             icon = "sh-openwrt";
-            host = config.flake.router.srv;
+            host = nixfiles.hosts.router.srv;
           }
           {
             name = "openwrt-ap";
             icon = "sh-openwrt";
-            host = config.flake.ap.lan;
+            host = nixfiles.hosts.ap.lan;
           }
         ];
         client.tags = [ "server" ];

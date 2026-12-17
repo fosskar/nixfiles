@@ -2,7 +2,7 @@
   config,
   lib,
   self',
-  flake-self,
+  nixfiles,
   ...
 }:
 {
@@ -67,7 +67,7 @@
           enabled = "1";
           port = "45876";
           public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHN601z/tNqh+R7x9JaCDayBioT2aQs1tEGv0tOSF/wu";
-          hub_url = "https://beszel.${flake-self.domains.local}";
+          hub_url = "https://beszel.${nixfiles.domains.local}";
           token = "@${config.beszelTokenSecret}@";
         }
         // lib.optionalAttrs (config.beszelFingerprint != null) {

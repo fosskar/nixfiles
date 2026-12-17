@@ -1,7 +1,7 @@
-{ config, ... }:
+{ nixfiles, ... }:
 let
   serviceName = "scryer";
-  localHost = "${serviceName}.${config.flake.domains.local}";
+  localHost = "${serviceName}.${nixfiles.domains.local}";
   listenAddress = "127.0.0.1";
   listenPort = 8092;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
@@ -37,7 +37,6 @@ in
 
     nixos =
       {
-        flake-self,
         config,
         lib,
         pkgs,
@@ -96,7 +95,7 @@ in
           };
           silo = lib.optionalAttrs syncSilo {
             baseUrl = "http://127.0.0.1:8096";
-            externalUrl = "https://media.${flake-self.domains.local}";
+            externalUrl = "https://media.${nixfiles.domains.local}";
           };
         };
 

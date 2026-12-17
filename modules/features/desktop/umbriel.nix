@@ -9,13 +9,13 @@
 
     homeManager =
       {
-        self,
+        nixfiles,
         lib,
         pkgs,
         ...
       }:
       let
-        theme = self.themes.${self.theme};
+        theme = nixfiles.features.theme.meta.active;
         live-ocr = lib.getExe pkgs.local.live-ocr;
 
         noRepeat = action: {

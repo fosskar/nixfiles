@@ -1,4 +1,4 @@
-{ self, ... }:
+{ nixfiles, ... }:
 {
   nixfiles.features.voiceAssistant.homeManager =
     {
@@ -9,7 +9,7 @@
     }:
     let
       systemPrompt = pkgs.writeText "voice-assistant-prompt.md" ''
-        ${builtins.readFile self.llm.souls.rocky}
+        ${builtins.readFile nixfiles.features.llm.meta.souls.rocky}
 
         ## voice assistant
 
