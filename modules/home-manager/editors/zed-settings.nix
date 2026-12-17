@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.zed =
+  nixfiles.features.zed.homeManager =
     { self, ... }:
     let
       t = self.themes.${self.theme};

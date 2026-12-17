@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.zed =
+  nixfiles.features.zed.homeManager =
     {
       pkgs,
       lib,

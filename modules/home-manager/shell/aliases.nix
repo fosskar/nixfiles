@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.shellAliases = _: {
+  nixfiles.features.shellAliases.homeManager = _: {
     home.shellAliases = {
       mp = "mkdir -p";
       fcd = "cd $(find -type d | fzf)";

@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.fish = _: {
+  nixfiles.features.fish.homeManager = _: {
     programs.fish = {
       enable = true;
 

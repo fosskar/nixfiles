@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.radicle =
+  nixfiles.features.radicle.homeManager =
     { pkgs, ... }:
     {
       programs.radicle = {

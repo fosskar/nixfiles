@@ -1,6 +1,6 @@
 { inputs, ... }:
 {
-  flake.modules.homeManager.zen =
+  nixfiles.features.zen.homeManager =
     { lib, options, ... }:
     {
       imports = [

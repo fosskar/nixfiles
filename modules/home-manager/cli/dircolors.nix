@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.dircolors = _: {
+  nixfiles.features.dircolors.homeManager = _: {
     programs.dircolors = {
       enable = true;
     };

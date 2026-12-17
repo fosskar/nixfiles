@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.phonetpm =
+  nixfiles.features.phonetpm.homeManager =
     { pkgs, ... }:
     {
       # phonetpm and age-plugin-phone; pair once with `phonetpm pair <endpoint id>`

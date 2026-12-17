@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.mpris-proxy = _: {
+  nixfiles.features.mpris-proxy.homeManager = _: {
     services.mpris-proxy.enable = true;
   };
 }

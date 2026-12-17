@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.fzf =
+  nixfiles.features.fzf.homeManager =
     { lib, pkgs, ... }:
     {
       programs.fzf = {

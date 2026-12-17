@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.zsh =
+  nixfiles.features.zsh.homeManager =
     { config, pkgs, ... }:
     {
       programs.zsh = {

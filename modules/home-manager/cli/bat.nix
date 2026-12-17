@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.bat =
+  nixfiles.features.bat.homeManager =
     { pkgs, ... }:
     {
       programs.bat = {

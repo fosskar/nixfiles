@@ -1,5 +1,4 @@
 {
-  self,
   config,
   ...
 }:
@@ -66,7 +65,6 @@
             "input"
           ];
         };
-        extraModules = [ "${self}/users/simon" ];
       };
     };
 
@@ -91,7 +89,6 @@
             "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBA4qpyAJl0h2gsRP1vLiCjuo+SCXwJ24jEMviE6tMouu/pR+3lnuG+RRNqaZ3MpeiahOYnbZxDK7hsTY9VlA1Mk="
           ];
         };
-        extraModules = [ "${self}/users/workspace" ];
       };
     };
 

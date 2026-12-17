@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.tmux = _: {
+  nixfiles.features.tmux.homeManager = _: {
     programs.tmux = {
       enable = true;
       mouse = true;

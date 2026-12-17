@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.editorconfig = _: {
+  nixfiles.features.editorconfig.homeManager = _: {
     editorconfig = {
       enable = true;
       settings = {

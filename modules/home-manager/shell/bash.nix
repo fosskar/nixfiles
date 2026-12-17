@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.bash = _: {
+  nixfiles.features.bash.homeManager = _: {
     programs.bash = {
       enable = true;
     };

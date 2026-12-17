@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.herdrApp =
+  nixfiles.features.herdrApp.homeManager =
     {
       inputs,
       lib,

@@ -6,9 +6,7 @@
       nixfiles.features.serverProfile
     ];
     users.simon.features = [
-      nixfiles.features.workspaceHost
-      nixfiles.features.llm
-      nixfiles.features.sand
+      nixfiles.features.simonWorkspace
     ];
   };
 }

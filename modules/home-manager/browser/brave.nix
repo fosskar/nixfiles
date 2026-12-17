@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.brave =
+  nixfiles.features.brave.homeManager =
     { pkgs, ... }:
     {
       home.packages = [ pkgs.brave-origin ];

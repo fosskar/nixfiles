@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.git =
+  nixfiles.features.git.homeManager =
     { pkgs, ... }:
     let
       defaultEmail = "fosskar.educated493@passmail.net";

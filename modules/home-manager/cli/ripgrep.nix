@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.ripgrep =
+  nixfiles.features.ripgrep.homeManager =
     {
       config,
       lib,

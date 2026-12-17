@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.rbw =
+  nixfiles.features.rbw.homeManager =
     { pkgs, ... }:
     {
       home.packages = [

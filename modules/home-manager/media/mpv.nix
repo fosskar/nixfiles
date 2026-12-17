@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.mpv = _: {
+  nixfiles.features.mpv.homeManager = _: {
     programs.mpv = {
       enable = true;
       defaultProfiles = [ "high-quality" ];

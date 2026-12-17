@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.nixIndex =
+  nixfiles.features.nixIndex.homeManager =
     {
       inputs,
       ...
