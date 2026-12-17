@@ -2,24 +2,60 @@
   lib,
   pkgs,
   fetchFromGitHub,
+  fetchurl,
+  python3,
+  runCommand,
   nix-update-script,
   cudaSupport ? true,
   vulkanSupport ? true,
   rpcSupport ? true,
 }:
+let
+  # Pinned in upstream ggml/src/ggml-vulkan/cmake/shaderc/sources.json (v1.2.0);
+  # ggml-vulkan builds shaderc as an ExternalProject and otherwise uses FetchContent.
+  shadercArchives = lib.mapAttrs (_: source: fetchurl source) {
+    shaderc = {
+      url = "https://codeload.github.com/google/shaderc/tar.gz/b64fd42c4a2a9d501c47aca5d3571f7673a5e9cc";
+      sha256 = "b0f73c2f50df5f24e78fae6d04f1e95131c65ea3ea13fd8998a317a5d632a51f";
+    };
+    glslang = {
+      url = "https://codeload.github.com/KhronosGroup/glslang/tar.gz/e1b562a8bed273a02f30b59b66a5d499793cede5";
+      sha256 = "907174a24713c6202c146f164bf81783f1fbc79c8cb821a30f18f159eb980312";
+    };
+    spirv-tools = {
+      url = "https://codeload.github.com/KhronosGroup/SPIRV-Tools/tar.gz/ef96ed763b43b59b33b31b362f09a02b729fa1c9";
+      sha256 = "82c62146083fd558735a3171cf97cfc47903ca7d368482e87f94bd44883c0f00";
+    };
+    spirv-headers = {
+      url = "https://codeload.github.com/KhronosGroup/SPIRV-Headers/tar.gz/04fd3caa1e8267e4d95c806cad901181728e1006";
+      sha256 = "392f4801409aad9c4f1b77745f179952fd6264e4c8bd0fc1bc45dfa6807bf6d0";
+    };
+  };
+
+  shadercSources = runCommand "ggml-vulkan-shaderc-sources" { } ''
+    unpack() {
+      mkdir -p "$2"
+      tar -xzf "$1" --strip-components=1 -C "$2"
+    }
+    unpack ${shadercArchives.shaderc} "$out"
+    unpack ${shadercArchives.glslang} "$out/third_party/glslang"
+    unpack ${shadercArchives.spirv-tools} "$out/third_party/spirv-tools"
+    unpack ${shadercArchives.spirv-headers} "$out/third_party/spirv-headers"
+  '';
+in
 # Single build for all hosts (GGML_BACKEND_DL loads cuda/vulkan at runtime; rpc protocol is versioned).
 (pkgs.llama-cpp.override { inherit cudaSupport vulkanSupport rpcSupport; }).overrideAttrs (
   finalAttrs: old: {
-    version = "1.1.1";
+    version = "1.2.0";
 
     src = fetchFromGitHub {
       owner = "ggml-org";
       repo = "llama.cpp";
       tag = "v${finalAttrs.version}";
-      hash = "sha256-TbaztJwADE4M3BsdAQ/tz44UuzHWDRU6uWZWInzjgLw=";
+      hash = "sha256-lXTHl74vx6vzPJnHvajH0CCKd9y0rUM7KJZzZm7UmmM=";
     };
 
-    npmDepsHash = "sha256-QtlMC9hCg/FG6oy5r5vwZKudJuLi1VoBuWnwHT86uEI=";
+    npmDepsHash = "sha256-rvnRe6E/9uQJqTTixXIdNAktT8YvHeLzanKUWgPPgEw=";
 
     # Web UI layout and build number match the pinned src, not nixpkgs.
     npmRoot = "ui/lib/ui";
@@ -30,10 +66,20 @@
       popd
     '';
 
+    nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ lib.optional vulkanSupport python3;
+
     # Target nixbox GPU (sm_120) instead of compiling kernels for all CUDA architectures.
     cmakeFlags =
-      lib.filter (flag: !lib.hasPrefix "-DCMAKE_CUDA_ARCHITECTURES" flag) old.cmakeFlags
-      ++ lib.optional cudaSupport (lib.cmakeFeature "CMAKE_CUDA_ARCHITECTURES" "120");
+      lib.filter (
+        flag: !lib.hasPrefix "-DCMAKE_CUDA_ARCHITECTURES" flag && !lib.hasPrefix "-DLLAMA_BUILD_TESTS" flag
+      ) old.cmakeFlags
+      ++ [ (lib.cmakeBool "LLAMA_BUILD_TESTS" false) ]
+      ++ lib.optional cudaSupport (lib.cmakeFeature "CMAKE_CUDA_ARCHITECTURES" "120")
+      ++ lib.optional vulkanSupport (
+        lib.cmakeFeature "GGML_VULKAN_SHADERC_SOURCE_DIR" "${shadercSources}"
+      );
+
+    doCheck = false;
 
     # Filter semver releases; nightly b<n> tags crowd them out of the atom feed.
     passthru = old.passthru // {
