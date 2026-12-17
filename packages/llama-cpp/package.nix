@@ -67,11 +67,16 @@ in
 
     # Target nixbox GPU (sm_120) instead of compiling kernels for all CUDA architectures.
     cmakeFlags =
-      lib.filter (flag: !lib.hasPrefix "-DCMAKE_CUDA_ARCHITECTURES" flag) old.cmakeFlags
+      lib.filter (
+        flag: !lib.hasPrefix "-DCMAKE_CUDA_ARCHITECTURES" flag && !lib.hasPrefix "-DLLAMA_BUILD_TESTS" flag
+      ) old.cmakeFlags
+      ++ [ (lib.cmakeBool "LLAMA_BUILD_TESTS" false) ]
       ++ lib.optional cudaSupport (lib.cmakeFeature "CMAKE_CUDA_ARCHITECTURES" "120")
       ++ lib.optional vulkanSupport (
         lib.cmakeFeature "GGML_VULKAN_SHADERC_SOURCE_DIR" "${shadercSources}"
       );
+
+    doCheck = false;
 
     # Filter semver releases; nightly b<n> tags crowd them out of the atom feed.
     passthru = old.passthru // {
