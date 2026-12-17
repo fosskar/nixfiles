@@ -23,6 +23,13 @@
       nixfiles.features.zellij
     ];
 
+    nixos =
+      { pkgs, ... }:
+      {
+        programs.fish.enable = true;
+        users.users.simon.shell = pkgs.fish;
+      };
+
     homeManager =
       { lib, pkgs, ... }:
       {

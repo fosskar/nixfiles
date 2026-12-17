@@ -13,13 +13,10 @@
       nixfiles.features.home-assistant
       nixfiles.features.mosquitto
       nixfiles.features.zigbee2mqtt
+      (nixfiles.features.static-lan { interface = "end0"; })
     ];
 
     nixos = {
-      imports = [
-        ./networking.nix
-      ];
-
       system.etc.overlay.mutable = false;
 
       # SBC has no LVFS firmware updates

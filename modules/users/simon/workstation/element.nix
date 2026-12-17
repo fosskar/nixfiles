@@ -1,5 +1,5 @@
 {
-  nixfiles.profiles.workstation.homeManager =
+  nixfiles.users.simon.profiles.workstation.homeManager =
     { lib, pkgs, ... }:
     let
       element = pkgs.symlinkJoin {

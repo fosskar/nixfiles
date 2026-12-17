@@ -1,6 +1,6 @@
 { nixfiles, ... }:
 {
-  nixfiles.profiles.workspace = {
+  nixfiles.users.simon.profiles.workspace = {
     includes = [
       nixfiles.features.phonetpm
       nixfiles.features.sand
@@ -8,27 +8,23 @@
       nixfiles.features.workspace-host
     ];
 
-    nixos =
-      { pkgs, ... }:
-      {
-        programs.fish.enable = true;
-        users.users.simon = {
-          shell = pkgs.fish;
-          linger = true;
-          # Keep uid 1000 so /home ownership and /run/user/1000 socket forwards stay valid.
-          uid = 1000;
-        };
-
-        # Reserve RAM against nix builds; ancestor user.slice must reserve at least as much.
-        systemd.slices."user".sliceConfig = {
-          MemoryMin = "16G";
-          MemoryLow = "32G";
-        };
-        systemd.slices."user-1000".sliceConfig = {
-          MemoryMin = "16G";
-          MemoryLow = "32G";
-        };
+    nixos = {
+      users.users.simon = {
+        linger = true;
+        # Keep uid 1000 so /home ownership and /run/user/1000 socket forwards stay valid.
+        uid = 1000;
       };
+
+      # Reserve RAM against nix builds; ancestor user.slice must reserve at least as much.
+      systemd.slices."user".sliceConfig = {
+        MemoryMin = "16G";
+        MemoryLow = "32G";
+      };
+      systemd.slices."user-1000".sliceConfig = {
+        MemoryMin = "16G";
+        MemoryLow = "32G";
+      };
+    };
 
     homeManager =
       {
