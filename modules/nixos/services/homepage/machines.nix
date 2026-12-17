@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.homepage =
+  nixfiles.features.homepage.nixos =
     {
       config,
       flake-self,

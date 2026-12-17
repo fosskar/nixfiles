@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.nostrRelay =
+  nixfiles.features.nostrRelay.nixos =
     { lib, options, ... }:
     let
       listenAddress = "0.0.0.0";

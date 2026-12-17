@@ -1,5 +1,5 @@
 _: {
-  flake.modules.nixos.hermesTelegram =
+  nixfiles.features.hermesTelegram.nixos =
     { config, lib, ... }:
     let
       cfg = config.services.hermes-agent.telegram;

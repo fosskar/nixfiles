@@ -1,5 +1,5 @@
 _: {
-  flake.modules.nixos.hermesMatrix =
+  nixfiles.features.hermesMatrix.nixos =
     {
       config,
       flake-self,

@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.exporter =
+  nixfiles.features.exporter.nixos =
     { config, lib, ... }:
     {
       services.prometheus.exporters = {

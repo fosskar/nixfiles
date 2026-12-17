@@ -1,6 +1,6 @@
 { config, nixfiles, ... }:
 let
-  legacy = config.flake.modules.nixos;
+  nbDomain = "nb.${config.flake.domains.public}";
 in
 {
   nixfiles.hosts.gateway = {
@@ -13,14 +13,42 @@ in
       nixfiles.features.preservation
       nixfiles.features.grub
       nixfiles.features.tunedVirtualGuest
+      nixfiles.features.irohRelay
     ];
+
+    exports = {
+      homepage = [
+        {
+          "management" = [
+            {
+              "NetBird" = {
+                href = "https://${nbDomain}";
+                icon = "sh-netbird";
+                description = "vpn, mesh";
+                siteMonitor = "https://${nbDomain}";
+              };
+            }
+          ];
+        }
+      ];
+
+      gatus = [
+        {
+          name = "NetBird";
+          url = "https://${nbDomain}";
+          enabled = true;
+          alerts = [ { type = "matrix"; } ];
+          interval = "5m";
+          conditions = [ "[STATUS] == 200" ];
+        }
+      ];
+    };
 
     nixos =
       { inputs, lib, ... }:
       {
         imports = [
           inputs.srvos.nixosModules.hardware-hetzner-cloud
-          legacy.irohRelay
           ./networking.nix
         ];
 

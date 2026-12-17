@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.crowdsecWhitelist =
+  nixfiles.features.crowdsecWhitelist.nixos =
     {
       config,
       lib,

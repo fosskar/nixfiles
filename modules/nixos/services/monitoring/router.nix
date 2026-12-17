@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.routerMonitoring =
+  nixfiles.features.routerMonitoring.nixos =
     { lib, ... }:
     {
       services.grafana.provision = {

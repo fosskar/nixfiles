@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.mosquitto =
+  nixfiles.features.mosquitto.nixos =
     { config, ... }:
     let
       vars = config.clan.core.vars.generators.mosquitto.files;

@@ -1,6 +1,6 @@
 {
   # collect remote grafana dashboards/alerts; exclude self to avoid infinite recursion
-  flake.modules.nixos.grafana =
+  nixfiles.features.grafana.nixos =
     {
       config,
       lib,

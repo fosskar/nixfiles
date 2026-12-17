@@ -1,74 +1,76 @@
+{ config, ... }:
+let
+  serviceName = "seerr";
+  localHost = "${serviceName}.${config.flake.domains.local}";
+  listenAddress = "127.0.0.1";
+  listenPort = 5055;
+  listenUrl = "http://${listenAddress}:${toString listenPort}";
+in
 {
-  flake.modules.nixos.arrStack =
-    {
-      flake-self,
-      lib,
-      pkgs,
-      ...
-    }:
-    let
-      serviceName = "seerr";
-      localHost = "${serviceName}.${flake-self.domains.local}";
-      listenAddress = "127.0.0.1";
-      listenPort = 5055;
-      listenUrl = "http://${listenAddress}:${toString listenPort}";
-    in
-    {
-      config = {
-        services.seerr = {
-          enable = true;
-          port = listenPort;
-          openFirewall = false;
-        };
-
-        systemd.services.seerr = {
-          environment.HOST = listenAddress;
-          serviceConfig.UMask = "0027";
-        };
-
-        services.homepage-dashboard.services = [
+  nixfiles.features.arrStack = {
+    exports.homepage = [
+      {
+        "apps" = [
           {
-            "apps" = [
-              {
-                "Seerr" = {
-                  href = "https://${localHost}";
-                  icon = "sh-jellyseerr";
-                  description = "media requests";
-                  siteMonitor = listenUrl;
-                };
-              }
-            ];
+            "Seerr" = {
+              href = "https://${localHost}";
+              icon = "sh-jellyseerr";
+              description = "media requests";
+              siteMonitor = listenUrl;
+            };
           }
         ];
+      }
+    ];
 
-        services.gatus.settings.endpoints = [
-          {
-            name = "Seerr";
-            url = "https://${localHost}";
-            enabled = true;
-            alerts = [ { type = "matrix"; } ];
-            interval = "5m";
-            conditions = [ "[STATUS] == 200" ];
-          }
-        ];
+    exports.gatus = [
+      {
+        name = "Seerr";
+        url = "https://${localHost}";
+        enabled = true;
+        alerts = [ { type = "matrix"; } ];
+        interval = "5m";
+        conditions = [ "[STATUS] == 200" ];
+      }
+    ];
 
-        services.caddy.virtualHosts.${localHost}.extraConfig = ''
-          reverse_proxy ${listenUrl}
-        '';
+    nixos =
+      {
+        lib,
+        pkgs,
+        ...
+      }:
+      {
+        config = {
+          services.seerr = {
+            enable = true;
+            port = listenPort;
+            openFirewall = false;
+          };
 
-        clan.core.state.seerr = {
-          folders = [ "/var/backup/seerr" ];
-          preBackupScript = ''
-            export PATH=${
-              lib.makeBinPath [
-                pkgs.sqlite
-                pkgs.coreutils
-              ]
-            }
-            mkdir -p /var/backup/seerr
-            sqlite3 -nofollow /var/lib/private/seerr/db/db.sqlite3 ".backup '/var/backup/seerr/db.sqlite3'"
+          systemd.services.seerr = {
+            environment.HOST = listenAddress;
+            serviceConfig.UMask = "0027";
+          };
+
+          services.caddy.virtualHosts.${localHost}.extraConfig = ''
+            reverse_proxy ${listenUrl}
           '';
+
+          clan.core.state.seerr = {
+            folders = [ "/var/backup/seerr" ];
+            preBackupScript = ''
+              export PATH=${
+                lib.makeBinPath [
+                  pkgs.sqlite
+                  pkgs.coreutils
+                ]
+              }
+              mkdir -p /var/backup/seerr
+              sqlite3 -nofollow /var/lib/private/seerr/db/db.sqlite3 ".backup '/var/backup/seerr/db.sqlite3'"
+            '';
+          };
         };
       };
-    };
+  };
 }

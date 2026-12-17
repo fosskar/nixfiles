@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.journaldUpload =
+  nixfiles.features.journaldUpload.nixos =
     {
       config,
       lib,

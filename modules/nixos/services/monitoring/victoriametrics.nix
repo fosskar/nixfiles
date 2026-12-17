@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.victoriaMetrics =
+  nixfiles.features.victoriaMetrics.nixos =
     {
       flake-self,
       config,

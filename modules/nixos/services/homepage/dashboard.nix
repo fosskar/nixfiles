@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.homepage =
+  nixfiles.features.homepage.nixos =
     { flake-self, lib, ... }:
     let
       sansFont = flake-self.themes.${flake-self.theme}.fonts.sans;

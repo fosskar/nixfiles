@@ -1,6 +1,6 @@
 { inputs, ... }:
 {
-  flake.modules.nixos.opencloud =
+  nixfiles.features.opencloud.nixos =
     {
       config,
       pkgs,

@@ -1,7 +1,4 @@
-{ config, nixfiles, ... }:
-let
-  legacy = config.flake.modules.nixos;
-in
+{ nixfiles, ... }:
 {
   nixfiles.hosts.nixworker = {
     lan = "192.168.20.210";
@@ -13,21 +10,21 @@ in
       nixfiles.features.intelGpu
       nixfiles.features.tunedServerPowersave
       nixfiles.features.nixAccessTokens
+      nixfiles.features.immichMl
+      nixfiles.features.llamaCppRpcServer
+      nixfiles.features.siloTranscodeNode
+      nixfiles.features.nixbot
+      nixfiles.features.radicleMirror
+      nixfiles.features.tangledKnot
+      nixfiles.features.tangledMirror
+      nixfiles.features.postgresql
+      nixfiles.features.sandServer
     ];
 
     nixos =
       { inputs, ... }:
       {
         imports = [
-          legacy.immichMl
-          legacy.llamaCppRpcServer
-          legacy.siloTranscodeNode
-          legacy.nixbot
-          legacy.radicleMirror
-          legacy.tangledKnot
-          legacy.tangledMirror
-          legacy.postgresql
-          legacy.sandServer
           ./networking.nix
         ];
 

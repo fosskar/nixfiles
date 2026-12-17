@@ -1,122 +1,124 @@
+{ config, ... }:
+let
+  serviceName = "feed";
+  localHost = "${serviceName}.${config.flake.domains.local}";
+  listenAddress = "127.0.0.1";
+  listenPort = 8787;
+  listenUrl = "http://${listenAddress}:${toString listenPort}";
+in
 {
-  flake.modules.nixos.miniflux =
-    {
-      flake-self,
-      config,
-      pkgs,
-      ...
-    }:
-    let
-      serviceName = "feed";
-      localHost = "${serviceName}.${flake-self.domains.local}";
-      listenAddress = "127.0.0.1";
-      listenPort = 8787;
-      listenUrl = "http://${listenAddress}:${toString listenPort}";
-
-    in
-    {
-      clan.core.vars.generators.miniflux = {
-        files = {
-          "oauth-client-secret-hash" = {
-            owner = "authelia-main";
-            group = "authelia-main";
-            restartUnits = [ "authelia-main.service" ];
-          };
-          "oauth-client-secret".deploy = false;
-          "credentials" = { };
-        };
-
-        runtimeInputs = [
-          pkgs.pwgen
-          pkgs.authelia
-        ];
-        script = ''
-          SECRET=$(pwgen -s 64 1)
-          authelia crypto hash generate pbkdf2 --password "$SECRET" | tail -1 | cut -d' ' -f2 > "$out/oauth-client-secret-hash"
-          echo -n "$SECRET" > "$out/oauth-client-secret"
-
-          ADMIN_PW=$(pwgen -s 48 1)
+  nixfiles.features.miniflux = {
+    exports.homepage = [
+      {
+        "apps" = [
           {
-            echo "ADMIN_USERNAME=admin"
-            echo "ADMIN_PASSWORD=$ADMIN_PW"
-            echo "OAUTH2_CLIENT_SECRET=$SECRET"
-          } > "$out/credentials"
-        '';
-      };
+            "Miniflux" = {
+              href = "https://${localHost}";
+              icon = "sh-miniflux-light";
+              description = "rss, feeds, news";
+              siteMonitor = listenUrl;
+            };
+          }
+        ];
+      }
+    ];
 
-      services.authelia.instances.main.settings.identity_providers.oidc.clients = [
-        {
-          client_id = "miniflux";
-          client_name = "Miniflux";
-          client_secret = "{{ secret \"${
-            config.clan.core.vars.generators.miniflux.files."oauth-client-secret-hash".path
-          }\" }}";
-          consent_mode = "implicit";
-          authorization_policy = "users";
-          require_pkce = true;
-          pkce_challenge_method = "S256";
-          redirect_uris = [ "https://${localHost}/oauth2/oidc/callback" ];
-          scopes = [
-            "openid"
-            "profile"
-            "email"
+    exports.gatus = [
+      {
+        name = "Miniflux";
+        url = "https://${localHost}";
+        enabled = true;
+        alerts = [ { type = "matrix"; } ];
+        interval = "5m";
+        conditions = [ "[STATUS] == 200" ];
+      }
+    ];
+
+    nixos =
+      {
+        flake-self,
+        config,
+        pkgs,
+        ...
+      }:
+      {
+        clan.core.vars.generators.miniflux = {
+          files = {
+            "oauth-client-secret-hash" = {
+              owner = "authelia-main";
+              group = "authelia-main";
+              restartUnits = [ "authelia-main.service" ];
+            };
+            "oauth-client-secret".deploy = false;
+            "credentials" = { };
+          };
+
+          runtimeInputs = [
+            pkgs.pwgen
+            pkgs.authelia
           ];
-        }
-      ];
+          script = ''
+            SECRET=$(pwgen -s 64 1)
+            authelia crypto hash generate pbkdf2 --password "$SECRET" | tail -1 | cut -d' ' -f2 > "$out/oauth-client-secret-hash"
+            echo -n "$SECRET" > "$out/oauth-client-secret"
 
-      services.miniflux = {
-        enable = true;
-        createDatabaseLocally = true;
+            ADMIN_PW=$(pwgen -s 48 1)
+            {
+              echo "ADMIN_USERNAME=admin"
+              echo "ADMIN_PASSWORD=$ADMIN_PW"
+              echo "OAUTH2_CLIENT_SECRET=$SECRET"
+            } > "$out/credentials"
+          '';
+        };
 
-        adminCredentialsFile = config.clan.core.vars.generators.miniflux.files."credentials".path;
+        services.authelia.instances.main.settings.identity_providers.oidc.clients = [
+          {
+            client_id = "miniflux";
+            client_name = "Miniflux";
+            client_secret = "{{ secret \"${
+              config.clan.core.vars.generators.miniflux.files."oauth-client-secret-hash".path
+            }\" }}";
+            consent_mode = "implicit";
+            authorization_policy = "users";
+            require_pkce = true;
+            pkce_challenge_method = "S256";
+            redirect_uris = [ "https://${localHost}/oauth2/oidc/callback" ];
+            scopes = [
+              "openid"
+              "profile"
+              "email"
+            ];
+          }
+        ];
 
-        config = {
-          LISTEN_ADDR = "${listenAddress}:${toString listenPort}";
-          BASE_URL = "https://${localHost}";
-          CLEANUP_FREQUENCY_HOURS = "48";
+        services.miniflux = {
+          enable = true;
+          createDatabaseLocally = true;
 
-          OAUTH2_PROVIDER = "oidc";
-          OAUTH2_CLIENT_ID = "miniflux";
-          OAUTH2_REDIRECT_URL = "https://${localHost}/oauth2/oidc/callback";
-          OAUTH2_OIDC_DISCOVERY_ENDPOINT = "https://auth.${flake-self.domains.public}";
-          OAUTH2_USER_CREATION = "1";
+          adminCredentialsFile = config.clan.core.vars.generators.miniflux.files."credentials".path;
+
+          config = {
+            LISTEN_ADDR = "${listenAddress}:${toString listenPort}";
+            BASE_URL = "https://${localHost}";
+            CLEANUP_FREQUENCY_HOURS = "48";
+
+            OAUTH2_PROVIDER = "oidc";
+            OAUTH2_CLIENT_ID = "miniflux";
+            OAUTH2_REDIRECT_URL = "https://${localHost}/oauth2/oidc/callback";
+            OAUTH2_OIDC_DISCOVERY_ENDPOINT = "https://auth.${flake-self.domains.public}";
+            OAUTH2_USER_CREATION = "1";
+          };
+        };
+
+        services.caddy.virtualHosts.${localHost}.extraConfig = ''
+          reverse_proxy ${listenUrl}
+        '';
+
+        clan.core.postgresql.enable = true;
+        clan.core.postgresql.databases.miniflux = {
+          create.enable = false;
+          restore.stopOnRestore = [ "miniflux.service" ];
         };
       };
-
-      services.homepage-dashboard.services = [
-        {
-          "apps" = [
-            {
-              "Miniflux" = {
-                href = "https://${localHost}";
-                icon = "sh-miniflux-light";
-                description = "rss, feeds, news";
-                siteMonitor = listenUrl;
-              };
-            }
-          ];
-        }
-      ];
-
-      services.gatus.settings.endpoints = [
-        {
-          name = "Miniflux";
-          url = "https://${localHost}";
-          enabled = true;
-          alerts = [ { type = "matrix"; } ];
-          interval = "5m";
-          conditions = [ "[STATUS] == 200" ];
-        }
-      ];
-
-      services.caddy.virtualHosts.${localHost}.extraConfig = ''
-        reverse_proxy ${listenUrl}
-      '';
-
-      clan.core.postgresql.enable = true;
-      clan.core.postgresql.databases.miniflux = {
-        create.enable = false;
-        restore.stopOnRestore = [ "miniflux.service" ];
-      };
-    };
+  };
 }

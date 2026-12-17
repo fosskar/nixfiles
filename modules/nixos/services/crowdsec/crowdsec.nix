@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.crowdsec =
+  nixfiles.features.crowdsec.nixos =
     {
       config,
       lib,

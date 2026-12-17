@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.victoriaLogs =
+  nixfiles.features.victoriaLogs.nixos =
     {
       config,
       lib,

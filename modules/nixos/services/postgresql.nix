@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.postgresql =
+  nixfiles.features.postgresql.nixos =
     { lib, pkgs, ... }:
     {
       services.postgresql = {

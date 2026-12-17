@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.grafana =
+  nixfiles.features.grafana.nixos =
     {
       flake-self,
       config,

@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.signalCli =
+  nixfiles.features.signalCli.nixos =
     { pkgs, ... }:
     let
       signalHttpListen = "127.0.0.1:18081";

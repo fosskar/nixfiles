@@ -1,6 +1,6 @@
 { inputs, ... }:
 {
-  flake.modules.nixos.hermesBuzz =
+  nixfiles.features.hermesBuzz.nixos =
     {
       config,
       flake-self,

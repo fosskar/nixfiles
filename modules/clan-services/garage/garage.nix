@@ -156,7 +156,7 @@
                 '') nodeNames;
               in
               {
-                imports = [ self.modules.nixos.garageUi ];
+                imports = [ self.nixfiles.features.garageUi.nixos ];
 
                 assertions = [
                   {

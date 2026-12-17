@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.vdirsyncer =
+  nixfiles.features.vdirsyncer.nixos =
     {
       config,
       lib,

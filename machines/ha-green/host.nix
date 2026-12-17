@@ -1,7 +1,4 @@
-{ config, nixfiles, ... }:
-let
-  legacy = config.flake.modules.nixos;
-in
+{ nixfiles, ... }:
 {
   nixfiles.hosts.ha-green = {
     system = "aarch64-linux";
@@ -12,13 +9,13 @@ in
       nixfiles.features.btrfs
       nixfiles.features.preservation
       nixfiles.features.haGreen
+      nixfiles.features.homeAssistant
+      nixfiles.features.mosquitto
+      nixfiles.features.zigbee2mqtt
     ];
 
     nixos = {
       imports = [
-        legacy.homeAssistant
-        legacy.mosquitto
-        legacy.zigbee2mqtt
         ./networking.nix
       ];
 

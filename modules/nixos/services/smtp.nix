@@ -6,7 +6,7 @@
     from = "noreply@${config.flake.domains.local}";
   };
 
-  flake.modules.nixos.smtp =
+  nixfiles.features.smtp.nixos =
     { flake-self, ... }:
     let
       inherit (flake-self) smtp;
