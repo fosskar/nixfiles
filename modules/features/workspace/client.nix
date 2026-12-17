@@ -1,6 +1,6 @@
 _: {
   # User units cannot order after suspend.target; reconnect immediately on wake.
-  nixfiles.features.workspaceClient.nixos =
+  nixfiles.features.workspace-client.nixos =
     { pkgs, ... }:
     {
       systemd.services.workspace-relay-resume =
@@ -22,7 +22,7 @@ _: {
         };
     };
 
-  nixfiles.features.workspaceClient.homeManager =
+  nixfiles.features.workspace-client.homeManager =
     {
       lib,
       options,

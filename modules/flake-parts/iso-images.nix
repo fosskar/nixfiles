@@ -24,7 +24,7 @@ in
   flake.packages.aarch64-linux.ha-green-installer =
     (lib.nixosSystem {
       modules = [
-        self.nixfiles.features.haGreen.nixos
+        self.nixfiles.features.ha-green.nixos
         (self.outPath + "/images/ha-green-installer.nix")
       ];
       specialArgs = {

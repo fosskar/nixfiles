@@ -10,13 +10,13 @@
       nixfiles.features.bcachefs
       nixfiles.features.preservation
       nixfiles.features.lanzaboote
-      nixfiles.features.amdCpu
-      nixfiles.features.amdGpu
+      nixfiles.features.amd-cpu
+      nixfiles.features.amd-gpu
       nixfiles.features.usbguard
       nixfiles.features.noctalia
       nixfiles.features.noctalia-greeter
-      nixfiles.features.yubikeyGpgSsh
-      nixfiles.features.yubikeyU2f
+      nixfiles.features.yubikey-gpg-ssh
+      nixfiles.features.yubikey-u2f
     ];
 
     nixos =
@@ -39,10 +39,7 @@
 
     users.simon = {
       homeManager = {
-        imports = [
-          ./home/kanshi.nix
-          ./home/noctalia.nix
-        ];
+        imports = [ ./displays.nix ];
 
         programs.herdr-core.machines = [ "workspace" ];
       };

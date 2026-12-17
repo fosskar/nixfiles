@@ -243,7 +243,7 @@ in
               ${speechProvider} = {
                 type = "whisper";
                 name = "faster-whisper";
-                base_url = nixfiles.features.sttServer.meta.url;
+                base_url = nixfiles.features.stt-server.meta.url;
               };
             };
           };
@@ -762,7 +762,7 @@ in
                     "subtitle_ai.enabled": "true",
                     "subtitle_ai.transcribe_enabled": "true",
                     "ai.speech_provider_id": "${speechProvider}",
-                    "ai.asr_model": "${nixfiles.features.sttServer.meta.model}",
+                    "ai.asr_model": "${nixfiles.features.stt-server.meta.model}",
                     "ai.text_provider_id": "${aiProvider}",
                     "ai.chat_model": "${chatModel}",
                     "ai.reasoning_effort": "none",
@@ -835,7 +835,7 @@ in
       };
   };
 
-  nixfiles.features.siloTranscodeNode.nixos =
+  nixfiles.features.silo-transcode-node.nixos =
     {
       config,
       lib,

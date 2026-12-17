@@ -1,5 +1,5 @@
 {
-  nixfiles.features.routerMonitoring.nixos =
+  nixfiles.features.router-monitoring.nixos =
     { lib, ... }:
     {
       services.grafana.provision = {

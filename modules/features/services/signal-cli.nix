@@ -1,5 +1,5 @@
 {
-  nixfiles.features.signalCli.nixos =
+  nixfiles.features.signal-cli.nixos =
     { pkgs, ... }:
     let
       signalHttpListen = "127.0.0.1:18081";

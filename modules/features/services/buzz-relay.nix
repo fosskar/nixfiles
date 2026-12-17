@@ -6,7 +6,7 @@ let
   healthUrl = "${listenUrl}/health";
 in
 {
-  nixfiles.features.buzzRelay = {
+  nixfiles.features.buzz-relay = {
     exports.homepage = [
       {
         admin = [

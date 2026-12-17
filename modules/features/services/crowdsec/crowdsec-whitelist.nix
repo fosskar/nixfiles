@@ -1,6 +1,6 @@
 { nixfiles, ... }:
 {
-  nixfiles.features.crowdsecWhitelist.nixos =
+  nixfiles.features.crowdsec-whitelist.nixos =
     {
       config,
       lib,

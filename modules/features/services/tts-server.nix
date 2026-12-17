@@ -6,7 +6,7 @@ let
 in
 {
 
-  nixfiles.features.ttsServer = {
+  nixfiles.features.tts-server = {
     meta = { inherit port url model; };
 
     exports.gatus = [

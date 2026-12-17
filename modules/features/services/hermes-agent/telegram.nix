@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.hermesTelegram.nixos =
+  nixfiles.features.hermes-telegram.nixos =
     { config, lib, ... }:
     let
       cfg = config.services.hermes-agent.telegram;

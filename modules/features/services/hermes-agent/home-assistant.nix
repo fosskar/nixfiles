@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.hermesHomeAssistant.nixos =
+  nixfiles.features.hermes-home-assistant.nixos =
     { config, lib, ... }:
     let
       inherit (config.services.hermes-agent.homeAssistant) url;

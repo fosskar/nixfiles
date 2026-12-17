@@ -71,8 +71,8 @@
               {
                 imports = [
                   self.nixfiles.features.crowdsec.nixos
-                  self.nixfiles.features.crowdsecWhitelist.nixos
-                  self.nixfiles.features.netbirdServerStack.nixos
+                  self.nixfiles.features.crowdsec-whitelist.nixos
+                  self.nixfiles.features.netbird-server-stack.nixos
                   self.nixfiles.features.traefik.nixos
                 ];
 
@@ -222,7 +222,7 @@
                 ...
               }:
               {
-                imports = [ self.nixfiles.features.netbirdClient.nixos ];
+                imports = [ self.nixfiles.features.netbird-client.nixos ];
 
                 config = {
                   clan.core.vars.generators.netbird-client = {

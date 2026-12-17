@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.workspaceHost.homeManager =
+  nixfiles.features.workspace-host.homeManager =
     { osConfig, ... }:
     {
       programs.gpg = {

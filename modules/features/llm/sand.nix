@@ -66,7 +66,7 @@ _: {
           type = lib.types.nullOr lib.types.str;
           default =
             if osConfig != null && (osConfig.systemd.services.sand.enable or false) then
-              nixfiles.features.sandServer.meta.url
+              nixfiles.features.sand-server.meta.url
             else
               null;
           description = "remote or loopback sand serve URL; null uses a local SQLite file";

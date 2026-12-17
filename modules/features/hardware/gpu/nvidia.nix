@@ -1,5 +1,5 @@
 {
-  nixfiles.features.nvidiaGpu.nixos =
+  nixfiles.features.nvidia-gpu.nixos =
     {
       config,
       lib,

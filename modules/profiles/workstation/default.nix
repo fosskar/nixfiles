@@ -2,7 +2,7 @@
   nixfiles.profiles.workstation = {
     includes = [
       nixfiles.profiles.base
-      nixfiles.features.nixAccessTokens
+      nixfiles.features.nix-access-tokens
       nixfiles.features.hcloud
       nixfiles.features.yubikey
       nixfiles.features.umbriel
@@ -11,18 +11,18 @@
       nixfiles.features.editorconfig
       nixfiles.features.ghostty
       nixfiles.features.gtk
-      nixfiles.features.herdrApp
+      nixfiles.features.herdr-app
       nixfiles.features.hex
-      nixfiles.features.mpris-proxy
+      nixfiles.features.bluetooth
       nixfiles.features.mpv
-      nixfiles.features.nixIndex
+      nixfiles.features.nix-index
       nixfiles.features.qt
       nixfiles.features.rbw
       nixfiles.features.tmux
       nixfiles.features.tuios
       nixfiles.features.udiskie
       nixfiles.features.wezterm
-      nixfiles.features.workspaceClient
+      nixfiles.features.workspace-client
       nixfiles.features.zed
       nixfiles.features.zathura
       nixfiles.features.zen
@@ -33,14 +33,6 @@
       users.users.simon.shell = pkgs.fish;
     };
     homeManager = { lib, pkgs, ... }: {
-      imports = [
-        ./_element.nix
-        ./_pkgs.nix
-        ./_radicle.nix
-        ./_signing.nix
-        ./_ssh.nix
-        ./_xdg.nix
-      ];
       home.sessionVariables = {
         TERMINAL = "${lib.getExe pkgs.ghostty}";
         BROWSER = "zen";

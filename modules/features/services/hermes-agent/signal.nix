@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.hermesSignal.nixos =
+  nixfiles.features.hermes-signal.nixos =
     {
       lib,
       pkgs,
@@ -112,7 +112,7 @@ _: {
       '';
     in
     {
-      imports = [ self.nixfiles.features.signalCli.nixos ];
+      imports = [ self.nixfiles.features.signal-cli.nixos ];
 
       services.hermes-agent = {
         extraPlugins = [ signalAttachmentsPlugin ];

@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.shellAliases.homeManager = _: {
+  nixfiles.features.shell-aliases.homeManager = _: {
     home.shellAliases = {
       mp = "mkdir -p";
       fcd = "cd $(find -type d | fzf)";

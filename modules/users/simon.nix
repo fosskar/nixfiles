@@ -10,14 +10,14 @@
       nixfiles.features.fish
       nixfiles.features.fzf
       nixfiles.features.git
-      nixfiles.features.herdrCore
+      nixfiles.features.herdr-core
       nixfiles.features.hunk
       nixfiles.features.jujutsu
       nixfiles.features.k8s
       nixfiles.features.llm
       nixfiles.features.radicle
       nixfiles.features.ripgrep
-      nixfiles.features.shellAliases
+      nixfiles.features.shell-aliases
       nixfiles.features.ssh
       nixfiles.features.starship
       nixfiles.features.zellij

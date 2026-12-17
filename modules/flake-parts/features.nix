@@ -332,7 +332,7 @@ let
           exports = mkOption {
             type = types.attrsOf exportChannelType;
             default = { };
-            description = "Pure-data cross-host export producers keyed by channel (e.g. `gatus`, `homepage`).";
+            description = "Cross-host export producers keyed by channel: pure data for `gatus`, `homepage`, and `grafana`, deferred NixOS modules for `authelia` and `caddy`.";
           };
 
           meta = mkOption {
@@ -420,8 +420,8 @@ let
 
         clan = mkOption {
           type = types.bool;
-          default = true;
-          description = "When true, hands `resolvedModule` to `flake.clan.machines.<name>`; when false, builds a standalone configuration output.";
+          default = config.class == "nixos" || config.class == "darwin";
+          description = "When true, hands `resolvedModule` to `flake.clan.machines.<name>`; when false, builds a standalone configuration output. `openwrt` and `device` hosts default to `clan = false` and carry only addresses and exports.";
         };
 
         roaming = mkOption {
@@ -591,11 +591,13 @@ let
     name: host:
     let
       machineDir = machinesDir + "/${name}";
-      diskFiles = filter builtins.pathExists [
-        (machineDir + "/configuration.nix")
-        (machineDir + "/hardware-configuration.nix")
-        (machineDir + "/disko.nix")
-      ];
+      facterReport = machineDir + "/facter.json";
+      hardwareModules =
+        filter builtins.pathExists [
+          (machineDir + "/hardware-configuration.nix")
+          (machineDir + "/disko.nix")
+        ]
+        ++ optional (builtins.pathExists facterReport) { hardware.facter.reportPath = facterReport; };
     in
     inputs.nixpkgs.lib.nixosSystem {
       specialArgs = {
@@ -610,7 +612,7 @@ let
         }
         host.resolvedModule
       ]
-      ++ diskFiles;
+      ++ hardwareModules;
     };
 
   instantiateStandaloneDarwin =
@@ -714,7 +716,7 @@ in
     hosts = mkOption {
       type = types.attrsOf hostType;
       default = { };
-      description = "OS host compositions (`machines/<host>/host.nix`).";
+      description = "Host compositions and address records (`machines/*.nix`, `machines/*/host.nix`, `openwrt/devices/*/host.nix`).";
     };
 
     homes = mkOption {
@@ -727,7 +729,7 @@ in
       type = types.attrsOf (types.listOf types.raw);
       readOnly = true;
       default = aggregatedExports;
-      description = "Aggregated pure-data cross-host exports keyed by channel.";
+      description = "Aggregated cross-host exports keyed by channel: pure data for `gatus`, `homepage`, and `grafana`, deferred NixOS modules for `authelia` and `caddy`.";
     };
   };
 
@@ -744,8 +746,10 @@ in
 
       # Instantiate `clan = false` NixOS/WSL and Darwin hosts directly.
       flake.nixosConfigurations = mapAttrs instantiateStandaloneNixos (standaloneHostsByClass "nixos");
-      flake.darwinConfigurations = mapAttrs instantiateStandaloneDarwin (standaloneHostsByClass "darwin");
     }
+    (mkIf (standaloneHostsByClass "darwin" != { }) {
+      flake.darwinConfigurations = mapAttrs instantiateStandaloneDarwin (standaloneHostsByClass "darwin");
+    })
     (mkIf (standaloneHostsByClass "systemManager" != { }) {
       flake.systemConfigs = mapAttrs instantiateStandaloneSystemManager (
         standaloneHostsByClass "systemManager"

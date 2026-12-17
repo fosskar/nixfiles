@@ -46,7 +46,7 @@ in
       {
         config = {
           clan.core.vars.generators.myservice = {
-            files."secret.env" = { };
+            files."secret.env".restartUnits = [ "myservice.service" ];
 
             runtimeInputs = [ pkgs.pwgen ];
             script = ''

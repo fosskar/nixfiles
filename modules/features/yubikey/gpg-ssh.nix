@@ -1,6 +1,6 @@
 { nixfiles, ... }:
 {
-  nixfiles.features.yubikeyGpgSsh = {
+  nixfiles.features.yubikey-gpg-ssh = {
     includes = [
       nixfiles.features.yubikey
       nixfiles.features.gpg

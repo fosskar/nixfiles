@@ -1,6 +1,6 @@
 { nixfiles, ... }:
 {
-  nixfiles.features.arrStack.nixos =
+  nixfiles.features.arr-stack.nixos =
     {
       config,
       lib,

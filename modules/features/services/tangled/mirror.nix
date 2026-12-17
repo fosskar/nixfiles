@@ -1,6 +1,6 @@
 { nixfiles, ... }:
 {
-  nixfiles.features.tangledMirror.nixos =
+  nixfiles.features.tangled-mirror.nixos =
     {
       config,
       lib,

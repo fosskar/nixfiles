@@ -7,7 +7,7 @@ in
 {
 
   # faster-whisper instead of whisper.cpp, which splits sub-word tokens for silo
-  nixfiles.features.sttServer = {
+  nixfiles.features.stt-server = {
     meta = { inherit port url model; };
 
     exports.gatus = [

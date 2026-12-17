@@ -1,5 +1,5 @@
 {
-  nixfiles.features.autoUpgrade.nixos =
+  nixfiles.features.auto-upgrade.nixos =
     {
       config,
       nixfiles,

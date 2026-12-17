@@ -41,12 +41,10 @@ preservation generates pure systemd configuration - no interpreters needed at ru
 
 ## config
 
-import the repo module, then use the upstream preservation option tree:
+add `nixfiles.features.preservation` to `features` in `machines/<machine>/host.nix`, then use the upstream preservation option tree:
 
 ```nix
 {
-  imports = [ self.modules.nixos.preservation ];
-
   preservation = {
     rollback = {
       type = "btrfs"; # or "zfs", "bcachefs", "none"

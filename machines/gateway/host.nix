@@ -10,17 +10,12 @@
       nixfiles.features.btrfs
       nixfiles.features.preservation
       nixfiles.features.grub
-      nixfiles.features.tunedVirtualGuest
-      nixfiles.features.irohRelay
+      nixfiles.features.tuned-virtual-guest
+      nixfiles.features.iroh-relay
     ];
 
-    # clan-services/netbird server role imports netbirdServerStack, traefik, and crowdsec
-    exports = {
-      inherit (nixfiles.features.netbirdServerStack.exports)
-        authelia
-        gatus
-        homepage
-        ;
+    # clan-services/netbird server role imports netbird-server-stack, traefik, and crowdsec
+    exports = nixfiles.features.netbird-server-stack.exports // {
       grafana = nixfiles.features.traefik.exports.grafana ++ nixfiles.features.crowdsec.exports.grafana;
     };
 

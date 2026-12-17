@@ -9,8 +9,8 @@
     features = [
       nixfiles.features.btrfs
       nixfiles.features.preservation
-      nixfiles.features.haGreen
-      nixfiles.features.homeAssistant
+      nixfiles.features.ha-green
+      nixfiles.features.home-assistant
       nixfiles.features.mosquitto
       nixfiles.features.zigbee2mqtt
     ];

@@ -5,7 +5,7 @@
       nixfiles.features.phonetpm
       nixfiles.features.sand
       nixfiles.features.sofka
-      nixfiles.features.workspaceHost
+      nixfiles.features.workspace-host
     ];
 
     nixos =
@@ -71,11 +71,6 @@
         );
       in
       {
-        imports = [
-          ./_radicle.nix
-          ./_xdg.nix
-        ];
-
         home = {
           packages = [
             pkgs.nil

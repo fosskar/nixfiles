@@ -39,7 +39,7 @@
               soul = lib.mkOption {
                 type = lib.types.nullOr lib.types.str;
                 default = null;
-                description = "key into flake.llm.souls, the starting SOUL.md; the agent may change it afterwards.";
+                description = "key into nixfiles.features.llm.meta.souls, the starting SOUL.md; the agent may change it afterwards.";
               };
 
               agentSettings = lib.mkOption {
@@ -51,7 +51,7 @@
               skills = lib.mkOption {
                 type = lib.types.listOf lib.types.str;
                 default = [ ];
-                description = "keys into flake.llm.skills.";
+                description = "keys into nixfiles.features.llm.meta.skills.";
               };
 
               catalogPlugins = lib.mkOption {
@@ -205,7 +205,7 @@
                   matrix = {
                     enable = settings.matrix.enable;
                     modules = [
-                      self.nixfiles.features.hermesMatrix.nixos
+                      self.nixfiles.features.hermes-matrix.nixos
                       {
                         services.hermes-agent.matrix = {
                           inherit (settings.matrix) userId allowedUsers;
@@ -237,7 +237,7 @@
 
                   signal = {
                     enable = settings.signal.enable;
-                    modules = [ self.nixfiles.features.hermesSignal.nixos ];
+                    modules = [ self.nixfiles.features.hermes-signal.nixos ];
                     prompts = {
                       signal-account = "Signal account of the agent: E.164 phone number, or the account id as the app shows it";
                       signal-allowed-users = "Signal senders allowed to talk to the agent: comma-separated UUIDs or E.164 numbers";
@@ -251,7 +251,7 @@
                   buzz = {
                     enable = settings.buzz.enable;
                     modules = [
-                      self.nixfiles.features.hermesBuzz.nixos
+                      self.nixfiles.features.hermes-buzz.nixos
                       {
                         services.hermes-agent.buzz = {
                           inherit (settings.buzz) channels allowedUsers replyInThread;
@@ -268,7 +268,7 @@
                   telegram = {
                     enable = settings.telegram.enable;
                     modules = [
-                      self.nixfiles.features.hermesTelegram.nixos
+                      self.nixfiles.features.hermes-telegram.nixos
                       {
                         services.hermes-agent.telegram.allowedUsers = settings.telegram.allowedUsers;
                       }
@@ -280,7 +280,7 @@
                   homeAssistant = {
                     enable = settings.homeAssistant.enable;
                     modules = [
-                      self.nixfiles.features.hermesHomeAssistant.nixos
+                      self.nixfiles.features.hermes-home-assistant.nixos
                       {
                         services.hermes-agent.homeAssistant.url = "http://${settings.homeAssistant.address}:${toString settings.homeAssistant.port}";
                       }
@@ -300,7 +300,7 @@
 
                 hermesModule = {
                   imports = [
-                    self.nixfiles.features.hermesAgent.nixos
+                    self.nixfiles.features.hermes-agent.nixos
 
                     (
                       { config, nixfiles, ... }:
@@ -324,8 +324,8 @@
                       }
                     )
                   ]
-                  ++ lib.optional settings.computerUse.enable self.nixfiles.features.hermesComputerUse.nixos
-                  ++ lib.optional settings.mnemosyne.enable self.nixfiles.features.hermesMnemosyne.nixos
+                  ++ lib.optional settings.computerUse.enable self.nixfiles.features.hermes-computer-use.nixos
+                  ++ lib.optional settings.mnemosyne.enable self.nixfiles.features.hermes-mnemosyne.nixos
                   ++ lib.concatMap (channel: channel.modules) active;
                 };
               in

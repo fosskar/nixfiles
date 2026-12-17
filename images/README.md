@@ -52,7 +52,7 @@ boot the green with the card inserted, then install to the emmc with `clan machi
 ## adding new images
 
 1. create `<name>.nix` importing appropriate module from `${modulesPath}/installer/`
-2. add to `flake-module.nix` packages using `lib.nixosSystem` + `.config.system.build.<format>`
+2. add to `modules/flake-parts/iso-images.nix` packages using `lib.nixosSystem` + `.config.system.build.<format>`
 
 common formats:
 

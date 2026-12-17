@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.mcpOpencloud.nixos =
+  nixfiles.features.mcp-opencloud.nixos =
     {
       config,
       nixfiles,

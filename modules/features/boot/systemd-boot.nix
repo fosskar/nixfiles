@@ -1,5 +1,5 @@
 {
-  nixfiles.features.systemdBoot.nixos =
+  nixfiles.features.systemd-boot.nixos =
     { lib, ... }:
     {
       boot.loader.systemd-boot = {

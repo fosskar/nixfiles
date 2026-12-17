@@ -1,5 +1,5 @@
 {
-  nixfiles.features.victoriaLogs.nixos =
+  nixfiles.features.victoria-logs.nixos =
     {
       config,
       lib,

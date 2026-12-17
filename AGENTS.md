@@ -12,6 +12,7 @@
 ## architecture
 
 - feature modules export reusable features through `nixfiles.features.<name>` (`modules/flake-parts/features.nix`, see `docs/decisions/feature-composition.md`)
+- feature names use kebab-case matching their file or directory name (`nixfiles.features.stt-server` in `modules/features/services/stt-server.nix`)
 - `nixfiles.hosts.<machine>` (`machines/<machine>/host.nix`), imports, and clan roles are composition edges
 - keep imports unconditional; guard conditional configuration instead
 - feature modules own related homepage, gatus, reverse proxy, grafana dashboard and alert, desktop shortcut, and window-rule integration
