@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.llm =
+  nixfiles.features.llm.homeManager =
     { pkgs, inputs, ... }:
     {
       programs.git.ignores = [ ".opencode/" ];

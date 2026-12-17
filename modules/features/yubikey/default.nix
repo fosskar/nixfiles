@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.yubikey =
+  nixfiles.features.yubikey.nixos =
     {
       pkgs,
       ...

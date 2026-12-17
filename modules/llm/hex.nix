@@ -1,6 +1,6 @@
 { inputs, ... }:
 {
-  flake.modules.homeManager.hex =
+  nixfiles.features.hex.homeManager =
     { lib, options, ... }:
     {
       imports = [ inputs.hex.homeManagerModules.hex ];

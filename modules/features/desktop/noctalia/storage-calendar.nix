@@ -1,5 +1,5 @@
 _: {
-  flake.modules.nixos.noctalia =
+  nixfiles.features.noctalia.nixos =
     { pkgs, ... }:
     {
       # Noctalia private storage key: requires exactly 64 lowercase hex chars.
@@ -21,15 +21,15 @@ _: {
       };
     };
 
-  flake.modules.homeManager.noctalia =
+  nixfiles.features.noctalia.homeManager =
     {
       lib,
-      osConfig,
+      osConfig ? null,
       self,
       ...
     }:
     # hosts outside the clan (nixwork) import this feature without the vars
-    lib.optionalAttrs (osConfig ? clan) {
+    lib.optionalAttrs (osConfig != null && osConfig ? clan) {
       programs.noctalia.settings = {
         storage = {
           key_source = "file";

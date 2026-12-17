@@ -1,5 +1,5 @@
 _: {
-  flake.modules.nixos.llm = {
+  nixfiles.features.llm.nixos = {
     clan.core.vars.generators.kagi = {
       share = true;
       files."session-link".owner = "simon";
@@ -11,10 +11,10 @@ _: {
     };
   };
 
-  flake.modules.homeManager.llm =
+  nixfiles.features.llm.homeManager =
     {
       config,
-      osConfig,
+      osConfig ? null,
       inputs,
       pkgs,
       lib,
@@ -66,10 +66,12 @@ _: {
 
         home.file = skillEntries;
 
-        xdg.configFile."kagi/config.json".text = builtins.toJSON {
-          password_command = "cat ${osConfig.clan.core.vars.generators.kagi.files."session-link".path}";
-          timeout = 30;
-          max_retries = 5;
+        xdg.configFile."kagi/config.json" = lib.mkIf (osConfig != null && osConfig ? clan) {
+          text = builtins.toJSON {
+            password_command = "cat ${osConfig.clan.core.vars.generators.kagi.files."session-link".path}";
+            timeout = 30;
+            max_retries = 5;
+          };
         };
 
         programs.mics-skills = {

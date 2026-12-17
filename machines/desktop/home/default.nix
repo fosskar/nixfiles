@@ -7,8 +7,6 @@
     imports = [
       self.modules.homeManager.herdrApp
       self.modules.homeManager.herdrCore
-      self.modules.homeManager.voiceAssistant
-      self.modules.homeManager.noctalia
       ./kanshi.nix
       ./pkgs.nix
       ./steam.nix

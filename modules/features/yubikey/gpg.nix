@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.gpg =
+  nixfiles.features.gpg.homeManager =
     { pkgs, ... }:
     {
       programs.gpg = {

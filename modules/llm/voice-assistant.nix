@@ -1,6 +1,6 @@
 { self, ... }:
 {
-  flake.modules.homeManager.voiceAssistant =
+  nixfiles.features.voiceAssistant.homeManager =
     {
       config,
       lib,

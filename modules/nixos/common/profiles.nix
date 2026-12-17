@@ -33,22 +33,27 @@ in
     };
 
     workstationProfile = {
-      includes = [ nixfiles.features.baseProfile ];
+      includes = [
+        nixfiles.features.baseProfile
+        nixfiles.features.yubikey
+        nixfiles.features.umbriel
+        nixfiles.features.luciole
+      ];
       nixos = {
         imports = [
           inputs.srvos.nixosModules.desktop
           legacy.workstation
           legacy.nixAccessTokens
           legacy.hcloud
-          legacy.yubikey
-          legacy.umbriel
-          legacy.luciole
         ];
       };
     };
 
     laptopProfile = {
-      includes = [ nixfiles.features.workstationProfile ];
+      includes = [
+        nixfiles.features.workstationProfile
+        nixfiles.features.yubikeyLockOnRemove
+      ];
       nixos = {
         imports = [
           legacy.laptop
@@ -56,7 +61,6 @@ in
           legacy.tunedPpd
           legacy.upower
           legacy.fprint
-          legacy.yubikeyLockOnRemove
         ];
       };
     };
