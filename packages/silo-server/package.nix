@@ -17,14 +17,14 @@
 }:
 let
   # upstream has no tags or releases yet
-  version = "0-unstable-2026-12-15";
-  rev = "b59b8d57ec503aa215fd6b3a365f3cbd95c74590";
+  version = "0-unstable-2026-12-17";
+  rev = "ae19f77aaf3f2e0372795d6a484b1c61165f220b";
 
   src = fetchFromGitHub {
     owner = "Silo-Server";
     repo = "silo-server";
     inherit rev;
-    hash = "sha256-IdAPxjlXvn0BZvk2WklbTo+rMoW5hv2dtrKID8SZYZI=";
+    hash = "sha256-PBl0jUPKQrUwJYR+vpi8mLBriGtVm/DyEVO82zCgtmo=";
   };
 
   frontend = stdenvNoCC.mkDerivation (finalAttrs: {
@@ -41,7 +41,7 @@ let
         ;
       pnpm = pnpm_10;
       fetcherVersion = 5;
-      hash = "sha256-6ctkydbRH7l8xKym+sf+iWmy2q8DthY8S1G22mJZ4KI=";
+      hash = "sha256-2xX3LyqnzbQ9AjDIPPz2S+dVDQyO0QYiqDr8lRXeuPc=";
     };
 
     nativeBuildInputs = [
@@ -68,7 +68,7 @@ buildGo127Module {
   pname = "silo-server";
   inherit version src;
 
-  vendorHash = "sha256-hK8f7SYLo36HFU95+Mm3fpB2xcFCT1DyyHWmsMZocyE=";
+  vendorHash = "sha256-xE0dw91WswYhzBKZlrmJuYwrshD036sw9p7S7oUQIpQ=";
 
   # go.mod bumped to 1.27.5 for stdlib fixes before staging reached nixos-unstable
   # (https://redirect.github.com/NixOS/nixpkgs/pull/599489)

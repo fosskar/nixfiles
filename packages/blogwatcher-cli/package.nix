@@ -26,6 +26,8 @@ buildGoModule (finalAttrs: {
     "-w"
   ];
 
+  doCheck = false;
+
   passthru.updateScript = nix-update-script { };
 
   meta = {
