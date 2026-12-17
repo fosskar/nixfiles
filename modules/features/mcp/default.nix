@@ -1,7 +1,6 @@
-{ nixfiles, ... }:
 {
   nixfiles.features.mcp = {
-    includes = [ nixfiles.features.fencr ];
+    includes.fencr = true;
     nixos.fencr.mcpGateway.enable = true;
     configure =
       {

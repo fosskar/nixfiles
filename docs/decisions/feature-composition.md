@@ -19,38 +19,42 @@ the previous `flake.modules.<class>.<name>` layout (the `flake-parts.flakeModule
 
 `lib/features.nix` declares four top-level `nixfiles` collections in `flake-parts` (also exposed at `flake.nixfiles` for inspection):
 
-1. **`nixfiles.features.<name>`**: a cross-class feature unit. feature modules live in `modules/features/`, and feature names use kebab-case matching their file or directory name (`nixfiles.features.stt-server` in `modules/features/services/stt-server.nix`); `nixfiles.profiles.<name>` (`modules/profiles/`) bundles features into machine profiles (`base`, `server`, `workstation`, `laptop`) listed in `hosts.<h>.features`.
-   - nested sub-units: any feature or user can define nested sub-features (`nixfiles.features.gaming.steam`, `nixfiles.users.simon.workstation`). a sub-unit stays inactive until a target lists it in `includes` or `features`.
-   - `includes`: list of dependent features (feature records or feature names). resolved as a DAG.
-   - class slots (`lib.types.deferredModule`, defaulting to `{ }`): `nixos`, `darwin`, `wsl`, `systemManager`, `homeManager`. multiple files can define the same feature. `deferredModule` merges all contributions and preserves per-file locations in error traces.
+1. **`nixfiles.features.<name>`**: a cross-class feature unit. feature modules live in `modules/features/`, and feature names use kebab-case matching their file or directory name (`nixfiles.features.stt-server` in `modules/features/services/stt-server.nix`).
+   - `nixfiles.profiles.<name>` (`modules/profiles/`): machine profiles (`base`, `server`, `workstation`, `laptop`). `base` applies to every OS host (`base = false` opts out), and `hosts.<h>.profile = "workstation"` selects the host profile. toggleable capabilities (`zram`, `openssh`, `audit`, `printing`, `localsend`, `audio`, and others) live in `modules/features/`, and profiles enable them as defaults, so any host can disable one with `features.<name> = false;`.
+   - nested sub-units: any feature or user can define nested sub-features (`nixfiles.features.gaming.steam`, `nixfiles.users.simon.workstation`). a sub-unit stays inactive until a target enables it in `includes` or `features`.
+   - `includes`: attrset of dependent features (`includes.yubikey = true;`, `includes.gaming.steam = true;`). resolved as a DAG.
+   - `ports`: list of host ports (`8091` or `"51821/udp"`). evaluation fails when two active features on the same host claim the same port.
+   - class slots (`lib.types.deferredModule`, defaulting to `{ }`): `nixos`, `darwin`, `wsl`, `systemManager`, `homeManager`, `hjem`. multiple files can define the same feature. `deferredModule` merges all contributions and preserves per-file locations in error traces.
    - `exports.<channel>`: producers exported across hosts (a static list or a `host: [ ... ]` function, merged as a list across contributing files). `gatus`, `homepage`, and `grafana` entries are pure data. `authelia` and `caddy` entries are deferred NixOS modules that the authelia and caddy hosts import.
    - `meta`: feature-owned shared data read by other modules, such as `nixfiles.features.llm.meta.{skills,souls}`, palettes and fonts on `nixfiles.features.theme.meta`, and connection data published by service features.
-   - `optionPaths.<class>`: external option roots the feature declares for `nixos`, `darwin`, `systemManager`, or `homeManager` (such as `"preservation"`, `"programs.umbriel"`, `"llm"`). on targets where the feature is inactive, `lib/features.nix` declares each root with `lib.mkSinkUndeclaredOptions`, which accepts and discards definitions. third-party flake module imports stay inside their feature files, and consumers set those options directly without `options ?` guards.
-   - `configure`: optional `arg: { ... }` function that takes feature arguments and returns feature attributes. the feature record defines `__functor`, so `(nixfiles.features.<name> arg)` in `features = [ ... ]` passes feature arguments inline, and bare `nixfiles.features.<name>` still works without arguments.
+   - `optionPaths.<class>`: external option roots the feature declares for `nixos`, `darwin`, `systemManager`, `homeManager`, or `hjem` (such as `"preservation"`, `"programs.umbriel"`, `"llm"`). on targets where the feature is inactive, `lib/features.nix` declares each root with `lib.mkSinkUndeclaredOptions`, which accepts and discards definitions. third-party flake module imports stay inside their feature files, and consumers set those options directly without `options ?` guards.
+   - `configure`: optional `arg: { ... }` function that takes feature arguments and returns feature attributes. the resolver calls it when a target sets `features.<name> = <arg>;` instead of `true` or `false`.
 
 2. **`nixfiles.users.<user>`** (`modules/users/<user>/`): shared user defaults applied wherever `<user>` is present on a host or standalone home.
-   - `features`: features included for `<user>` across all hosts and standalone homes (such as `git`, `ssh`, `fish`).
+   - `features = { ... }`: attrset of features enabled for `<user>` across all hosts and standalone homes (such as `git`, `ssh`, `fish`).
    - `includes`: other features or user records included for `<user>`.
    - OS slices (`nixos` and the other class slots): user-level OS configuration for hosts where `<user>` is present.
-   - `homeManager`: shared `deferredModule` for `<user>`.
-   - nested sub-units: user variants (`nixfiles.users.simon.{workstation,workspace}`) defined directly on the user and selected in `hosts.<h>.users.<u>.features` or `homes.<n>.features`. there is no separate `profiles` list.
+   - `homeManager`, `hjem`: shared `deferredModule` slices for `<user>`.
+   - nested sub-units: user variants (`nixfiles.users.simon.{workstation,workspace}`) defined directly on the user and selected with `hosts.<h>.users.<u>.profile = "workstation"`.
 
 3. **`nixfiles.hosts.<host>`**: an OS target or addressed device (`machines/<host>/host.nix`, `openwrt/devices/<device>/host.nix`, or unmanaged appliances in `machines/devices.nix`). `machines/*.nix`, `machines/*/host.nix`, and `openwrt/devices/*/host.nix` are auto-loaded.
    - `system`: platform string (default `"x86_64-linux"`).
    - `class`: `"nixos"` (default), `"darwin"`, `"wsl"`, `"systemManager"`, `"openwrt"`, or `"device"`. `openwrt` and `device` hosts set `clan = false` and define only addresses.
    - `clan`: boolean (default `true`). controls whether the resolved OS module hands off to `flake.clan.machines.<host>` or builds a standalone flake output directly.
    - `lan`, `lanInterface`, `srv`, `wan`, `wan6`: optional host addresses and the LAN interface, read directly as `nixfiles.hosts.<host>.*`.
-   - `features`: host-level features and machine profiles.
+   - `base`: boolean, default `true` on OS hosts. applies `nixfiles.profiles.base`.
+   - `profile`: machine profile name (`"workstation"`, `"server"`, `"laptop"`).
+   - `features = { ... }`: typed submodule generated from `nixfiles.features`. `<name> = true;` enables a feature, `<name> = false;` disables one inherited from `base` or `profile`, and any other value is passed to `configure`. the generated options give `nixd` completion.
    - `nixos`, `darwin`, `wsl`, `systemManager`: host-local `deferredModule` overrides.
    - `exports.<channel>`: host-local export entries. a host also forwards here the exports of features that a clan service role imports on it, since those features are not in `hosts.<h>.features`.
-   - `users.<user>`: per-host user assignment (`features`, `homeManager`, and `receiveHostFeatures`, defaulting to `true`). `features` holds features and user variants in one list. the assignment allows the same OS account (`simon`) to receive a GUI workstation profile on `desktop` and `laptop` and a headless remote-workspace profile on `nixworker`, while keeping multi-user isolation when more than one user exists on a host.
+   - `users.<user>`: per-host user assignment: `profile` (user variant), `classes` (default `[ "homeManager" ]`, also accepts `"hjem"`), `features = { ... }`, `homeManager`, `hjem`, and `receiveHostFeatures` (default `true`). the assignment allows the same OS account (`simon`) to receive a GUI workstation profile on `desktop` and `laptop` and a headless remote-workspace profile on `nixworker`, while keeping multi-user isolation when more than one user exists on a host.
 
 4. **`nixfiles.homes.<name>`**: standalone home-manager target (such as `"simon@ubuntu"` on a non-NixOS machine), producing `flake.homeConfigurations.<name>`.
-   - `system`, `username`, `homeDirectory`, `stateVersion`, `features`, `homeManager`. `features` holds features and user variants in one list.
+   - `system`, `username`, `homeDirectory`, `stateVersion`, `profile`, `features = { ... }`, `homeManager`.
 
 ### class routing and deduplication
 
-consumers list features (`nixfiles.features.gaming`), never per-class module attributes. the resolver selects slices by target kind:
+consumers enable features (`features.gaming = true;`), never per-class module attributes. the resolver selects slices by target kind. on OS hosts, `hosts.<h>.users.<u>.classes` picks the user slice classes: `[ "homeManager" ]` by default, `[ "hjem" ]` or `[ "homeManager" "hjem" ]` to route `.hjem` slices to `hjem.users.<u>`:
 
 | target                                  | OS slices evaluated                                                      | `homeManager` slice routing                                                                                                                                                                       |
 | --------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -74,6 +78,7 @@ feature graph traversal, user routing, and `nixfiles.exports.<channel>` resoluti
 
 - `lib/network.nix` defines `nixfiles.domains` (`local`, `public`, `acmeEmail`), `nixfiles.lanAddress`, and `nixfiles.netbirdHost`.
 - `nixfiles` is passed to every module class (`flake-parts`, NixOS, home-manager, OpenWrt, inventory, clan services) through `_module.args` or `specialArgs`, so modules take `{ nixfiles, ... }:` instead of reading `self` or `config.flake`.
+- OS modules also receive `host` (`host.name`, `host.lan`, `host.lanInterface`, `host.roaming`). home-manager and `hjem` modules receive `{ host, user }`.
 
 ### clan boundary
 

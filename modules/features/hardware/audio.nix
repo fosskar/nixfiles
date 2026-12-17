@@ -1,5 +1,5 @@
 {
-  nixfiles.profiles.workstation.nixos =
+  nixfiles.features.audio.nixos =
     {
       lib,
       pkgs,

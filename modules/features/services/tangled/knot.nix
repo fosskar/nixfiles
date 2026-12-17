@@ -2,9 +2,11 @@
 let
   serviceName = "knot";
   publicHost = "${serviceName}.${nixfiles.domains.public}";
+  listenPort = 5555;
 in
 {
   nixfiles.features.tangled-knot = {
+    ports = [ listenPort ];
     exports.gatus = [
       {
         name = "Tangled Knot";
@@ -25,7 +27,6 @@ in
         ...
       }:
       let
-        listenPort = 5555;
         ownerDid = "did:plc:an4f4yxu6sfuhvc7ih56dyl2";
         ownerHandle = nixfiles.domains.public;
         indexDir = "/var/lib/tangled-index";

@@ -29,6 +29,7 @@ let
 in
 {
   nixfiles.features.silo = {
+    ports = [ listenPort ];
     exports.homepage = [
       {
         "apps" = [

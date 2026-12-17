@@ -8,6 +8,7 @@ let
 in
 {
   nixfiles.features.dawarich = {
+    ports = [ listenPort ];
     exports.homepage = [
       {
         "apps" = [

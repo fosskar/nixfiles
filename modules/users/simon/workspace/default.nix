@@ -1,12 +1,11 @@
-{ nixfiles, ... }:
 {
   nixfiles.users.simon.workspace = {
-    includes = [
-      nixfiles.features.phonetpm
-      nixfiles.features.sand
-      nixfiles.features.sofka
-      nixfiles.features.workspace-host
-    ];
+    features = {
+      phonetpm = true;
+      sand = true;
+      sofka = true;
+      workspace-host = true;
+    };
 
     nixos = {
       users.users.simon = {

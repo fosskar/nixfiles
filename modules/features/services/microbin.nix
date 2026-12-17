@@ -10,6 +10,7 @@ let
 in
 {
   nixfiles.features.microbin = {
+    ports = [ listenPort ];
     exports.homepage = [
       {
         "tools" = [

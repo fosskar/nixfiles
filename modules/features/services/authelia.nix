@@ -8,6 +8,7 @@ let
 in
 {
   nixfiles.features.authelia = {
+    ports = [ listenPort ];
     exports.homepage = [
       {
         "management" = [

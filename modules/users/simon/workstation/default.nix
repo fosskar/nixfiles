@@ -1,27 +1,26 @@
-{ nixfiles, ... }:
 {
   nixfiles.users.simon.workstation = {
-    includes = [
-      nixfiles.features.cursor
-      nixfiles.features.editorconfig
-      nixfiles.features.element
-      nixfiles.features.ghostty
-      nixfiles.features.gtk
-      nixfiles.features.herdr-app
-      nixfiles.features.hex
-      nixfiles.features.mpv
-      nixfiles.features.nix-index
-      nixfiles.features.qt
-      nixfiles.features.rbw
-      nixfiles.features.tmux
-      nixfiles.features.tuios
-      nixfiles.features.udiskie
-      nixfiles.features.wezterm
-      nixfiles.features.workspace-client
-      nixfiles.features.zathura
-      nixfiles.features.zed
-      nixfiles.features.zen
-    ];
+    features = {
+      cursor = true;
+      editorconfig = true;
+      element = true;
+      ghostty = true;
+      gtk = true;
+      herdr-app = true;
+      hex = true;
+      mpv = true;
+      nix-index = true;
+      qt = true;
+      rbw = true;
+      tmux = true;
+      tuios = true;
+      udiskie = true;
+      wezterm = true;
+      workspace-client = true;
+      zathura = true;
+      zed = true;
+      zen = true;
+    };
 
     nixos =
       { lib, ... }:

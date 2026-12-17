@@ -48,6 +48,7 @@ let
 in
 {
   nixfiles.features.meilisearch = {
+    ports = [ listenPort ];
     # shared tenant metadata for cross-host consumers
     meta = {
       inherit

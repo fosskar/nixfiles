@@ -1,7 +1,6 @@
-{ nixfiles, ... }:
 {
   nixfiles.features.yubikey-lock-on-remove = {
-    includes = [ nixfiles.features.yubikey ];
+    includes.yubikey = true;
 
     nixos =
       { pkgs, ... }:

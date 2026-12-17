@@ -1,26 +1,26 @@
-{ nixfiles, ... }:
 {
   nixfiles.hosts.desktop = {
     lan = "192.168.10.100";
 
-    features = [
-      nixfiles.profiles.workstation
-      nixfiles.features.btrfs
-      nixfiles.features.preservation
-      nixfiles.features.systemd-boot
-      nixfiles.features.amd-cpu
-      nixfiles.features.amd-gpu
-      (nixfiles.features.tuned "ppd")
-      nixfiles.features.deep-sleep
-      nixfiles.features.podman
-      nixfiles.features.betaflight
-      nixfiles.features.wooting
-      nixfiles.features.gaming
-      nixfiles.features.noctalia
-      nixfiles.features.noctalia-greeter
-      nixfiles.features.yubikey-gpg-ssh
-      nixfiles.features.yubikey-u2f
-      (nixfiles.features.displays {
+    profile = "workstation";
+
+    features = {
+      btrfs = true;
+      preservation = true;
+      systemd-boot = true;
+      amd-cpu = true;
+      amd-gpu = true;
+      tuned = "ppd";
+      deep-sleep = true;
+      podman = true;
+      betaflight = true;
+      wooting = true;
+      gaming = true;
+      noctalia = true;
+      noctalia-greeter = true;
+      yubikey-gpg-ssh = true;
+      yubikey-u2f = true;
+      displays = {
         profile = "desktop";
         umbriel = true;
         # 16:9 on the ultrawide; the monitor's aspect ratio setting "auto" adds the black bars
@@ -50,8 +50,8 @@
             adaptiveSync = false;
           }
         ];
-      })
-    ];
+      };
+    };
 
     nixos = {
       # disable wakeup on logitech receiver; boot-kbd reports abort s3 suspend
@@ -61,11 +61,11 @@
     };
 
     users.simon = {
-      features = [
-        nixfiles.users.simon.workstation
-        nixfiles.features.voice-assistant
-        (nixfiles.features.herdr-core { machines = [ "workspace" ]; })
-      ];
+      profile = "workstation";
+      features = {
+        voice-assistant = true;
+        herdr-core.machines = [ "workspace" ];
+      };
 
       homeManager =
         { pkgs, ... }:

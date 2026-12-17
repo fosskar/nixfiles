@@ -1,64 +1,62 @@
-{ nixfiles, ... }:
 {
   nixfiles.hosts.nixbox = {
     lan = "192.168.20.200";
     lanInterface = "enp36s0f0np0";
 
-    features = [
-      nixfiles.profiles.server
+    profile = "server";
+
+    features = {
       # leave RAM headroom for llama-cpp (~21 GiB MoE experts) and avoid fragmentation
-      (nixfiles.features.zfs { arcMaxBytes = 8 * 1024 * 1024 * 1024; })
-      nixfiles.features.preservation
-      nixfiles.features.grub
-      nixfiles.features.amd-cpu
-      nixfiles.features.nvidia-gpu
-      (nixfiles.features.tuned "server-powersave")
-      nixfiles.features.hd-idle
-      nixfiles.features.podman
-      nixfiles.features.talos-vm
-      (nixfiles.features.mcp {
-        opencloudAccounts = {
-          hermes = "simon";
-          hermina = "hermina";
-        };
-      })
-      nixfiles.features.arr-stack
-      nixfiles.features.authelia
-      nixfiles.features.bentopdf
-      nixfiles.features.buzz-relay
-      nixfiles.features.caddy
-      nixfiles.features.clamav
-      nixfiles.features.convertx
-      nixfiles.features.dawarich
-      nixfiles.features.gatus
-      nixfiles.features.homepage
-      nixfiles.features.immich
-      nixfiles.features.it-tools
-      nixfiles.features.kiwix
-      nixfiles.features.larapaper
-      nixfiles.features.llama-cpp
-      nixfiles.features.lldap
-      nixfiles.features.matrix
-      nixfiles.features.matrix-alert-hook
-      nixfiles.features.meilisearch
-      nixfiles.features.microbin
-      nixfiles.features.miniflux
-      nixfiles.features.msmtp
-      nixfiles.features.opencloud
-      nixfiles.features.pocket-id
-      nixfiles.features.postgresql
-      nixfiles.features.protomaps
-      nixfiles.features.router-monitoring
-      nixfiles.features.searxng
-      nixfiles.features.silo
-      nixfiles.features.smtp
-      nixfiles.features.stt-server
-      nixfiles.features.tinyauth
-      nixfiles.features.tts-server
-      nixfiles.features.vaultwarden
-      nixfiles.features.vdirsyncer
-      nixfiles.features.website
-    ];
+      zfs.arcMaxBytes = 8 * 1024 * 1024 * 1024;
+      preservation = true;
+      grub = true;
+      amd-cpu = true;
+      nvidia-gpu = true;
+      tuned = "server-powersave";
+      hd-idle = true;
+      podman = true;
+      talos-vm = true;
+      mcp.opencloudAccounts = {
+        hermes = "simon";
+        hermina = "hermina";
+      };
+      arr-stack = true;
+      authelia = true;
+      bentopdf = true;
+      buzz-relay = true;
+      caddy = true;
+      clamav = true;
+      convertx = true;
+      dawarich = true;
+      gatus = true;
+      homepage = true;
+      immich = true;
+      it-tools = true;
+      kiwix = true;
+      larapaper = true;
+      llama-cpp = true;
+      lldap = true;
+      matrix = true;
+      matrix-alert-hook = true;
+      meilisearch = true;
+      microbin = true;
+      miniflux = true;
+      msmtp = true;
+      opencloud = true;
+      pocket-id = true;
+      postgresql = true;
+      protomaps = true;
+      router-monitoring = true;
+      searxng = true;
+      silo = true;
+      smtp = true;
+      stt-server = true;
+      tinyauth = true;
+      tts-server = true;
+      vaultwarden = true;
+      vdirsyncer = true;
+      website = true;
+    };
 
     nixos =
       { lib, pkgs, ... }:

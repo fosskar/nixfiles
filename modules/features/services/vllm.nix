@@ -9,7 +9,7 @@ in
 {
   # runs pinned upstream CUDA image via Podman (nixpkgs lags torch bumps)
   nixfiles.features.vllm = {
-    includes = [ nixfiles.features.podman ];
+    includes.podman = true;
 
     exports.homepage = [
       {

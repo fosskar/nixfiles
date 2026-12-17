@@ -25,7 +25,7 @@ inventory/        clan inventory: machines, tags, service instances and role ass
 lib/              composition engine, network schema, secret-bunker integration
 machines/<name>/  host-local composition, hardware, disks (unmanaged devices in machines/devices.nix)
 modules/
-  features/       nixos and home-manager features: services, cli, desktop, hardware, boot, llm
+  features/       nixos, home-manager, and hjem features: services, cli, desktop, hardware, boot, llm
   profiles/       machine profiles: base, server, workstation, laptop
   users/          shared user identities and variants (workstation, workspace)
   clan-services/  reusable clan services with roles and vars
@@ -37,7 +37,7 @@ templates/        flake templates for new projects, modules, and clan services
 vars/             public clan vars (pubkeys, certs, ips) and secret-bunker metadata
 ```
 
-imports are the enable mechanism. each feature owns its integrations: dashboard tile, health check, reverse proxy route, grafana dashboards, and alerts; homepage, gatus, and grafana collect them across hosts, so there is no central service registry.
+hosts and users enable features through `features = { ... }`. each feature owns its integrations: dashboard tile, health check, reverse proxy route, grafana dashboards, and alerts; homepage, gatus, and grafana collect them across hosts, so there is no central service registry.
 
 ## notable work
 

@@ -1,27 +1,26 @@
-{ nixfiles, ... }:
 {
   nixfiles.users.simon = {
-    features = [
-      nixfiles.features.bash
-      nixfiles.features.bat
-      nixfiles.features.btop
-      nixfiles.features.dircolors
-      nixfiles.features.direnv
-      nixfiles.features.fish
-      nixfiles.features.fzf
-      nixfiles.features.git
-      nixfiles.features.herdr-core
-      nixfiles.features.hunk
-      nixfiles.features.jujutsu
-      nixfiles.features.k8s
-      nixfiles.features.llm
-      nixfiles.features.radicle
-      nixfiles.features.ripgrep
-      nixfiles.features.shell-aliases
-      nixfiles.features.ssh
-      nixfiles.features.starship
-      nixfiles.features.zellij
-    ];
+    features = {
+      bash = true;
+      bat = true;
+      btop = true;
+      dircolors = true;
+      direnv = true;
+      fish = true;
+      fzf = true;
+      git = true;
+      herdr-core = true;
+      hunk = true;
+      jujutsu = true;
+      k8s = true;
+      llm = true;
+      radicle = true;
+      ripgrep = true;
+      shell-aliases = true;
+      ssh = true;
+      starship = true;
+      zellij = true;
+    };
 
     nixos =
       { pkgs, ... }:

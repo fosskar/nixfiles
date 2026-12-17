@@ -40,15 +40,16 @@ Non-obvious areas:
 - machine and device IPs live on `nixfiles.hosts.<name>.{lan,lanInterface,srv,wan,wan6}`: NixOS hosts in `machines/<machine>/host.nix` (`class = "nixos"`, `clan = true`), OpenWrt hosts in `openwrt/devices/{router,ap}/host.nix` (`class = "openwrt"`, `clan = false`), and unmanaged hardware appliances in `machines/devices.nix` (`class = "device"`, `clan = false`)
 - setting `lan` makes `nixfiles.profiles.base` configure static LAN networking: through NetworkManager on workstations, and on `lanInterface` on hosts without NetworkManager
 - `lib/network.nix` defines `nixfiles.domains`, `nixfiles.lanAddress`, and `nixfiles.netbirdHost`
-- every module context (`flake-parts`, NixOS, home-manager, OpenWrt, inventory, clan services) receives `nixfiles` as a module argument
+- every module context (`flake-parts`, NixOS, home-manager, OpenWrt, inventory, clan services) receives `nixfiles` as a module argument; OS modules also receive `host` (`host.lan`, `host.lanInterface`, `host.roaming`, `host.name`), and home-manager and Hjem modules receive `host` and `user`
 - `modules/features/llm/AGENTS.md` is the user-global agent instruction file installed for pi, omp, claude-code, codex, and opencode; it does not scope `modules/features/llm/`
 - `modules/features/llm/` owns agent tooling, souls, and `pi-pack` wiring; both `pi` and `omp` contribute to `nixfiles.features.llm` and install applicable `pi-pack` extensions
 - feature-owned shared metadata is defined on `nixfiles.features.<name>.meta`: `nixfiles.features.llm.meta.{skills,souls}` exposes skills and souls to consumers such as Hermes, `nixfiles.features.theme.meta` (`modules/features/desktop/theme.nix`) exposes palettes and fonts, and service features publish shared connection data on `.meta`
 - a tool feature contributes its agent skill through the home-manager option `llm.externalSkills` in the module that installs the tool; `modules/features/llm/skills/default.nix` keeps only `nixbot-cli`, which the devshell installs
 - OpenWrt configuration belongs in `openwrt/`, not on the device
-- `nixfiles.features.<name>.optionPaths.{nixos,darwin,systemManager,homeManager}` declares external option roots (`"preservation"`, `"programs.umbriel"`, `"llm"`); `lib/features.nix` stubs them with `lib.mkSinkUndeclaredOptions` on targets where the feature is inactive, so other features set them directly without `options ?` guards
-- a feature that accepts feature arguments defines `configure = arg: { ... };`; call it inline as `(nixfiles.features.<name> arg)` in `features = [ ... ]`, or list it bare to use it without arguments
-- features and users can define nested sub-units (`nixfiles.features.gaming.steam`, `nixfiles.users.simon.workstation`); list a sub-unit directly in `features = [ ... ]` to select it
+- `nixfiles.features.<name>.optionPaths.{nixos,darwin,systemManager,homeManager,hjem}` declares external option roots (`"preservation"`, `"programs.umbriel"`, `"llm"`); `lib/features.nix` stubs them with `lib.mkSinkUndeclaredOptions` on targets where the feature is inactive, so other features set them directly without `options ?` guards
+- a feature that accepts feature arguments defines `configure = arg: { ... };`; set the argument directly in the `features = { ... }` attrset (`tuned = "ppd";`, `zfs.arcMaxBytes = ...;`, `displays = { ... };`), enable a feature without arguments with `<name> = true;`, and disable one, including one inherited from `base` or `profile`, with `<name> = false;`
+- features and users can define nested sub-units (`nixfiles.features.gaming.steam`, `nixfiles.users.simon.workstation`); enable a sub-feature with `features.gaming.steam = true;` and select a user variant with `users.<user>.profile = "workstation";`
+- `nixfiles.profiles.base` applies to every OS host (`base = false;` opts out); features declare `ports = [ ... ]`, and evaluation fails when two active features on one host claim the same port; features define `.hjem` slices next to `.homeManager`, and `users.<user>.classes` selects which slices a user receives
 
 ## clan
 

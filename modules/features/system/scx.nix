@@ -1,5 +1,5 @@
 {
-  nixfiles.profiles.workstation.nixos =
+  nixfiles.features.scx.nixos =
     { lib, ... }:
     {
       services.scx-loader = {

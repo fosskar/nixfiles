@@ -1,5 +1,5 @@
 {
-  nixfiles.profiles.workstation.nixos =
+  nixfiles.features.networkmanager.nixos =
     { lib, config, ... }:
     {
       users.groups.networkmanager.members = lib.mkAfter config.users.groups.wheel.members;

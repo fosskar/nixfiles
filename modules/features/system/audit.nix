@@ -1,5 +1,5 @@
 {
-  nixfiles.profiles.server.exports.grafana = [
+  nixfiles.features.audit.exports.grafana = [
     {
       dashboards = [
         {
@@ -11,7 +11,7 @@
     }
   ];
 
-  nixfiles.profiles.server.nixos =
+  nixfiles.features.audit.nixos =
     { config, lib, ... }:
     {
       security.audit = {

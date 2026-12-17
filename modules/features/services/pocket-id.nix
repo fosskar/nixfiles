@@ -5,6 +5,7 @@ let
 in
 {
   nixfiles.features.pocket-id = {
+    ports = [ listenPort ];
     exports.homepage = [
       {
         "management" = [
