@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.llm =
+  nixfiles.features.llm.homeManager =
     { pkgs, inputs, ... }:
     let
       rtk = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.rtk;

@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.llm =
+  nixfiles.features.llm.homeManager =
     {
       inputs,
       pkgs,

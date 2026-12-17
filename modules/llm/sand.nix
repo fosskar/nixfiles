@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.sand =
+  nixfiles.features.sand.homeManager =
     {
       config,
       inputs,

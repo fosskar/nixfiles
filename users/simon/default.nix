@@ -5,11 +5,6 @@
   ...
 }:
 {
-  imports = [
-    self.modules.nixos.llm
-    self.modules.nixos.noctalia
-  ];
-
   home-manager.users.simon = {
     imports = [
       self.modules.homeManager.bash
@@ -24,10 +19,8 @@
       self.modules.homeManager.ghostty
       self.modules.homeManager.git
       self.modules.homeManager.gtk
-      self.modules.homeManager.hex
       self.modules.homeManager.hunk
       self.modules.homeManager.jujutsu
-      self.modules.homeManager.llm
       self.modules.homeManager.k8s
       self.modules.homeManager.mpris-proxy
       self.modules.homeManager.mpv
@@ -41,11 +34,8 @@
       self.modules.homeManager.starship
       self.modules.homeManager.tmux
       self.modules.homeManager.tuios
-      self.modules.homeManager.umbriel
       self.modules.homeManager.udiskie
       self.modules.homeManager.wezterm
-      self.modules.homeManager.gpg
-      self.modules.homeManager.yubikeyGpg
       self.modules.homeManager.zed
       self.modules.homeManager.zathura
       self.modules.homeManager.zellij

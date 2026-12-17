@@ -7,13 +7,10 @@
 {
   imports = [
     inputs.nixos-hardware.nixosModules.framework-amd-ai-300-series
-    self.modules.nixos.noctalia-greeter
     self.modules.nixos.amdGpu
     self.modules.nixos.amdCpu
     self.modules.nixos.lanzaboote
     self.modules.nixos.usbguard
-    self.modules.nixos.yubikeyGpgSsh
-    self.modules.nixos.yubikeyU2f
     ./home
     ./networking.nix
   ];

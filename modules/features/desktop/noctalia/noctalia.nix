@@ -1,6 +1,6 @@
 { inputs, ... }:
 {
-  flake.modules.homeManager.noctalia =
+  nixfiles.features.noctalia.homeManager =
     {
       self,
       config,

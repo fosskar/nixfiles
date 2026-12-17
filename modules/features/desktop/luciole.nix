@@ -1,6 +1,6 @@
 { inputs, ... }:
 {
-  flake.modules.nixos.luciole =
+  nixfiles.features.luciole.nixos =
     { pkgs, ... }:
     {
       xdg.portal.extraPortals = [ inputs.luciole.packages.${pkgs.stdenv.hostPlatform.system}.default ];

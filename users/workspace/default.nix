@@ -28,10 +28,6 @@ let
   '';
 in
 {
-  imports = [
-    self.modules.nixos.llm
-  ];
-
   home-manager.users.simon =
     { ... }:
     {
@@ -48,11 +44,9 @@ in
         self.modules.homeManager.hunk
         self.modules.homeManager.jujutsu
         self.modules.homeManager.k8s
-        self.modules.homeManager.llm
         self.modules.homeManager.phonetpm
         self.modules.homeManager.radicle
         self.modules.homeManager.ripgrep
-        self.modules.homeManager.sand
         self.modules.homeManager.shellAliases
         self.modules.homeManager.sofka
         self.modules.homeManager.ssh

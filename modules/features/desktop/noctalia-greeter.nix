@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.noctalia-greeter =
+  nixfiles.features.noctalia-greeter.nixos =
     {
       config,
       lib,

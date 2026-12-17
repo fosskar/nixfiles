@@ -21,6 +21,7 @@
 
 Source routing:
 
+- cross-class features: `modules/features/`
 - global service behavior: `modules/nixos/services/`
 - home-manager features: `modules/home-manager/`
 - host-local composition and hardware: `machines/<machine>/`
@@ -37,7 +38,7 @@ Non-obvious areas:
 - clan services export directly through `flake.clan.modules.<service>`
 - machine IPs are declared on `nixfiles.hosts.<machine>.{lan,wan,wan6}` in `machines/<machine>/host.nix` and synced to `flake.hosts` (`modules/flake-parts/hosts.nix` adds `router`, `ap`, `devices`, and address helpers); read them as `self.hosts` or `flake-self.hosts` in NixOS, home-manager, and clan service modules, and `config.flake.hosts` in flake-parts and inventory modules
 - `modules/llm/AGENTS.md` is the user-global agent instruction file installed for pi, omp, claude-code, codex, and opencode; it does not scope `modules/llm/`
-- `modules/llm/` owns agent tooling, souls, and `pi-pack` wiring; both `pi` and `omp` contribute to `homeManager.llm` and install applicable `pi-pack` extensions
+- `modules/llm/` owns agent tooling, souls, and `pi-pack` wiring; both `pi` and `omp` contribute to `nixfiles.features.llm` and install applicable `pi-pack` extensions
 - `flake.llm.skills.<name>` and `flake.llm.souls.<name>` expose skills and souls to NixOS consumers such as Hermes
 - a tool feature contributes its agent skill through the home-manager option `llm.externalSkills` in the module that installs the tool; `modules/llm/skills/default.nix` keeps only `nixbot-cli`, which the devshell installs
 - OpenWrt configuration belongs in `openwrt/`, not on the device

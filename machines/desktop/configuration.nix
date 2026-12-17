@@ -4,7 +4,6 @@
 }:
 {
   imports = [
-    self.modules.nixos.noctalia-greeter
     self.modules.nixos.betaflight
     self.modules.nixos.wooting
     self.modules.nixos.amdGpu
@@ -13,8 +12,6 @@
     self.modules.nixos.tunedPpd
     self.modules.nixos.deepSleep
     self.modules.nixos.podman
-    self.modules.nixos.yubikeyGpgSsh
-    self.modules.nixos.yubikeyU2f
     ./bluetooth.nix
     ./home
     ./mouse-wakeup.nix
