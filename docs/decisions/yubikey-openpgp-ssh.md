@@ -60,9 +60,9 @@ accepted security tradeoff - touch off, long PIN cache: touch policy is off on a
 
 ## repo wiring
 
-- `modules/nixos/hardware/yubikey/gpg-ssh.nix`: `gpg-agent` ssh support, disables the plain ssh agent, gpg smartcards, publishes `id_yubikey.pub` via clan vars.
-- `modules/home-manager/cli/git.nix`: `programs.git.signing.format = "ssh"`, sign by default.
-- `users/simon/signing.nix`: per-user `ssh-ed25519` signing key for git and jj.
-- `modules/home-manager/system/gpg.nix`: general `gpg`/`gpg-agent` feature (hardened settings, pinentry, non-ssh cache ttls).
-- `modules/home-manager/system/yubikey-gpg.nix`: `yubikeyGpg` feature with the card pubkey, `disable-ccid`, ssh support, and ssh cache ttls; imported alongside `gpg` by `users/simon`.
+- `modules/features/yubikey/gpg-ssh.nix`: `yubikeyGpgSsh` feature, imported by `desktop` and `laptop`. nixos side: `gpg-agent` ssh support, disables the plain ssh agent, gpg smartcards, publishes `gpg-pubkey.asc` and `id_yubikey.pub` via clan vars. home-manager side: card pubkey, `disable-ccid`, ssh support, and ssh cache ttls. includes `yubikey` and `gpg`.
+- `modules/features/yubikey/default.nix`: `yubikey` feature (`pcscd`, udev rules, `yubikey-manager`, `age-plugin-yubikey`).
+- `modules/features/yubikey/gpg.nix`: general `gpg`/`gpg-agent` feature (hardened settings, pinentry, non-ssh cache ttls).
+- `modules/features/cli/git.nix`: `programs.git.signing.format = "ssh"`, sign by default.
+- `modules/profiles/workstation/_signing.nix`: per-user `ssh-ed25519` signing key for git and jj.
 - `.envrc`: leaves `SOPS_AGE_KEY_CMD` unset so secret decryption uses the cached gpg path.

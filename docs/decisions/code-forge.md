@@ -34,7 +34,7 @@ the announcement (`blog.codeberg.org/protecting-our-floss-commons-from-llms.html
 - projects written and maintained with heavy use of LLMs
 - projects heavily tied to the LLM ecosystem, e.g. LLM-written tools to ease LLM usage
 
-nixfiles is maintained agent-first (`AGENTS.md`, per-machine and per-module agent playbooks), and `modules/llm/` is exactly "LLM-written tools to ease LLM usage": agent tooling, skills, souls, pi-pack wiring. the mitigating cases codeberg lists (significant pre-LLM history, an active human community) cover part of the repo but not `modules/llm/`.
+nixfiles is maintained agent-first (`AGENTS.md`, per-machine and per-module agent playbooks), and `modules/features/llm/` is exactly "LLM-written tools to ease LLM usage": agent tooling, skills, souls, pi-pack wiring. the mitigating cases codeberg lists (significant pre-LLM history, an active human community) cover part of the repo but not `modules/features/llm/`.
 
 the rule is enforced by human judgement and trust, not scanning: codeberg maintainers state there is no detection tooling and no sweep, and that obvious cases combined with high resource usage get moderated first (`codeberg.org/Codeberg/Community/issues/2933`). that cuts both ways. nothing is likely to happen tomorrow, but hosting now depends on a moderator's reading of "mostly" for a repo whose working method is explicitly disfavoured, with removal and account suspension as the escalation path.
 

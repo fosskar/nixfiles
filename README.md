@@ -24,16 +24,15 @@ images/           installer images, live iso, and vm base image
 inventory/        clan inventory: machines, tags, service instances and role assignment
 machines/<name>/  host-local composition, hardware, disks
 modules/
-  nixos/          nixos features: common roles, services, hardware, filesystems, boot
-  home-manager/   home-manager features: shell, cli, editors, desktop
+  features/       nixos and home-manager features: services, cli, desktop, hardware, boot, llm
+  profiles/       base, server, workstation, laptop, workspace
+  users/          shared user identities
   clan-services/  reusable clan services with roles and vars
-  llm/            coding agent configs, skills, souls
   flake-parts/    flake-level wiring: hosts, domains, packages, ci effects, openwrt
 openwrt/          router and access point config, rendered to uci
 overlays/         nixpkgs overlays (stable, small, and patched packages)
 packages/         local packages, exposed as flake packages and pkgs.local.*
 templates/        flake templates for new projects, modules, and clan services
-users/            per-user home-manager composition
 vars/             public clan vars (pubkeys, certs, ips) and secret-bunker metadata
 ```
 
@@ -43,21 +42,21 @@ imports are the enable mechanism. each feature owns its integrations: dashboard 
 
 **system & state**
 
-- [zfs snapshot before every switch](modules/nixos/filesystems/zfs/preswitch-snapshot.nix) - a broken migration rolls back to the moment before the switch
-- [ephemeral root](modules/nixos/boot/preservation/) - root rolled back on boot, state persisted explicitly through preservation
-- [immutable /etc](modules/nixos/boot/immutable.nix) - `/etc` as an erofs overlay
+- [zfs snapshot before every switch](modules/features/filesystems/zfs/preswitch-snapshot.nix) - a broken migration rolls back to the moment before the switch
+- [ephemeral root](modules/features/boot/preservation/) - root rolled back on boot, state persisted explicitly through preservation
+- [immutable /etc](modules/features/boot/immutable.nix) - `/etc` as an erofs overlay
 - [snapshot-backed backups](modules/clan-services/snapshot-backup/) - filesystem snapshots as the source for borgbackup
 
 **local llm & agents**
 
-- [llama.cpp](modules/nixos/services/llama-cpp.nix) - local model router with pinned models; [model selection](docs/decisions/local-llama-model-selection.md)
+- [llama.cpp](modules/features/services/llama-cpp.nix) - local model router with pinned models; [model selection](docs/decisions/local-llama-model-selection.md)
 - [hermes](modules/clan-services/hermes/) - hermes agents as clan service instances, each sealed in a [fencr](https://github.com/fosskar/fencr) microvm sandbox
-- [agent tooling](modules/llm/) - coding agents configured from one place, with [pi-pack](https://github.com/fosskar/pi-pack) and [local skills](modules/llm/skills/)
-- [remote workspace](modules/home-manager/workspace/) - a headless dev host that uses the workstation's agents and browser through forwarded sockets
+- [agent tooling](modules/features/llm/) - coding agents configured from one place, with [pi-pack](https://github.com/fosskar/pi-pack) and [local skills](modules/features/llm/skills/)
+- [remote workspace](modules/features/workspace/) - a headless dev host that uses the workstation's agents and browser through forwarded sockets
 
 **build & ci**
 
-- [nixbot](modules/nixos/services/nixbot/) ci with [scheduled effects](modules/flake-parts/effects.nix) and an [updater pipeline](packages/updater/) that opens update prs
+- [nixbot](modules/features/services/nixbot/) ci with [scheduled effects](modules/flake-parts/effects.nix) and an [updater pipeline](packages/updater/) that opens update prs
 - [remote builds](modules/clan-services/nix-grpc-store/) over nix-grpc-store and self-hosted [binary caches](modules/clan-services/niks3/)
 
 **network & security**
@@ -75,17 +74,17 @@ imports are the enable mechanism. each feature owns its integrations: dashboard 
 **desktop**
 
 - [umbriel](https://github.com/noctalia-dev/umbriel) with [noctalia-shell](https://github.com/noctalia-dev/noctalia-shell)
-- [noctalia v5 plugins](modules/home-manager/desktop/noctalia/plugins/) - luau plugins shipped straight from the repo as a local plugin source
+- [noctalia v5 plugins](modules/features/desktop/noctalia/plugins/) - luau plugins shipped straight from the repo as a local plugin source
 
 **everything else**
 
-- [self-hosted services](modules/nixos/services/)
+- [self-hosted services](modules/features/services/)
 - [local packages](packages/) - packages not in nixpkgs
 - [templates](templates/) - flake templates
 
 ## ai
 
-i work heavily with ai coding agents, in this repo and elsewhere, and i am open about it. i also try not to annoy anyone with ai slop: my agents follow [shared writing instructions](modules/llm/AGENTS.md), [ai-tells-lint](https://github.com/fosskar/ai-tells-lint) catches llm writing tells, and i review every change before it lands. commits written with an agent carry the linux kernel's `Assisted-by: LLM` trailer.
+i work heavily with ai coding agents, in this repo and elsewhere, and i am open about it. i also try not to annoy anyone with ai slop: my agents follow [shared writing instructions](modules/features/llm/AGENTS.md), [ai-tells-lint](https://github.com/fosskar/ai-tells-lint) catches llm writing tells, and i review every change before it lands. commits written with an agent carry the linux kernel's `Assisted-by: LLM` trailer.
 
 ## decisions
 

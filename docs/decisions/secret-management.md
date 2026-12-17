@@ -68,5 +68,5 @@ the alternative considered alongside `secret-bunker-iroh` was dropping clan alto
 - [`packages/clan-bunker-vars/`](../../packages/clan-bunker-vars/): python `StoreBase` backend ([`store.py`](../../packages/clan-bunker-vars/clan_bunker_vars/store.py), [`bunker_cli.py`](../../packages/clan-bunker-vars/clan_bunker_vars/bunker_cli.py), [`mapping.py`](../../packages/clan-bunker-vars/clan_bunker_vars/mapping.py), [`tests/test_store.py`](../../packages/clan-bunker-vars/tests/test_store.py))
 - [`inventory/inventory.nix`](../../inventory/inventory.nix): `secretStore = "secret-bunker"`, `host = "nixbox"`, `adminMachines`
 - [`vars/secret-bunker.json`](../../vars/secret-bunker.json): public bunker metadata (`id`, `adminId`, `backupPubkey`)
-- [`modules/nixos/boot/preservation/default.nix`](../../modules/nixos/boot/preservation/default.nix): `/var/lib/bunker-creds` persisted `inInitrd = true`
+- [`modules/features/boot/preservation/default.nix`](../../modules/features/boot/preservation/default.nix): `/var/lib/bunker-creds` persisted `inInitrd = true`
 - [`modules/flake-parts/shells/devShells.nix`](../../modules/flake-parts/shells/devShells.nix): `clan-cli` `PYTHONPATH` + `CLAN_BUNKER_ADDR` direct lan discovery

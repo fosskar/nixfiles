@@ -11,7 +11,7 @@ _: {
         PermitListen none
     '';
 
-    # Shared with modules/nixos/hardware/yubikey/gpg-ssh.nix.
+    # Shared with modules/features/yubikey/gpg-ssh.nix.
     clan.core.vars.generators.yubikey = {
       share = true;
       files = {

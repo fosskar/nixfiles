@@ -33,11 +33,11 @@ Each instance is one deployment. A second instance with different settings
 
 ## Overview
 
-`hermes` runs the Hermes agent sealed in a fencr sandbox on one server, and serves its webapp. The service carries only mechanism; every deployment-specific fact (soul, model, channels, identity) is inventory settings. This homelab's agent policy (model, voice, search backend, plugins) is not a deployment fact and lives in `modules/nixos/services/hermes-agent/hermes-agent.nix`; `agentSettings` is merged over it.
+`hermes` runs the Hermes agent sealed in a fencr sandbox on one server, and serves its webapp. The service carries only mechanism; every deployment-specific fact (soul, model, channels, identity) is inventory settings. This homelab's agent policy (model, voice, search backend, plugins) is not a deployment fact and lives in `modules/features/services/hermes-agent/hermes-agent.nix`; `agentSettings` is merged over it.
 
 The server role:
 
-- builds the agent sandbox with the engine and the features/channels enabled in settings (`matrix.nix`, `signal.nix`, `buzz.nix`, `telegram.nix`, `home-assistant.nix`, `computer-use.nix`, `mnemosyne.nix` under `modules/nixos/services/hermes-agent/`)
+- builds the agent sandbox with the engine and the features/channels enabled in settings (`matrix.nix`, `signal.nix`, `buzz.nix`, `telegram.nix`, `home-assistant.nix`, `computer-use.nix`, `mnemosyne.nix` under `modules/features/services/hermes-agent/`)
 - derives the vars generator from the instance name (`<instance>-agent`) and prompts only for enabled channels and key-bearing providers
 - stages the rendered `.env` into the sandbox; provider keys stay on the host in fencr credentials
 - with `webapp.enable`: the gateway serves the webapp on the guest address, port 9120; fencr opens that port to the host; caddy serves `https://<instance>.<local domain>`; authelia registers the public pkce client `hermes-<instance>` with its own policy: two-factor, only members of the ldap group `<instance>`. create the group in lldap and add the agent's one person to it

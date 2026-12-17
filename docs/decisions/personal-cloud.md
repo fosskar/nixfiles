@@ -54,6 +54,6 @@ the metadata point is the structural one: with nextcloud the database co-owns fi
 
 ## repo wiring
 
-- `modules/nixos/services/opencloud/`: opencloud + tika + clamav antivirus (`opencloud.nix`), collabora online (`collabora.nix`), radicale (`radicale.nix`), yjs relay (`yjs.nix`), scanned-pdf ocr consumer (`ocr.nix`).
-- `modules/nixos/mcp/opencloud.nix`: read-only opencloud and caldav mcp backends for fencr sandboxes.
-- imported on `nixbox` (`machines/nixbox/configuration.nix`).
+- `modules/features/services/opencloud/`: opencloud + tika + clamav antivirus (`opencloud.nix`), collabora online (`collabora.nix`), radicale (`radicale.nix`), yjs relay (`yjs.nix`), scanned-pdf ocr consumer (`ocr.nix`).
+- `modules/features/mcp/opencloud.nix`: read-only opencloud and caldav mcp backends for fencr sandboxes.
+- imported on `nixbox` (`machines/nixbox/host.nix`).

@@ -2,7 +2,7 @@
 
 every zfs dataset this repo mounts uses `mountpoint=legacy` and is declared in `fileSystems`. systemd owns all zfs mounts; `zfs-mount.service` owns none.
 
-this covers the disko-managed root pool `znixos` and the hand-made data pool `tank` on `nixbox`. datasets on data pools such as `tank` are declared with `nixfiles.zfs.datasets` (`modules/nixos/filesystems/zfs/datasets.nix`), which generates the `fileSystems` entries.
+this covers the disko-managed root pool `znixos` and the hand-made data pool `tank` on `nixbox`. datasets on data pools such as `tank` are declared with `nixfiles.zfs.datasets` (`modules/features/filesystems/zfs/datasets.nix`), which generates the `fileSystems` entries.
 
 ## options considered
 
@@ -88,7 +88,7 @@ gotcha: a dataset created by hand without a declaration is never mounted. a serv
 ## related
 
 - backups: `snapshot-backup` snapshots each folder's dataset on its own and refuses datasets whose child datasets are not backup folders themselves, so a parent that only holds child datasets (`tank/apps`) is not a backup folder
-- `/etc/zfs/zpool.cache` is persisted via preservation (`modules/nixos/boot/preservation/default.nix`), as the nixos manual recommends
+- `/etc/zfs/zpool.cache` is persisted via preservation (`modules/features/boot/preservation/default.nix`), as the nixos manual recommends
 - `zfs-mount.service` stays enabled; with only legacy datasets it mounts nothing, and the paperless/papra bindfs mounts declare `x-systemd.requires=zfs-mount.service`
 
 ## references

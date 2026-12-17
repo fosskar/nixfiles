@@ -56,5 +56,5 @@ kernel wireguard and direct p2p paths are measurable differences, not taste: lan
 ## repo wiring
 
 - `modules/clan-services/netbird/`: clan service with `server` and `client` roles; server runs the full stack on `gateway`, clients are joined via a shared setup key (clan vars).
-- `modules/nixos/services/netbird/`: custom module set (server stack, client, reverse proxy).
+- `modules/features/services/netbird/`: custom module set (server stack, client, reverse proxy).
 - see `modules/clan-services/netbird/README.md` for settings and usage.

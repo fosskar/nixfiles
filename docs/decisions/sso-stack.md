@@ -45,7 +45,7 @@ machine config is code; human identity is state. that split is a design choice, 
 
 why each loses (for now):
 
-- **kanidm + tinyauth**: now the closest rival and strictly lighter (2 units instead of 4, no redis, no lldap, and `kanidmWithSecretProvisioning` supports `basicSecretFile` without pbkdf2 hashing and `overwriteMembers = false` so persons stay runtime state). running side-by-side on nixbox (`modules/nixos/services/kanidm.nix`) for evaluation. what holds back a cutover today:
+- **kanidm + tinyauth**: now the closest rival and strictly lighter (2 units instead of 4, no redis, no lldap, and `kanidmWithSecretProvisioning` supports `basicSecretFile` without pbkdf2 hashing and `overwriteMembers = false` so persons stay runtime state). evaluated side-by-side on nixbox until pocket-id replaced that instance in 2026-12. what holds back a cutover today:
   - per-client issuer urls (`/oauth2/openid/<client_id>`) and lowercase client ids clash with opencloud's single `OC_OIDC_ISSUER` across four clients and need verification with desktop/mobile sync + long-lived refresh tokens.
   - admin user and group management is cli-driven rather than a web ui like lldap.
   - cutting over 21 live clients means relinking stored oidc `sub` uuids (nixbot, immich, continuwuity, opencloud, vaultwarden) and re-enrolling household passkeys/totp on `idm.fosskar.eu`.
@@ -72,9 +72,9 @@ why each loses (for now):
 
 ## repo wiring
 
-- `modules/nixos/services/authelia.nix`: authelia oidc provider (`auth.fosskar.eu`), secrets generator, shared `groups_in_id_token` policy, `users`/`admins` authorization policies, session, regulation, 2fa
-- `modules/nixos/services/lldap.nix`: directory, `LoadCredential` secrets, backup state, homepage tile
-- `modules/nixos/services/tinyauth.nix`: `*.nx3.eu` forward-auth shim (`auth.nx3.eu` -> `auth.fosskar.eu` via oidc)
-- `modules/nixos/services/caddy/caddy.nix`: `(tinyauth)` forward-auth snippet imported per vhost
-- `modules/nixos/services/kanidm.nix`: side-by-side kanidm 1.12 instance (`idm.fosskar.eu`) for evaluation
+- `modules/features/services/authelia.nix`: authelia oidc provider (`auth.fosskar.eu`), secrets generator, shared `groups_in_id_token` policy, `users`/`admins` authorization policies, session, regulation, 2fa
+- `modules/features/services/lldap.nix`: directory, `LoadCredential` secrets, backup state, homepage tile
+- `modules/features/services/tinyauth.nix`: `*.nx3.eu` forward-auth shim (`auth.nx3.eu` -> `auth.fosskar.eu` via oidc)
+- `modules/features/services/caddy/caddy.nix`: `(tinyauth)` forward-auth snippet imported per vhost
+- `inventory/apps.nix`: side-by-side pocket-id instance (clan-community `pocket-id` service, `idm.fosskar.eu`) for evaluation; it replaced the kanidm evaluation module in 2026-12
 - per-service oidc clients and tinyauth acls: each feature module registers its own client + secret generator or `services.tinyauth.settings.APPS_*` entry (feature-owned integration)
