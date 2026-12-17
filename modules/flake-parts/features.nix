@@ -93,6 +93,7 @@ let
         system
         class
         clan
+        roaming
         ;
       inherit lan wan wan6;
       address = if wan != null then wan else lan;
@@ -385,6 +386,12 @@ let
           description = "When true, hands `resolvedModule` to `flake.clan.machines.<name>`; when false, builds a standalone configuration output.";
         };
 
+        roaming = mkOption {
+          type = types.bool;
+          default = false;
+          description = "Whether this host roams outside the home LAN (excludes it from direct `flake.lanAddress` dialing).";
+        };
+
         lan = mkOption {
           type = types.nullOr types.str;
           default = null;
@@ -626,7 +633,7 @@ in
   options.flake.hosts = mkOption {
     type = types.attrsOf (types.attrsOf types.str);
     default = { };
-    description = "Per-host network addresses (`lan`, `wan`, `wan6`), populated from `nixfiles.hosts` and `hosts.nix`.";
+    description = "Per-host network addresses (`lan`, `wan`, `wan6`), populated from `nixfiles.hosts`.";
   };
 
   options.nixfiles = {

@@ -2,18 +2,21 @@
 let
   inherit (config.flake) hosts router;
   subnet = ip: lib.concatStringsSep "." (lib.init (lib.splitString "." ip));
-  # machines that never leave the home lan; laptop roams
-  stationary = [
-    "nixbox"
-    "nixworker"
-    "desktop"
-    "ha-green"
-  ];
+  isStationaryLan =
+    name:
+    let
+      host = config.nixfiles.hosts.${name} or null;
+    in
+    host != null && host.lan != null && !host.roaming;
 in
 {
-  # Machine IPs live on `nixfiles.hosts.<machine>.{lan,wan,wan6}` in `machines/<machine>/host.nix`
-  # and are synced into `flake.hosts` by `modules/flake-parts/features.nix`.
-  # Outside flake.hosts because clan inventory treats flake.hosts as machines.
+  flake.domains = {
+    local = "nx3.eu";
+    public = "fosskar.eu";
+    acmeEmail = "letsencrypt.unpleased904@passmail.net";
+  };
+
+  # Outside `flake.hosts` because clan inventory treats `flake.hosts` keys as NixOS machines.
   flake.router = {
     lan = "192.168.10.1";
     srv = "192.168.20.1";
@@ -29,12 +32,10 @@ in
     printer = "192.168.10.153";
   };
 
-  # Direct LAN IP when both hosts are stationary and target is in srv (router blocks srv -> lan).
+  # Direct LAN IP when both hosts are stationary on the home LAN and target is in srv (router blocks srv -> lan).
   flake.lanAddress =
     from: to:
-    if
-      lib.elem from stationary && lib.elem to stationary && subnet hosts.${to}.lan == subnet router.srv
-    then
+    if isStationaryLan from && isStationaryLan to && subnet hosts.${to}.lan == subnet router.srv then
       hosts.${to}.lan
     else
       null;
