@@ -128,7 +128,7 @@ let
     };
 in
 {
-  nixfiles.profiles.base.exports.grafana = [
+  nixfiles.features.openssh.exports.grafana = [
     {
       alerts = [
         {
@@ -159,7 +159,7 @@ in
     }
   ];
 
-  nixfiles.profiles.base.nixos =
+  nixfiles.features.openssh.nixos =
     { lib, ... }:
     {
       services.openssh = {

@@ -1,5 +1,5 @@
 {
-  nixfiles.profiles.workstation.nixos =
+  nixfiles.features.tpm.nixos =
     {
       lib,
       config,

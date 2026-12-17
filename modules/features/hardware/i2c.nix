@@ -1,5 +1,5 @@
 {
-  nixfiles.profiles.workstation.nixos =
+  nixfiles.features.i2c.nixos =
     { lib, config, ... }:
     {
       hardware.i2c.enable = lib.mkDefault true;

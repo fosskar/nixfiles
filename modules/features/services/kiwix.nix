@@ -6,6 +6,7 @@ let
 in
 {
   nixfiles.features.kiwix = {
+    ports = [ listenPort ];
     exports.homepage = [
       {
         "tools" = [

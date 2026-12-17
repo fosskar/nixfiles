@@ -1,6 +1,9 @@
-{ inputs, nixfiles, ... }: {
+{ inputs, ... }:
+{
   nixfiles.profiles.server = {
-    includes = [ nixfiles.profiles.base ];
+    features = {
+      audit = true;
+    };
     nixos.imports = [ inputs.srvos.nixosModules.server ];
   };
 }

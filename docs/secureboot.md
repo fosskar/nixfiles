@@ -9,10 +9,10 @@
    nix shell nixpkgs#sbctl -c sbctl create-keys
    ```
 
-2. add `nixfiles.features.lanzaboote` to `features` in `machines/<machine>/host.nix`:
+2. enable `nixfiles.features.lanzaboote` in `machines/<machine>/host.nix`:
 
    ```nix
-   features = [ nixfiles.features.lanzaboote ];
+   features.lanzaboote = true;
    ```
 
 3. deploy:

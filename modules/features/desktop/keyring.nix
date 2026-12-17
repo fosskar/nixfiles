@@ -1,5 +1,5 @@
 {
-  nixfiles.profiles.workstation.nixos =
+  nixfiles.features.keyring.nixos =
     {
       lib,
       pkgs,

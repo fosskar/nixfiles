@@ -1,6 +1,6 @@
-{ inputs, nixfiles, ... }:
+{ inputs, ... }:
 {
-  nixfiles.features.gaming.includes = [ nixfiles.features.gaming.steam ];
+  nixfiles.features.gaming.includes.gaming.steam = true;
 
   nixfiles.features.gaming.homeManager =
     {

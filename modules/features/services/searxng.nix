@@ -8,6 +8,7 @@ let
 in
 {
   nixfiles.features.searxng = {
+    ports = [ listenPort ];
     exports.homepage = [
       {
         "tools" = [

@@ -3,7 +3,7 @@ let
   themeFonts = nixfiles.features.theme.meta.active.fonts;
 in
 {
-  nixfiles.profiles.workstation.nixos =
+  nixfiles.features.fonts.nixos =
     { lib, pkgs, ... }:
     {
       fonts = {

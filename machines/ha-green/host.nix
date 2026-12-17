@@ -1,19 +1,19 @@
-{ nixfiles, ... }:
 {
   nixfiles.hosts.ha-green = {
     system = "aarch64-linux";
     lan = "192.168.10.50";
     lanInterface = "end0";
 
-    features = [
-      nixfiles.profiles.server
-      nixfiles.features.btrfs
-      nixfiles.features.preservation
-      nixfiles.features.ha-green
-      nixfiles.features.home-assistant
-      nixfiles.features.mosquitto
-      nixfiles.features.zigbee2mqtt
-    ];
+    profile = "server";
+
+    features = {
+      btrfs = true;
+      preservation = true;
+      ha-green = true;
+      home-assistant = true;
+      mosquitto = true;
+      zigbee2mqtt = true;
+    };
 
     nixos = {
       system.etc.overlay.mutable = false;

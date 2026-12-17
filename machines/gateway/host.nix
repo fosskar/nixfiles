@@ -4,14 +4,15 @@
     wan = "138.201.155.21";
     wan6 = "2a01:4f8:c17:b207::1";
 
-    features = [
-      nixfiles.profiles.server
-      nixfiles.features.btrfs
-      nixfiles.features.preservation
-      nixfiles.features.grub
-      (nixfiles.features.tuned "virtual-guest")
-      nixfiles.features.iroh-relay
-    ];
+    profile = "server";
+
+    features = {
+      btrfs = true;
+      preservation = true;
+      grub = true;
+      tuned = "virtual-guest";
+      iroh-relay = true;
+    };
 
     # clan-services/netbird server role imports netbird-server-stack, traefik, and crowdsec
     exports = nixfiles.features.netbird-server-stack.exports // {

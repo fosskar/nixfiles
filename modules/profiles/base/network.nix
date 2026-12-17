@@ -2,12 +2,12 @@
   nixfiles.profiles.base.nixos =
     {
       config,
+      host ? null,
       lib,
       nixfiles,
       ...
     }:
     let
-      host = nixfiles.hosts.${config.networking.hostName} or null;
       hasLan = host != null && host.lan != null;
       gatewayIp =
         if lib.hasPrefix "192.168.20." host.lan then
@@ -71,7 +71,6 @@
         };
       }
 
-      # mkIf rather than optionalAttrs: the condition reads config.networking.hostName
       (lib.mkIf (hasLan && host.lanInterface != null) {
         # static lan nic below; facter would run dhcp on every other nic
         hardware.facter.detected.dhcp.enable = false;
@@ -100,7 +99,7 @@
         assertions = [
           {
             assertion = config.networking.networkmanager.enable;
-            message = "nixfiles.hosts.${config.networking.hostName}: set `lanInterface` when `lan` is set without NetworkManager.";
+            message = "nixfiles.hosts.${host.name}: set `lanInterface` when `lan` is set without NetworkManager.";
           }
         ];
 

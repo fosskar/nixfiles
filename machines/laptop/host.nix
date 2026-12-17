@@ -1,22 +1,22 @@
-{ nixfiles, ... }:
 {
   nixfiles.hosts.laptop = {
     lan = "192.168.10.150";
     roaming = true;
 
-    features = [
-      nixfiles.profiles.laptop
-      nixfiles.features.bcachefs
-      nixfiles.features.preservation
-      nixfiles.features.lanzaboote
-      nixfiles.features.amd-cpu
-      nixfiles.features.amd-gpu
-      nixfiles.features.usbguard
-      nixfiles.features.noctalia
-      nixfiles.features.noctalia-greeter
-      nixfiles.features.yubikey-gpg-ssh
-      nixfiles.features.yubikey-u2f
-      (nixfiles.features.displays {
+    profile = "laptop";
+
+    features = {
+      bcachefs = true;
+      preservation = true;
+      lanzaboote = true;
+      amd-cpu = true;
+      amd-gpu = true;
+      usbguard = true;
+      noctalia = true;
+      noctalia-greeter = true;
+      yubikey-gpg-ssh = true;
+      yubikey-u2f = true;
+      displays = {
         profile = "internal";
         outputs = [
           {
@@ -26,8 +26,8 @@
             adaptiveSync = true;
           }
         ];
-      })
-    ];
+      };
+    };
 
     nixos =
       { inputs, lib, ... }:
@@ -47,10 +47,8 @@
       };
 
     users.simon = {
-      features = [
-        nixfiles.users.simon.workstation
-        (nixfiles.features.herdr-core { machines = [ "workspace" ]; })
-      ];
+      profile = "workstation";
+      features.herdr-core.machines = [ "workspace" ];
 
       homeManager = {
         programs.noctalia.settings.idle.behavior = {

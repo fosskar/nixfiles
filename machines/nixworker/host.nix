@@ -1,26 +1,27 @@
-{ inputs, nixfiles, ... }:
+{ inputs, ... }:
 {
   nixfiles.hosts.nixworker = {
     lan = "192.168.20.210";
     lanInterface = "enp5s0f0np0";
 
-    features = [
-      nixfiles.profiles.server
-      nixfiles.features.btrfs
-      nixfiles.features.systemd-boot
-      nixfiles.features.intel-gpu
-      (nixfiles.features.tuned "server-powersave")
-      nixfiles.features.nix-access-tokens
-      nixfiles.features.immich-ml
-      nixfiles.features.llama-cpp-rpc-server
-      nixfiles.features.silo-transcode-node
-      nixfiles.features.nixbot
-      nixfiles.features.radicle-mirror
-      nixfiles.features.tangled-knot
-      nixfiles.features.tangled-mirror
-      nixfiles.features.postgresql
-      nixfiles.features.sand-server
-    ];
+    profile = "server";
+
+    features = {
+      btrfs = true;
+      systemd-boot = true;
+      intel-gpu = true;
+      tuned = "server-powersave";
+      nix-access-tokens = true;
+      immich-ml = true;
+      llama-cpp-rpc-server = true;
+      silo-transcode-node = true;
+      nixbot = true;
+      radicle-mirror = true;
+      tangled-knot = true;
+      tangled-mirror = true;
+      postgresql = true;
+      sand-server = true;
+    };
 
     # clan-services/niks3 server role runs on nixworker
     exports.grafana = [
@@ -81,6 +82,6 @@
         };
       };
 
-    users.simon.features = [ nixfiles.users.simon.workspace ];
+    users.simon.profile = "workspace";
   };
 }

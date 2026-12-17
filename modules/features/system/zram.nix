@@ -1,5 +1,5 @@
 {
-  nixfiles.profiles.base.nixos =
+  nixfiles.features.zram.nixos =
     { lib, ... }:
     {
       zramSwap = {
