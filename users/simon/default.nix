@@ -8,7 +8,6 @@
   imports = [
     self.modules.nixos.llm
     self.modules.nixos.noctalia
-    self.modules.nixos.workspaceClient
   ];
 
   home-manager.users.simon = {
@@ -43,7 +42,6 @@
       self.modules.homeManager.tmux
       self.modules.homeManager.tuios
       self.modules.homeManager.umbriel
-      self.modules.homeManager.workspaceClient
       self.modules.homeManager.udiskie
       self.modules.homeManager.wezterm
       self.modules.homeManager.gpg

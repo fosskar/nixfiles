@@ -4,7 +4,6 @@
 }:
 {
   imports = [
-    self.modules.nixos.gaming
     self.modules.nixos.noctalia-greeter
     self.modules.nixos.betaflight
     self.modules.nixos.wooting

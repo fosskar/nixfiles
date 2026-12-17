@@ -1,5 +1,5 @@
 _: {
-  flake.modules."clan.service".snapshot-backup =
+  flake.clan.modules.snapshot-backup =
     { lib, ... }:
     {
       manifest.name = "snapshot-backup";

@@ -1,6 +1,6 @@
 { inputs, ... }:
 {
-  flake.modules.homeManager.gaming =
+  nixfiles.features.gaming.homeManager =
     {
       lib,
       options,

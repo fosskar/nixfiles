@@ -5,7 +5,6 @@
 {
   home-manager.users.simon = {
     imports = [
-      self.modules.homeManager.gaming
       self.modules.homeManager.herdrApp
       self.modules.homeManager.herdrCore
       self.modules.homeManager.voiceAssistant

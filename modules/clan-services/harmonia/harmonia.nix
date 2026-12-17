@@ -1,6 +1,6 @@
 { self, ... }:
 {
-  flake.modules."clan.service".harmonia =
+  flake.clan.modules.harmonia =
     { clanLib, lib, ... }:
     let
       generatorName = instanceName: "harmonia-${instanceName}";

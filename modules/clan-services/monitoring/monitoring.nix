@@ -1,6 +1,6 @@
 { self, ... }:
 {
-  flake.modules."clan.service".monitoring =
+  flake.clan.modules.monitoring =
     let
       logsPort = 9428;
 

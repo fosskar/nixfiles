@@ -1,6 +1,6 @@
 { self, ... }:
 {
-  flake.modules."clan.service".hermes =
+  flake.clan.modules.hermes =
     _:
     let
       # hermes provider name -> fencr credential provider preset

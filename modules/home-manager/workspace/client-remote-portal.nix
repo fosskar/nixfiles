@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.workspaceClient =
+  nixfiles.features.workspaceClient.homeManager =
     {
       config,
       pkgs,

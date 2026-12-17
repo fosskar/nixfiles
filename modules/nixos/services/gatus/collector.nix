@@ -14,8 +14,8 @@
       );
     in
     {
-      services.gatus.settings.endpoints = concatMap (
-        h: h.config.services.gatus.settings.endpoints or [ ]
-      ) remote;
+      services.gatus.settings.endpoints =
+        (self.nixfiles.exports.gatus or [ ])
+        ++ concatMap (h: h.config.services.gatus.settings.endpoints or [ ]) remote;
     };
 }

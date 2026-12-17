@@ -4,7 +4,7 @@ all machines except nixworker use [preservation](../docs/decisions/state-persist
 
 ## configuration model
 
-machine configs are composition edges: feature modules are exposed through `flake.modules.*` and assembled per host through imports and clan inventory.
+machine configs are composition edges: `machines/<machine>/host.nix` composes `nixfiles.features.*` (and per-host user profiles) through `nixfiles.hosts.<machine>` (see [feature-composition](../docs/decisions/feature-composition.md)), alongside host-local modules in `configuration.nix` and clan inventory roles.
 
 ### secrets and rollback
 
@@ -60,9 +60,9 @@ all machines join netbird and yggdrasil; nixbox and nixworker route the home lan
 
 ### static IPs
 
-source of truth: `flake.hosts` in `modules/flake-parts/hosts.nix`. machine
+source of truth: `nixfiles.hosts.<machine>.{lan,wan,wan6}` in `machines/<machine>/host.nix`, synced into `flake.hosts` (with `router`, `ap`, and `devices` in `modules/flake-parts/hosts.nix`). machine
 `networking.nix`, the `internet` inventory instance, and feature
-modules all read from it. this table is a derived copy; update `hosts.nix` first.
+modules all read from `flake.hosts`. this table is a derived copy, so update `host.nix` first.
 
 | machine   | IP               | method                               |
 | --------- | ---------------- | ------------------------------------ |

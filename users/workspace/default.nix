@@ -1,6 +1,5 @@
 {
   config,
-  inputs,
   lib,
   pkgs,
   self,
@@ -31,7 +30,6 @@ in
 {
   imports = [
     self.modules.nixos.llm
-    self.modules.nixos.workspaceHost
   ];
 
   home-manager.users.simon =
@@ -59,7 +57,6 @@ in
         self.modules.homeManager.sofka
         self.modules.homeManager.ssh
         self.modules.homeManager.starship
-        self.modules.homeManager.workspaceHost
         self.modules.homeManager.zellij
         ./radicle.nix
         ./xdg.nix

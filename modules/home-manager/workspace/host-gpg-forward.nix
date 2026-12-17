@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.workspaceHost =
+  nixfiles.features.workspaceHost.homeManager =
     { osConfig, ... }:
     {
       programs.gpg = {

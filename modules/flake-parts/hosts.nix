@@ -11,16 +11,8 @@ let
   ];
 in
 {
-  flake.hosts = {
-    gateway.wan = "138.201.155.21";
-    gateway.wan6 = "2a01:4f8:c17:b207::1";
-    nixbox.lan = "192.168.20.200";
-    nixworker.lan = "192.168.20.210";
-    desktop.lan = "192.168.10.100";
-    laptop.lan = "192.168.10.150";
-    ha-green.lan = "192.168.10.50";
-  };
-
+  # Machine IPs live on `nixfiles.hosts.<machine>.{lan,wan,wan6}` in `machines/<machine>/host.nix`
+  # and are synced into `flake.hosts` by `modules/flake-parts/features.nix`.
   # Outside flake.hosts because clan inventory treats flake.hosts as machines.
   flake.router = {
     lan = "192.168.10.1";

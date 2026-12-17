@@ -16,7 +16,6 @@
     self.modules.nixos.radicleMirror
     self.modules.nixos.tangledKnot
     self.modules.nixos.tangledMirror
-    self.modules.nixos.homeManager
     self.modules.nixos.nixAccessTokens
     self.modules.nixos.postgresql
     self.modules.nixos.sandServer

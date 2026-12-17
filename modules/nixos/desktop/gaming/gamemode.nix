@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.gaming =
+  nixfiles.features.gaming.nixos =
     {
       config,
       lib,
