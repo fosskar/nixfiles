@@ -11,8 +11,8 @@
 
 ## architecture
 
-- feature modules export reusable features through `flake.modules.<class>.<name>`
-- imports are the primary enable mechanism; machine files and clan roles are composition edges
+- feature modules export reusable features through `nixfiles.features.<name>` (`modules/flake-parts/features.nix`, see `docs/decisions/feature-composition.md`); remaining unmigrated modules still use `flake.modules.<class>.<name>`
+- `nixfiles.hosts.<machine>` (`machines/<machine>/host.nix`), imports, and clan roles are composition edges
 - keep imports unconditional; guard conditional configuration instead
 - feature modules own related homepage, gatus, reverse proxy, grafana dashboard and alert, desktop shortcut, and window-rule integration
 - collectors gather contributions; they are not broad roles or profiles
@@ -34,8 +34,8 @@ Source routing:
 
 Non-obvious areas:
 
-- clan services export through `flake.modules."clan.service".<service>`; `modules/flake-parts/clan.nix` assigns that set to `clan.modules`
-- `modules/flake-parts/hosts.nix` is the single source of machine IPs; read them as `self.hosts` or `flake-self.hosts` in NixOS, home-manager, and clan service modules, and `config.flake.hosts` in flake-parts and inventory modules
+- clan services export directly through `flake.clan.modules.<service>`
+- machine IPs are declared on `nixfiles.hosts.<machine>.{lan,wan,wan6}` in `machines/<machine>/host.nix` and synced to `flake.hosts` (`modules/flake-parts/hosts.nix` adds `router`, `ap`, `devices`, and address helpers); read them as `self.hosts` or `flake-self.hosts` in NixOS, home-manager, and clan service modules, and `config.flake.hosts` in flake-parts and inventory modules
 - `modules/llm/AGENTS.md` is the user-global agent instruction file installed for pi, omp, claude-code, codex, and opencode; it does not scope `modules/llm/`
 - `modules/llm/` owns agent tooling, souls, and `pi-pack` wiring; both `pi` and `omp` contribute to `homeManager.llm` and install applicable `pi-pack` extensions
 - `flake.llm.skills.<name>` and `flake.llm.souls.<name>` expose skills and souls to NixOS consumers such as Hermes
@@ -57,9 +57,7 @@ Clan owns inventory, tags, vars, and service role assignment. Host files own hos
 
 Services declare their own dashboard tile, health check, and reverse proxy defaults. Do not add a service registry. The `nixfiles.webServices` abstraction was rejected in 2026-07; keep hand-written per-module stanzas.
 
-- non-homepage hosts can set `services.homepage-dashboard.services`; do not guard tiles on `services.homepage-dashboard.enable`
-- non-gatus hosts can set `services.gatus.settings.endpoints`; do not guard endpoints on `services.gatus.enable`
-- `modules/nixos/services/{homepage,gatus}/collector.nix` collects remote entries and excludes itself
+- `nixfiles.features.<name>.exports.{homepage,gatus}` exports pure-data dashboard tiles and health checks across hosts; unmigrated modules still set `services.homepage-dashboard.services` and `services.gatus.settings.endpoints` without guarding on `enable`, collected by `modules/nixos/services/{homepage,gatus}/collector.nix`
 - caddy has no cross-host collector; local routes use `services.caddy.virtualHosts.<host>.extraConfig`
 - `*.nx3.eu` forward-auth uses `tinyauth` (`import tinyauth` in Caddy vhosts and `services.tinyauth.settings.APPS_*` for per-app ACLs), not Authelia directly
 - public `*.fosskar.eu` ingress uses netbird-proxy on `gateway`, configured in the NetBird UI

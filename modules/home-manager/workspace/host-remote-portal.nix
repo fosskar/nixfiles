@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.workspaceHost =
+  nixfiles.features.workspaceHost.homeManager =
     { pkgs, lib, ... }:
     let
       remote-portal = lib.getExe pkgs.local.remote-portal;

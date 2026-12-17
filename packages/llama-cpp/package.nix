@@ -13,7 +13,7 @@
 let
   # Pinned in upstream ggml/src/ggml-vulkan/cmake/shaderc/sources.json (v1.2.0);
   # ggml-vulkan builds shaderc as an ExternalProject and otherwise uses FetchContent.
-  shadercArchives = lib.mapAttrs (_: source: fetchurl source) {
+  shadercArchives = lib.mapAttrs (_: fetchurl) {
     shaderc = {
       url = "https://codeload.github.com/google/shaderc/tar.gz/b64fd42c4a2a9d501c47aca5d3571f7673a5e9cc";
       sha256 = "b0f73c2f50df5f24e78fae6d04f1e95131c65ea3ea13fd8998a317a5d632a51f";

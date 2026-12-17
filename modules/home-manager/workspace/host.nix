@@ -1,5 +1,5 @@
 _: {
-  flake.modules.nixos.workspaceHost = {
+  nixfiles.features.workspaceHost.nixos = {
     # Let reconnecting clients replace stale %t/fwd sockets.
     services.openssh.settings.StreamLocalBindUnlink = true;
     # sshd gates unix RemoteForwards on AllowTcpForwarding, so "local" would deny them.
@@ -24,7 +24,7 @@ _: {
     programs.gnupg.agent.enable = false;
   };
 
-  flake.modules.homeManager.workspaceHost = {
+  nixfiles.features.workspaceHost.homeManager = {
     home.sessionVariables.BROWSER = "remote-portal";
 
     # Export in shellInit: non-login herdr panes skip hm-session-vars.

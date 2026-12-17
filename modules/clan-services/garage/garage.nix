@@ -1,6 +1,6 @@
 { self, ... }:
 {
-  flake.modules."clan.service".garage =
+  flake.clan.modules.garage =
     _:
     let
       rpcPort = 3901;

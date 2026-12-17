@@ -1,6 +1,6 @@
 { self, ... }:
 {
-  flake.modules."clan.service".nix-grpc-store =
+  flake.clan.modules.nix-grpc-store =
     { clanLib, ... }:
     let
       port = 50051;

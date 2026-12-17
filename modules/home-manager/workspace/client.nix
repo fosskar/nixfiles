@@ -1,6 +1,6 @@
 _: {
   # User units cannot order after suspend.target; reconnect immediately on wake.
-  flake.modules.nixos.workspaceClient =
+  nixfiles.features.workspaceClient.nixos =
     { pkgs, ... }:
     {
       systemd.services.workspace-relay-resume =
@@ -22,7 +22,7 @@ _: {
         };
     };
 
-  flake.modules.homeManager.workspaceClient =
+  nixfiles.features.workspaceClient.homeManager =
     {
       lib,
       options,

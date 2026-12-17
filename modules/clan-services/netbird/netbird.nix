@@ -1,6 +1,6 @@
 { self, ... }:
 {
-  flake.modules."clan.service".netbird =
+  flake.clan.modules.netbird =
     {
       clanLib,
       config,

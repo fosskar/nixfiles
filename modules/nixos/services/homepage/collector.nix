@@ -14,8 +14,8 @@
       );
     in
     {
-      services.homepage-dashboard.services = concatMap (
-        h: h.config.services.homepage-dashboard.services or [ ]
-      ) remote;
+      services.homepage-dashboard.services =
+        (flake-self.nixfiles.exports.homepage or [ ])
+        ++ concatMap (h: h.config.services.homepage-dashboard.services or [ ]) remote;
     };
 }

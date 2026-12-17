@@ -1,5 +1,5 @@
 _: {
-  flake.modules."clan.service".ups =
+  flake.clan.modules.ups =
     let
       secondaryUser = "upsmon-secondary";
 

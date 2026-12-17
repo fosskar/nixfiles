@@ -1,6 +1,6 @@
 { self, ... }:
 {
-  flake.modules."clan.service".beszel =
+  flake.clan.modules.beszel =
     { clanLib, ... }:
     {
       manifest.name = "beszel";

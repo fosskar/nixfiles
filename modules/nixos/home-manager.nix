@@ -8,6 +8,7 @@
       ...
     }:
     {
+      key = "nixfiles:embedded-home-manager:nixos";
       imports = [
         inputs.home-manager.nixosModules.home-manager
       ];
@@ -35,6 +36,7 @@
 
         sharedModules = [
           {
+            key = "nixfiles:embedded-home-manager:shared-defaults";
             nix.package = lib.mkForce config.nix.package;
             programs.home-manager.enable = true;
 

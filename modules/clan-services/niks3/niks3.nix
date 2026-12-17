@@ -1,6 +1,6 @@
 { self, ... }:
 {
-  flake.modules."clan.service".niks3 =
+  flake.clan.modules.niks3 =
     { clanLib, lib, ... }:
     let
       inherit (lib) attrNames flip;

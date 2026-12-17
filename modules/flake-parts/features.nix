@@ -1,0 +1,692 @@
+{
+  config,
+  inputs,
+  lib,
+  self,
+  ...
+}:
+let
+  inherit (lib)
+    attrNames
+    attrValues
+    concatMap
+    elem
+    filter
+    filterAttrs
+    foldl'
+    hasPrefix
+    isAttrs
+    isFunction
+    isString
+    listToAttrs
+    mapAttrs
+    mkIf
+    mkMerge
+    mkOption
+    optional
+    optionals
+    splitString
+    types
+    ;
+
+  cfg = config.nixfiles;
+
+  featureRefType = types.either types.str types.raw;
+
+  exportChannelType = types.coercedTo (types.functionTo (types.listOf types.raw)) (fn: [ fn ]) (
+    types.listOf types.raw
+  );
+
+  resolveFeatureRef =
+    ref:
+    if isString ref then
+      cfg.features.${ref} or (throw "nixfiles.features: unknown feature '${ref}'")
+    else if isAttrs ref && ref ? __name then
+      cfg.features.${ref.__name} or ref
+    else
+      throw "nixfiles.features: invalid feature reference (expected feature attrset or feature name string)";
+
+  # Topological DAG walk with diamond deduplication and explicit cycle detection.
+  collectFeatures =
+    roots:
+    let
+      step =
+        visiting: acc: ref:
+        let
+          feat = resolveFeatureRef ref;
+          fname = feat.__name;
+        in
+        if elem fname visiting then
+          throw "nixfiles.features: circular include '${lib.concatStringsSep " -> " (visiting ++ [ fname ])}'"
+        else if acc.seen ? ${fname} then
+          acc
+        else
+          let
+            afterDeps = foldl' (step (visiting ++ [ fname ])) acc feat.includes;
+          in
+          {
+            seen = afterDeps.seen // {
+              ${fname} = true;
+            };
+            list = afterDeps.list ++ [ feat ];
+          };
+    in
+    (foldl' (step [ ]) {
+      seen = { };
+      list = [ ];
+    } roots).list;
+
+  evalExportEntries =
+    hostCtx: entries: concatMap (entry: if isFunction entry then entry hostCtx else [ entry ]) entries;
+
+  hostContextFor =
+    hostName: host:
+    let
+      fallback = config.flake.hosts.${hostName} or { };
+      lan = if host.lan != null then host.lan else (fallback.lan or null);
+      wan = if host.wan != null then host.wan else (fallback.wan or null);
+      wan6 = if host.wan6 != null then host.wan6 else (fallback.wan6 or null);
+    in
+    {
+      name = hostName;
+      inherit (host)
+        system
+        class
+        clan
+        ;
+      inherit lan wan wan6;
+      address = if wan != null then wan else lan;
+      domains = config.flake.domains or { };
+    };
+
+  activeFeaturesForHost =
+    host:
+    let
+      userRefs = concatMap (
+        uName:
+        (if cfg.users ? ${uName} then cfg.users.${uName}.features else [ ]) ++ host.users.${uName}.features
+      ) (attrNames host.users);
+    in
+    collectFeatures (host.features ++ userRefs);
+
+  exportsForHost =
+    hostName: host:
+    let
+      ctx = hostContextFor hostName host;
+      feats = activeFeaturesForHost host;
+      allChannels = lib.unique (concatMap (f: attrNames f.exports) feats ++ attrNames host.exports);
+    in
+    listToAttrs (
+      map (channel: {
+        name = channel;
+        value =
+          concatMap (f: evalExportEntries ctx (f.exports.${channel} or [ ])) feats
+          ++ evalExportEntries ctx (host.exports.${channel} or [ ]);
+      }) allChannels
+    );
+
+  # Embedded Home Manager bootstrap shared across NixOS/WSL/Darwin hosts that declare `users`.
+  embeddedHomeManagerNixos =
+    {
+      config,
+      pkgs,
+      ...
+    }:
+    {
+      key = "nixfiles:embedded-home-manager:nixos";
+      imports = [
+        inputs.home-manager.nixosModules.home-manager
+      ];
+
+      home-manager = {
+        verbose = true;
+        useGlobalPkgs = true;
+        useUserPackages = true;
+        backupCommand = lib.mkDefault (
+          pkgs.writeShellScript "hm-backup" ''
+            src="$1"
+            ts="$(date +%Y%m%d%H%M%S)"
+            dst="$src.hm.$ts"
+            i=0
+            while [ -e "$dst" ]; do
+              i=$((i+1))
+              dst="$src.hm.$ts.$i"
+            done
+            mv -- "$src" "$dst"
+          ''
+        );
+
+        extraSpecialArgs = {
+          inherit inputs self;
+          flake-self = self;
+        };
+
+        sharedModules = [
+          {
+            key = "nixfiles:embedded-home-manager:shared-defaults";
+            nix.package = lib.mkForce config.nix.package;
+            programs.home-manager.enable = true;
+            manual.manpages.enable = false;
+          }
+        ];
+      };
+    };
+
+  embeddedHomeManagerDarwin =
+    { config, ... }:
+    {
+      key = "nixfiles:embedded-home-manager:darwin";
+      imports = optional (
+        inputs.home-manager ? darwinModules
+      ) inputs.home-manager.darwinModules.home-manager;
+
+      home-manager = {
+        verbose = true;
+        useGlobalPkgs = true;
+        useUserPackages = true;
+        extraSpecialArgs = {
+          inherit inputs self;
+          flake-self = self;
+        };
+        sharedModules = [
+          {
+            key = "nixfiles:embedded-home-manager:shared-defaults";
+            nix.package = lib.mkForce config.nix.package;
+            programs.home-manager.enable = true;
+            manual.manpages.enable = false;
+          }
+        ];
+      };
+    };
+
+  compileFeatureSlice = class: feat: {
+    key = "nixfiles:feature:${feat.__name}:${class}";
+    imports = [ feat.${class} ];
+  };
+
+  resolveHostUsersModule =
+    host:
+    let
+      perUser = mapAttrs (
+        uName: uCfg:
+        let
+          sharedUser = cfg.users.${uName} or null;
+          hmFeatures = collectFeatures (
+            optionals uCfg.receiveHostFeatures host.features
+            ++ (if sharedUser != null then sharedUser.features else [ ])
+            ++ uCfg.features
+          );
+        in
+        {
+          imports =
+            map (compileFeatureSlice "homeManager") hmFeatures
+            ++ optional (sharedUser != null) sharedUser.homeManager
+            ++ [ uCfg.homeManager ];
+        }
+      ) host.users;
+    in
+    {
+      home-manager.users = perUser;
+    };
+
+  resolveHostModule =
+    hostName: host:
+    let
+      osFeatures = activeFeaturesForHost host;
+      hasUsers = host.users != { };
+      nixosOrWsl = host.class == "nixos" || host.class == "wsl";
+    in
+    if nixosOrWsl then
+      {
+        key = "nixfiles:host:${hostName}:${host.class}";
+        imports =
+          map (compileFeatureSlice "nixos") osFeatures
+          ++ optionals (host.class == "wsl") (map (compileFeatureSlice "wsl") osFeatures)
+          ++ [ host.nixos ]
+          ++ optional (host.class == "wsl") host.wsl
+          ++ optionals hasUsers [
+            embeddedHomeManagerNixos
+            (resolveHostUsersModule host)
+          ];
+      }
+    else if host.class == "darwin" then
+      {
+        key = "nixfiles:host:${hostName}:darwin";
+        imports =
+          map (compileFeatureSlice "darwin") osFeatures
+          ++ [ host.darwin ]
+          ++ optionals hasUsers [
+            embeddedHomeManagerDarwin
+            (resolveHostUsersModule host)
+          ];
+      }
+    else
+      {
+        key = "nixfiles:host:${hostName}:systemManager";
+        imports = map (compileFeatureSlice "systemManager") osFeatures ++ [ host.systemManager ];
+      };
+
+  featureType = types.submodule (
+    { name, ... }:
+    {
+      options = {
+        __name = mkOption {
+          type = types.str;
+          internal = true;
+          readOnly = true;
+          default = name;
+        };
+
+        includes = mkOption {
+          type = types.listOf featureRefType;
+          default = [ ];
+          description = "Dependent features pulled in whenever this feature is active.";
+        };
+
+        nixos = mkOption {
+          type = types.deferredModule;
+          default = { };
+          description = "NixOS module slice for this feature.";
+        };
+
+        darwin = mkOption {
+          type = types.deferredModule;
+          default = { };
+          description = "nix-darwin module slice for this feature.";
+        };
+
+        wsl = mkOption {
+          type = types.deferredModule;
+          default = { };
+          description = "nixos-wsl module slice evaluated alongside `nixos` on WSL hosts.";
+        };
+
+        systemManager = mkOption {
+          type = types.deferredModule;
+          default = { };
+          description = "system-manager module slice for non-NixOS Linux hosts.";
+        };
+
+        homeManager = mkOption {
+          type = types.deferredModule;
+          default = { };
+          description = "Home Manager module slice for this feature.";
+        };
+
+        exports = mkOption {
+          type = types.attrsOf exportChannelType;
+          default = { };
+          description = "Pure-data cross-host export producers keyed by channel (e.g. `gatus`, `homepage`).";
+        };
+      };
+    }
+  );
+
+  sharedUserType = types.submodule {
+    options = {
+      features = mkOption {
+        type = types.listOf featureRefType;
+        default = [ ];
+        description = "Features included on every host or standalone home that references this user.";
+      };
+
+      homeManager = mkOption {
+        type = types.deferredModule;
+        default = { };
+        description = "Shared Home Manager module applied wherever this user is active.";
+      };
+    };
+  };
+
+  hostUserType = types.submodule {
+    options = {
+      features = mkOption {
+        type = types.listOf featureRefType;
+        default = [ ];
+        description = "Per-host user features (their OS slices also apply to the enclosing host).";
+      };
+
+      homeManager = mkOption {
+        type = types.deferredModule;
+        default = { };
+        description = "Per-host Home Manager overrides for this user.";
+      };
+
+      receiveHostFeatures = mkOption {
+        type = types.bool;
+        default = true;
+        description = "Whether host-level features also route their `homeManager` slice to this user.";
+      };
+    };
+  };
+
+  hostType = types.submodule (
+    { name, config, ... }:
+    {
+      options = {
+        system = mkOption {
+          type = types.str;
+          default = "x86_64-linux";
+        };
+
+        class = mkOption {
+          type = types.enum [
+            "nixos"
+            "darwin"
+            "wsl"
+            "systemManager"
+          ];
+          default = "nixos";
+        };
+
+        clan = mkOption {
+          type = types.bool;
+          default = true;
+          description = "When true, hands `resolvedModule` to `flake.clan.machines.<name>`; when false, builds a standalone configuration output.";
+        };
+
+        lan = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+        };
+
+        wan = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+        };
+
+        wan6 = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+        };
+
+        features = mkOption {
+          type = types.listOf featureRefType;
+          default = [ ];
+        };
+
+        nixos = mkOption {
+          type = types.deferredModule;
+          default = { };
+        };
+
+        darwin = mkOption {
+          type = types.deferredModule;
+          default = { };
+        };
+
+        wsl = mkOption {
+          type = types.deferredModule;
+          default = { };
+        };
+
+        systemManager = mkOption {
+          type = types.deferredModule;
+          default = { };
+        };
+
+        exports = mkOption {
+          type = types.attrsOf exportChannelType;
+          default = { };
+        };
+
+        users = mkOption {
+          type = types.attrsOf hostUserType;
+          default = { };
+        };
+
+        resolvedModule = mkOption {
+          type = types.raw;
+          internal = true;
+          readOnly = true;
+          default = resolveHostModule name config;
+        };
+      };
+    }
+  );
+
+  homeType = types.submodule (
+    { name, config, ... }:
+    let
+      defaultUser = lib.head (splitString "@" name);
+      isDarwin = lib.hasSuffix "-darwin" config.system;
+    in
+    {
+      options = {
+        system = mkOption {
+          type = types.str;
+          default = "x86_64-linux";
+        };
+
+        user = mkOption {
+          type = types.nullOr types.str;
+          default = if cfg.users ? ${defaultUser} then defaultUser else null;
+          description = "Optional `nixfiles.users.<user>` entry whose shared features and Home Manager config this standalone home inherits.";
+        };
+
+        username = mkOption {
+          type = types.str;
+          default = if config.user != null then config.user else defaultUser;
+        };
+
+        homeDirectory = mkOption {
+          type = types.str;
+          default = if isDarwin then "/Users/${config.username}" else "/home/${config.username}";
+        };
+
+        stateVersion = mkOption {
+          type = types.str;
+          default = "25.11";
+        };
+
+        features = mkOption {
+          type = types.listOf featureRefType;
+          default = [ ];
+        };
+
+        homeManager = mkOption {
+          type = types.deferredModule;
+          default = { };
+        };
+      };
+    }
+  );
+
+  machinesDir = ../../machines;
+  machineHostImports =
+    let
+      entries = if builtins.pathExists machinesDir then builtins.readDir machinesDir else { };
+      dirs = attrNames (filterAttrs (n: t: t == "directory" && !(hasPrefix "_" n)) entries);
+    in
+    filter builtins.pathExists (map (d: machinesDir + "/${d}/host.nix") dirs);
+
+  perHostExports = mapAttrs exportsForHost cfg.hosts;
+  allExportChannels = lib.unique (concatMap attrNames (attrValues perHostExports));
+  aggregatedExports = listToAttrs (
+    map (channel: {
+      name = channel;
+      value = concatMap (hExports: hExports.${channel} or [ ]) (attrValues perHostExports);
+    }) allExportChannels
+  );
+
+  standaloneHostsByClass =
+    cls:
+    filterAttrs (_: h: !h.clan && (h.class == cls || (cls == "nixos" && h.class == "wsl"))) cfg.hosts;
+
+  pkgsForSystem = system: self.pkgs.${system} or inputs.nixpkgs.legacyPackages.${system};
+
+  instantiateStandaloneNixos =
+    name: host:
+    let
+      machineDir = machinesDir + "/${name}";
+      diskFiles = filter builtins.pathExists [
+        (machineDir + "/configuration.nix")
+        (machineDir + "/hardware-configuration.nix")
+        (machineDir + "/disko.nix")
+      ];
+    in
+    inputs.nixpkgs.lib.nixosSystem {
+      specialArgs = {
+        inherit inputs self;
+        flake-self = self;
+      };
+      modules = [
+        {
+          nixpkgs.pkgs = lib.mkDefault (pkgsForSystem host.system);
+          networking.hostName = lib.mkDefault name;
+        }
+        host.resolvedModule
+      ]
+      ++ diskFiles;
+    };
+
+  instantiateStandaloneDarwin =
+    name: host:
+    let
+      darwinSystem =
+        inputs.nix-darwin.lib.darwinSystem
+          or (throw "nixfiles.hosts.${name}: `class = \"darwin\"` with `clan = false` requires `inputs.nix-darwin`");
+    in
+    darwinSystem {
+      specialArgs = {
+        inherit inputs self;
+        flake-self = self;
+      };
+      modules = [
+        {
+          nixpkgs.pkgs = lib.mkDefault (pkgsForSystem host.system);
+          networking.hostName = lib.mkDefault name;
+        }
+        host.resolvedModule
+      ];
+    };
+
+  instantiateStandaloneSystemManager =
+    name: host:
+    let
+      makeSystemConfig =
+        inputs.system-manager.lib.makeSystemConfig
+          or (throw "nixfiles.hosts.${name}: `class = \"systemManager\"` requires `inputs.system-manager`");
+    in
+    makeSystemConfig {
+      extraSpecialArgs = {
+        inherit inputs self;
+        flake-self = self;
+      };
+      modules = [
+        { nixpkgs.hostPlatform = lib.mkDefault host.system; }
+        host.resolvedModule
+      ];
+    };
+
+  instantiateStandaloneHome =
+    _name: home:
+    let
+      sharedUser = if home.user != null then cfg.users.${home.user} or null else null;
+      hmFeatures = collectFeatures (
+        (if sharedUser != null then sharedUser.features else [ ]) ++ home.features
+      );
+    in
+    inputs.home-manager.lib.homeManagerConfiguration {
+      pkgs = pkgsForSystem home.system;
+      extraSpecialArgs = {
+        inherit inputs self;
+        flake-self = self;
+      };
+      modules =
+        map (compileFeatureSlice "homeManager") hmFeatures
+        ++ optional (sharedUser != null) sharedUser.homeManager
+        ++ [
+          {
+            key = "nixfiles:standalone-home:defaults";
+            programs.home-manager.enable = true;
+            manual.manpages.enable = false;
+            home = {
+              username = lib.mkDefault home.username;
+              homeDirectory = lib.mkDefault home.homeDirectory;
+              stateVersion = lib.mkDefault home.stateVersion;
+            };
+          }
+          home.homeManager
+        ];
+    };
+
+  hostAddressesFromNixfiles = filterAttrs (_: addrs: addrs != { }) (
+    mapAttrs (
+      _: h:
+      filterAttrs (_: v: v != null) {
+        inherit (h) lan wan wan6;
+      }
+    ) cfg.hosts
+  );
+in
+{
+  imports = machineHostImports;
+
+  options.flake.hosts = mkOption {
+    type = types.attrsOf (types.attrsOf types.str);
+    default = { };
+    description = "Per-host network addresses (`lan`, `wan`, `wan6`), populated from `nixfiles.hosts` and `hosts.nix`.";
+  };
+
+  options.nixfiles = {
+    features = mkOption {
+      type = types.attrsOf featureType;
+      default = { };
+      description = "Cross-class feature definitions (`nixos`, `darwin`, `wsl`, `systemManager`, `homeManager`, `includes`, `exports`).";
+    };
+
+    users = mkOption {
+      type = types.attrsOf sharedUserType;
+      default = { };
+      description = "Shared user feature sets and Home Manager modules.";
+    };
+
+    hosts = mkOption {
+      type = types.attrsOf hostType;
+      default = { };
+      description = "OS host compositions (`machines/<host>/host.nix`).";
+    };
+
+    homes = mkOption {
+      type = types.attrsOf homeType;
+      default = { };
+      description = "Standalone Home Manager targets (`flake.homeConfigurations.<name>`).";
+    };
+
+    exports = mkOption {
+      type = types.attrsOf (types.listOf types.raw);
+      readOnly = true;
+      default = aggregatedExports;
+      description = "Aggregated pure-data cross-host exports keyed by channel.";
+    };
+  };
+
+  config = mkMerge [
+    {
+      _module.args.nixfiles = cfg;
+
+      flake.nixfiles = cfg;
+
+      # Sync host network addresses declared on `nixfiles.hosts.<host>` into `flake.hosts`.
+      flake.hosts = hostAddressesFromNixfiles;
+
+      # Hand `clan = true` hosts to clan-core as per-machine deferredModules.
+      flake.clan.machines = mapAttrs (_: host: host.resolvedModule) (
+        filterAttrs (_: host: host.clan) cfg.hosts
+      );
+
+      # Instantiate `clan = false` NixOS/WSL and Darwin hosts directly.
+      flake.nixosConfigurations = mapAttrs instantiateStandaloneNixos (standaloneHostsByClass "nixos");
+      flake.darwinConfigurations = mapAttrs instantiateStandaloneDarwin (standaloneHostsByClass "darwin");
+    }
+    (mkIf (standaloneHostsByClass "systemManager" != { }) {
+      flake.systemConfigs = mapAttrs instantiateStandaloneSystemManager (
+        standaloneHostsByClass "systemManager"
+      );
+    })
+    (mkIf (cfg.homes != { }) {
+      flake.homeConfigurations = mapAttrs instantiateStandaloneHome cfg.homes;
+    })
+  ];
+}

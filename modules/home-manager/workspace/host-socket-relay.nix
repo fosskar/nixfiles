@@ -1,6 +1,6 @@
 # Multiplex per-client %t/fwd/<host>.<name> forwards behind fixed consumer sockets.
 _: {
-  flake.modules.homeManager.workspaceHost =
+  nixfiles.features.workspaceHost.homeManager =
     { pkgs, lib, ... }:
     let
       relays = {
