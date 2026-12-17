@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.ssh = {
+  nixfiles.features.ssh.homeManager = {
     programs.ssh = {
       enable = true;
       enableDefaultConfig = false;

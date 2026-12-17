@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.k8s = _: {
+  nixfiles.features.k8s.homeManager = _: {
     programs.k9s = {
       enable = true;
 

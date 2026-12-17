@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.zellij =
+  nixfiles.features.zellij.homeManager =
     { self, ... }:
     let
       t = self.themes.${self.theme};

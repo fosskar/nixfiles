@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.btop = _: {
+  nixfiles.features.btop.homeManager = _: {
     programs.btop = {
       enable = true;
       settings = {

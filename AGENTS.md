@@ -24,6 +24,7 @@ Source routing:
 - cross-class features: `modules/features/`
 - global service behavior: `modules/nixos/services/`
 - home-manager features: `modules/home-manager/`
+- user profiles: `modules/users/`
 - host-local composition and hardware: `machines/<machine>/`
 - common roles: `modules/nixos/common/`
 - clan inventory and role assignment: `inventory/`

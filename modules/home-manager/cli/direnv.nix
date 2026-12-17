@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.direnv =
+  nixfiles.features.direnv.homeManager =
     {
       inputs,
       lib,

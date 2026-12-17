@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.starship =
+  nixfiles.features.starship.homeManager =
     {
       self,
       config,

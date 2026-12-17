@@ -10,9 +10,7 @@
       nixfiles.features.yubikeyU2f
     ];
     users.simon.features = [
-      nixfiles.features.workspaceClient
-      nixfiles.features.llm
-      nixfiles.features.hex
+      nixfiles.features.simonWorkstation
     ];
   };
 }

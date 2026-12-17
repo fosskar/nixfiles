@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.cursor =
+  nixfiles.features.cursor.homeManager =
     { pkgs, ... }:
     {
       home.pointerCursor = {

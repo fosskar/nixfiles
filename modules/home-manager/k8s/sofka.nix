@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.sofka =
+  nixfiles.features.sofka.homeManager =
     { inputs, ... }:
     {
       imports = [ inputs.sofka.homeManagerModules.sofka ];

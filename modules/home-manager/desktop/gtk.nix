@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.gtk =
+  nixfiles.features.gtk.homeManager =
     {
       self,
       pkgs,

@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.hunk =
+  nixfiles.features.hunk.homeManager =
     {
       lib,
       options,

@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.tuios =
+  nixfiles.features.tuios.homeManager =
     { pkgs, ... }:
     {
       home.packages = [ pkgs.tuios ];

@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.udiskie = _: {
+  nixfiles.features.udiskie.homeManager = _: {
     services.udiskie = {
       enable = true;
       automount = true;

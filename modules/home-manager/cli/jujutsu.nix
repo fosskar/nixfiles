@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.jujutsu =
+  nixfiles.features.jujutsu.homeManager =
     _:
     let
       email = "117449098+fosskar@users.noreply.github.com";

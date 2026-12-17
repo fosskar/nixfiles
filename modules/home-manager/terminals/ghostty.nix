@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.ghostty =
+  nixfiles.features.ghostty.homeManager =
     { self, lib, ... }:
     let
       t = self.themes.${self.theme};

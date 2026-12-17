@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.qt =
+  nixfiles.features.qt.homeManager =
     { config, ... }:
     let
       # the colors file comes from noctalia's qt template

@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.k8s =
+  nixfiles.features.k8s.homeManager =
     { pkgs, ... }:
     {
       home.packages = [

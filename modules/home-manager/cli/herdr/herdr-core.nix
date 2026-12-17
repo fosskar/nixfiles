@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.herdrCore =
+  nixfiles.features.herdrCore.homeManager =
     {
       config,
       inputs,

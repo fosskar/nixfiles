@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.web-apps =
+  nixfiles.features.web-apps.homeManager =
     {
       pkgs,
       lib,

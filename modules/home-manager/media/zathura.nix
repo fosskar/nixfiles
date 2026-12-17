@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.zathura =
+  nixfiles.features.zathura.homeManager =
     {
       self,
       lib,

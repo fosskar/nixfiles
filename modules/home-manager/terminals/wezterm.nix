@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.wezterm =
+  nixfiles.features.wezterm.homeManager =
     { self, ... }:
     {
       programs.wezterm = {
