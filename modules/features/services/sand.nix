@@ -3,9 +3,9 @@ let
   url = "http://127.0.0.1:${toString port}";
 in
 {
-  nixfiles.features.sandServer.meta = { inherit port url; };
+  nixfiles.features.sand-server.meta = { inherit port url; };
 
-  nixfiles.features.sandServer.nixos =
+  nixfiles.features.sand-server.nixos =
     {
       inputs,
       lib,

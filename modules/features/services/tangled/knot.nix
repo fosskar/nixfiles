@@ -4,7 +4,7 @@ let
   publicHost = "${serviceName}.${nixfiles.domains.public}";
 in
 {
-  nixfiles.features.tangledKnot = {
+  nixfiles.features.tangled-knot = {
     exports.gatus = [
       {
         name = "Tangled Knot";

@@ -1,6 +1,6 @@
 { nixfiles, ... }:
 {
-  nixfiles.features.tunedServerPowersave = {
+  nixfiles.features.tuned-server-powersave = {
     includes = [ nixfiles.features.tuned ];
     nixos = {
       services.tuned.recommend.server-powersave = { };

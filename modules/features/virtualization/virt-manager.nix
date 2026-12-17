@@ -1,7 +1,7 @@
 { nixfiles, ... }:
 {
-  nixfiles.features.virtManager.includes = [ nixfiles.features.libvirt ];
-  nixfiles.features.virtManager.nixos =
+  nixfiles.features.virt-manager.includes = [ nixfiles.features.libvirt ];
+  nixfiles.features.virt-manager.nixos =
     { config, lib, ... }:
     {
       programs.virt-manager.enable = true;

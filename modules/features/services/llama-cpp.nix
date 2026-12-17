@@ -8,7 +8,7 @@ let
   listenUrl = "http://${listenAddress}:${toString listenPort}";
 in
 {
-  nixfiles.features.llamaCpp = {
+  nixfiles.features.llama-cpp = {
     exports.grafana = [
       {
         dashboards = [
@@ -158,7 +158,7 @@ in
                 model = modelPath "LiquidAI/d1-2B-GGUF" "d1-2B-Q8_0.gguf";
                 mmproj = modelPath "LiquidAI/d1-2B-GGUF" "mmproj-d1-2B-F16.gguf";
                 alias = "d1";
-                # runs on nixworker arc b50 via llamaCppRpcServer
+                # runs on nixworker arc b50 via llama-cpp-rpc-server
                 rpc = "${nixfiles.hosts.nixworker.lan}:${toString rpcPort}";
                 device = "RPC0";
                 n-gpu-layers = 999;
@@ -280,7 +280,7 @@ in
   };
 
   # exposes the arc gpu to the nixbox llama-cpp router over ggml rpc
-  nixfiles.features.llamaCppRpcServer.nixos =
+  nixfiles.features.llama-cpp-rpc-server.nixos =
     {
       config,
       pkgs,

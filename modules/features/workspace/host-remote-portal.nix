@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.workspaceHost.homeManager =
+  nixfiles.features.workspace-host.homeManager =
     { pkgs, lib, ... }:
     let
       remote-portal = lib.getExe pkgs.local.remote-portal;

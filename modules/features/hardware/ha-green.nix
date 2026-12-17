@@ -1,5 +1,5 @@
 {
-  nixfiles.features.haGreen.nixos =
+  nixfiles.features.ha-green.nixos =
     {
       config,
       pkgs,

@@ -3,7 +3,7 @@ let
   nbDomain = "nb.${nixfiles.domains.public}";
 in
 {
-  nixfiles.features.netbirdServerStack = {
+  nixfiles.features.netbird-server-stack = {
     exports.homepage = [
       {
         "management" = [

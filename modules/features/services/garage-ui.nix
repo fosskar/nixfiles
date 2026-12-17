@@ -1,6 +1,6 @@
 { nixfiles, ... }:
 {
-  nixfiles.features.garageUi.nixos =
+  nixfiles.features.garage-ui.nixos =
     {
       config,
       lib,

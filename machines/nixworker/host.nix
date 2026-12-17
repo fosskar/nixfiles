@@ -7,19 +7,19 @@
 
     features = [
       nixfiles.features.btrfs
-      nixfiles.features.systemdBoot
-      nixfiles.features.intelGpu
-      nixfiles.features.tunedServerPowersave
-      nixfiles.features.nixAccessTokens
-      nixfiles.features.immichMl
-      nixfiles.features.llamaCppRpcServer
-      nixfiles.features.siloTranscodeNode
+      nixfiles.features.systemd-boot
+      nixfiles.features.intel-gpu
+      nixfiles.features.tuned-server-powersave
+      nixfiles.features.nix-access-tokens
+      nixfiles.features.immich-ml
+      nixfiles.features.llama-cpp-rpc-server
+      nixfiles.features.silo-transcode-node
       nixfiles.features.nixbot
-      nixfiles.features.radicleMirror
-      nixfiles.features.tangledKnot
-      nixfiles.features.tangledMirror
+      nixfiles.features.radicle-mirror
+      nixfiles.features.tangled-knot
+      nixfiles.features.tangled-mirror
       nixfiles.features.postgresql
-      nixfiles.features.sandServer
+      nixfiles.features.sand-server
     ];
 
     # clan-services/niks3 server role runs on nixworker

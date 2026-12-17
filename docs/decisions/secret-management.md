@@ -21,7 +21,7 @@ the alternative considered alongside `secret-bunker-iroh` was dropping clan alto
 2. **agave compatibility.** keeping `clan.inventory`, public `vars/`, and `clan machines update` keeps the repo compatible with agave's repo mode.
 3. **offline boot without sacrificing central control.** each host runs `bunker-creds`, which mirrors only its own authorized secrets into an encrypted local `/var/lib/bunker-creds/mirror.sqlite`. hosts boot and start services even if `nixbox` or the network is down, and resync automatically when `nixbox` comes back.
 4. **real revocation.** removing an identity in `secret-bunker-iroh` immediately revokes it and rotates every affected group's data encryption key (dek).
-5. **iroh transport.** connections authenticate directly by ed25519 `EndpointId` with post-quantum key exchange, direct lan addresses via `flake.lanAddress` (`CLAN_BUNKER_ADDR`), and relay fallback for remote hosts like `gateway` and `laptop`.
+5. **iroh transport.** connections authenticate directly by ed25519 `EndpointId` with post-quantum key exchange, direct lan addresses via `nixfiles.lanAddress` (`CLAN_BUNKER_ADDR`), and relay fallback for remote hosts like `gateway` and `laptop`.
 
 ## key model and design choices
 

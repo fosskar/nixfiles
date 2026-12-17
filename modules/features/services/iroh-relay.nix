@@ -3,7 +3,7 @@ let
   domain = "relay.${nixfiles.domains.public}";
 in
 {
-  nixfiles.features.irohRelay = {
+  nixfiles.features.iroh-relay = {
     exports.gatus = [
       {
         name = "Iroh Relay";

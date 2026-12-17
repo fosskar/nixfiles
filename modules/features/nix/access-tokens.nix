@@ -1,5 +1,5 @@
 {
-  nixfiles.features.nixAccessTokens.nixos =
+  nixfiles.features.nix-access-tokens.nixos =
     { config, ... }:
     {
       clan.core.vars.generators.nix-access-tokens = {

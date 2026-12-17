@@ -1,5 +1,5 @@
 {
-  nixfiles.features.nixIndex.homeManager =
+  nixfiles.features.nix-index.homeManager =
     {
       inputs,
       ...

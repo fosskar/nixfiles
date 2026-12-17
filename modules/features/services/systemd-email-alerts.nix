@@ -1,6 +1,6 @@
 { nixfiles, ... }:
 {
-  nixfiles.features.systemdEmailAlerts.nixos =
+  nixfiles.features.systemd-email-alerts.nixos =
     {
       config,
       lib,

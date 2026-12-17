@@ -1,6 +1,6 @@
 { nixfiles, ... }:
 {
-  nixfiles.features.tunedPpd = {
+  nixfiles.features.tuned-ppd = {
     includes = [ nixfiles.features.tuned ];
     nixos = {
       services.tuned = {

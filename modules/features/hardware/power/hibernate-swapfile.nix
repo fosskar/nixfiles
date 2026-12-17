@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.hibernateSwapfile.nixos =
+  nixfiles.features.hibernate-swapfile.nixos =
     { lib, ... }:
     let
       path = "/swapfile";
@@ -13,7 +13,7 @@ _: {
         {
           assertion = resumeOffset != null;
           message = ''
-            hibernateSwapfile needs resumeOffset before import.
+            hibernate-swapfile needs resumeOffset before import.
             Create the swapfile, then get it with:
               sudo filefrag -v ${path} | awk '$1 == "0:" {print $4}' | tr -d .
           '';

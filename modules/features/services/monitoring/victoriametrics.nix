@@ -1,6 +1,6 @@
 { nixfiles, ... }:
 {
-  nixfiles.features.victoriaMetrics.nixos =
+  nixfiles.features.victoria-metrics.nixos =
     {
       config,
       lib,

@@ -1,5 +1,5 @@
 {
-  nixfiles.features.netbirdClient.nixos =
+  nixfiles.features.netbird-client.nixos =
     {
       config,
       lib,

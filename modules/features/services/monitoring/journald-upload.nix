@@ -1,5 +1,5 @@
 {
-  nixfiles.features.journaldUpload.nixos =
+  nixfiles.features.journald-upload.nixos =
     {
       config,
       lib,

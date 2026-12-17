@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.hermesMnemosyne.nixos =
+  nixfiles.features.hermes-mnemosyne.nixos =
     {
       config,
       lib,

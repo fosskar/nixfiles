@@ -8,19 +8,19 @@
     features = [
       nixfiles.features.btrfs
       nixfiles.features.preservation
-      nixfiles.features.systemdBoot
-      nixfiles.features.amdCpu
-      nixfiles.features.amdGpu
-      nixfiles.features.tunedPpd
-      nixfiles.features.deepSleep
+      nixfiles.features.systemd-boot
+      nixfiles.features.amd-cpu
+      nixfiles.features.amd-gpu
+      nixfiles.features.tuned-ppd
+      nixfiles.features.deep-sleep
       nixfiles.features.podman
       nixfiles.features.betaflight
       nixfiles.features.wooting
       nixfiles.features.gaming
       nixfiles.features.noctalia
       nixfiles.features.noctalia-greeter
-      nixfiles.features.yubikeyGpgSsh
-      nixfiles.features.yubikeyU2f
+      nixfiles.features.yubikey-gpg-ssh
+      nixfiles.features.yubikey-u2f
     ];
 
     nixos = {
@@ -33,69 +33,40 @@
 
     users.simon = {
       features = [
-        nixfiles.features.voiceAssistant
+        nixfiles.features.voice-assistant
       ];
 
-      homeManager = {
-        imports = [
-          ./home/kanshi.nix
-          ./home/pkgs.nix
-          ./home/steam.nix
-          ./home/umbriel.nix
-        ];
+      homeManager =
+        {
+          lib,
+          osConfig,
+          pkgs,
+          ...
+        }:
+        {
+          imports = [ ./displays.nix ];
 
-        programs.herdr-core.machines = [ "workspace" ];
+          programs.herdr-core.machines = [ "workspace" ];
 
-        # 16:9 on the ultrawide; the monitor's aspect ratio setting "auto" adds the black bars
-        programs.noctalia.settings.plugin_settings."fosskar/displays" = {
-          gamemode_output = "DP-1";
-          gamemode_mode = "2560x1440@164.900Hz";
-        };
+          home.packages = [
+            pkgs.protonmail-bridge
+            pkgs.teamspeak6-client
+          ];
 
-        programs.noctalia.settings.lockscreen_widgets.widget = {
-          clock_main = {
-            type = "clock";
-            output = "DP-1";
-            cx = 1720.0;
-            cy = 360.0;
-            rotation = 0.0;
-            settings.format = "{:%H:%M}";
-          };
-          weather_main = {
-            type = "weather";
-            output = "DP-1";
-            cx = 1720.0;
-            cy = 540.0;
-            rotation = 0.0;
-          };
-          "lockscreen-login-box@DP-1" = {
-            type = "login_box";
-            output = "DP-1";
-            cx = 1720.0;
-            cy = 1321.0;
-            box_width = 400.0;
-            box_height = 70.0;
-            rotation = 0.0;
-            settings = {
-              layout = "compact";
-              show_media = false;
+          # after noctalia.service (Type=notify), so the tray watcher exists when steam registers its icon
+          systemd.user.services.steam = {
+            Unit = {
+              Description = "Steam";
+              PartOf = [ "graphical-session.target" ];
+              After = [
+                "graphical-session.target"
+                "noctalia.service"
+              ];
             };
-          };
-          "lockscreen-login-box@HDMI-A-2" = {
-            type = "login_box";
-            output = "HDMI-A-2";
-            cx = 960.0;
-            cy = 961.0;
-            box_width = 400.0;
-            box_height = 70.0;
-            rotation = 0.0;
-            settings = {
-              layout = "compact";
-              show_media = false;
-            };
+            Service.ExecStart = "${lib.getExe' osConfig.programs.steam.package "steam"} -silent";
+            Install.WantedBy = [ "graphical-session.target" ];
           };
         };
-      };
     };
   };
 }

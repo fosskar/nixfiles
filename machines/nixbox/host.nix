@@ -9,17 +9,17 @@
       nixfiles.features.zfs
       nixfiles.features.preservation
       nixfiles.features.grub
-      nixfiles.features.amdCpu
-      nixfiles.features.nvidiaGpu
-      nixfiles.features.tunedServerPowersave
-      nixfiles.features.hdIdle
+      nixfiles.features.amd-cpu
+      nixfiles.features.nvidia-gpu
+      nixfiles.features.tuned-server-powersave
+      nixfiles.features.hd-idle
       nixfiles.features.podman
-      nixfiles.features.talosVm
+      nixfiles.features.talos-vm
       nixfiles.features.mcp
-      nixfiles.features.arrStack
+      nixfiles.features.arr-stack
       nixfiles.features.authelia
       nixfiles.features.bentopdf
-      nixfiles.features.buzzRelay
+      nixfiles.features.buzz-relay
       nixfiles.features.caddy
       nixfiles.features.clamav
       nixfiles.features.convertx
@@ -27,13 +27,13 @@
       nixfiles.features.gatus
       nixfiles.features.homepage
       nixfiles.features.immich
-      nixfiles.features.itTools
+      nixfiles.features.it-tools
       nixfiles.features.kiwix
       nixfiles.features.larapaper
-      nixfiles.features.llamaCpp
+      nixfiles.features.llama-cpp
       nixfiles.features.lldap
       nixfiles.features.matrix
-      nixfiles.features.matrixAlertHook
+      nixfiles.features.matrix-alert-hook
       nixfiles.features.meilisearch
       nixfiles.features.microbin
       nixfiles.features.miniflux
@@ -41,13 +41,13 @@
       nixfiles.features.opencloud
       nixfiles.features.postgresql
       nixfiles.features.protomaps
-      nixfiles.features.routerMonitoring
+      nixfiles.features.router-monitoring
       nixfiles.features.searxng
       nixfiles.features.silo
       nixfiles.features.smtp
-      nixfiles.features.sttServer
+      nixfiles.features.stt-server
       nixfiles.features.tinyauth
-      nixfiles.features.ttsServer
+      nixfiles.features.tts-server
       nixfiles.features.vaultwarden
       nixfiles.features.vdirsyncer
       nixfiles.features.website

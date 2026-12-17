@@ -8,10 +8,10 @@ scope: covers `nixfiles.{features,hosts,users,homes}`, cross-host exports (homep
 
 the previous `flake.modules.<class>.<name>` layout (the `flake-parts.flakeModules.modules` dendritic convention) organized the repo class-first rather than feature-first:
 
-- **split features and dual imports**: a feature touching both the OS and home-manager sat in two trees (`modules/nixos/` and `modules/home-manager/`) and had to be imported twice, once in `machines/<host>/configuration.nix` (or `users/<profile>/default.nix`) and again inside `home-manager.users.simon.imports`. files that co-located both (`workspaceClient`, `workspaceHost`, `llm`) still required two separate imports at every consumer.
+- **split features and dual imports**: a feature touching both the OS and home-manager sat in two trees (`modules/nixos/` and `modules/home-manager/`) and had to be imported twice, once in `machines/<host>/configuration.nix` (or `users/<profile>/default.nix`) and again inside `home-manager.users.simon.imports`. files that co-located both (`workspace-client`, `workspace-host`, `llm`) still required two separate imports at every consumer.
 - **clan `importer` glue for host profiles**: `inventory/profiles.nix` used clan's `importer` module and inventory tags to bundle NixOS modules (`base`, `server`, `workstation`, `laptop`), coupling basic module composition to clan inventory evaluation.
 - **cross-host `nixosConfigurations` scraping**: `homepage` and `gatus` collectors looped over `self.nixosConfigurations` (filtering out `config.networking.hostName` to dodge infinite recursion) and forced full NixOS module evaluation of every machine in the flake whenever `nixbox` evaluated. non-gatus and non-homepage hosts also had to set `services.gatus` and `services.homepage-dashboard` options solely so `nixbox` could read them back out.
-- **public output pollution and indirection**: every internal helper (`tunedPpd`, `herdrApp`, `workstation`) was published on top-level `flake.modules.*`, and custom clan services wrote to `flake.modules."clan.service".<name>` only to be copied back into `clan.modules`.
+- **public output pollution and indirection**: every internal helper (`tuned-ppd`, `herdr-app`, `workstation`) was published on top-level `flake.modules.*`, and custom clan services wrote to `flake.modules."clan.service".<name>` only to be copied back into `clan.modules`.
 
 ## design
 
@@ -19,13 +19,14 @@ the previous `flake.modules.<class>.<name>` layout (the `flake-parts.flakeModule
 
 `modules/flake-parts/features.nix` declares four top-level `nixfiles` collections in `flake-parts` (also exposed at `flake.nixfiles` for inspection):
 
-1. **`nixfiles.features.<name>`**: a cross-class feature unit. feature modules live in `modules/features/`; `nixfiles.profiles.<name>` (`modules/profiles/`) bundles features into host and user profiles (`base`, `server`, `workstation`, `laptop`, `workspace`) assigned through `hosts.<h>.profiles` and `hosts.<h>.users.<u>.profiles`.
+1. **`nixfiles.features.<name>`**: a cross-class feature unit. feature modules live in `modules/features/`, and feature names use kebab-case matching their file or directory name (`nixfiles.features.stt-server` in `modules/features/services/stt-server.nix`); `nixfiles.profiles.<name>` (`modules/profiles/`) bundles features into host and user profiles (`base`, `server`, `workstation`, `laptop`, `workspace`) assigned through `hosts.<h>.profiles` and `hosts.<h>.users.<u>.profiles`.
    - `includes`: list of dependent features (feature records or feature names). resolved as a DAG.
    - class slots (`lib.types.deferredModule`, defaulting to `{ }`): `nixos`, `darwin`, `wsl`, `systemManager`, `homeManager`. multiple files can define the same feature. `deferredModule` merges all contributions and preserves per-file locations in error traces.
    - `exports.<channel>`: producers exported across hosts (a static list or a `host: [ ... ]` function, merged as a list across contributing files). `gatus`, `homepage`, and `grafana` entries are pure data. `authelia` and `caddy` entries are deferred NixOS modules that the authelia and caddy hosts import.
    - `meta`: feature-owned shared data read by other modules, such as `nixfiles.features.llm.meta.{skills,souls}`, palettes and fonts on `nixfiles.features.theme.meta`, and connection data published by service features.
 
 2. **`nixfiles.users.<user>`**: shared user defaults applied wherever `<user>` is present on a host.
+   - `profiles`: profiles included for `<user>` across all hosts and standalone homes.
    - `features`: features included for `<user>` across all hosts (such as `git`, `ssh`, `fish`).
    - `homeManager`: shared `deferredModule` for `<user>`.
 
@@ -37,10 +38,10 @@ the previous `flake.modules.<class>.<name>` layout (the `flake-parts.flakeModule
    - `features`: host-level features.
    - `nixos`, `darwin`, `wsl`, `systemManager`: host-local `deferredModule` overrides.
    - `exports.<channel>`: host-local export entries. a host also forwards here the exports of features that a clan service role imports on it, since those features are not in `hosts.<h>.features`.
-   - `users.<user>`: per-host user assignment (`features`, `homeManager`, and `receiveHostFeatures`, defaulting to `true`). allows the same OS account (`simon`) to receive a GUI workstation profile on `desktop` and `laptop` and a headless remote-workspace profile on `nixworker`, while keeping multi-user isolation when more than one user exists on a host.
+   - `users.<user>`: per-host user assignment (`profiles`, `features`, `homeManager`, and `receiveHostFeatures`, defaulting to `true`). allows the same OS account (`simon`) to receive a GUI workstation profile on `desktop` and `laptop` and a headless remote-workspace profile on `nixworker`, while keeping multi-user isolation when more than one user exists on a host.
 
 4. **`nixfiles.homes.<name>`**: standalone home-manager target (such as `"simon@ubuntu"` on a non-NixOS machine), producing `flake.homeConfigurations.<name>`.
-   - `system`, `username`, `homeDirectory`, `stateVersion`, `features`, `homeManager`.
+   - `system`, `username`, `homeDirectory`, `stateVersion`, `profiles`, `features`, `homeManager`.
 
 ### class routing and deduplication
 
@@ -81,13 +82,13 @@ clan integration is a thin edge rather than a structural dependency of feature m
 ## rejected alternatives
 
 - **keeping `flake-parts.flakeModules.modules` (dendritic pattern)**: retains the class-first split and dual NixOS + HM imports while exposing internal modules on `flake.modules` and tying the repo to unstable upstream dendritic conventions.
-- **adopting `denful/den` directly**: `den` pioneered the right conceptual split (cross-class units, context routing, pure-data pipes) and inspired this design, but importing it hardcodes `den.aspects` / `den.hosts` / `den.policies` across every file in the repo and pulls in an effect/scope-graph framework built for arbitrary entity hierarchies and multiple home-manager alternatives (`hjem`, `nix-maid`). `nixfiles` uses ~10% of those capabilities. ~180 lines of local `nixpkgs.lib` code covers the exact routing needed here with our own `nixfiles.*` naming and zero exposure to upstream pipeline migrations or deprecations.
+- **adopting `denful/den` directly**: `den` pioneered the right conceptual split (cross-class units, context routing, pure-data pipes) and inspired this design, but importing it hardcodes `den.aspects` / `den.hosts` / `den.policies` across every file in the repo and pulls in an effect/scope-graph framework built for arbitrary entity hierarchies and multiple home-manager alternatives (`hjem`, `nix-maid`). `nixfiles` uses ~10% of those capabilities. a local `nixpkgs.lib` composition module covers the exact routing needed here with our own `nixfiles.*` naming and zero exposure to upstream pipeline migrations or deprecations.
 - **`denful/flake-aspects`**: transposes `flake.aspects.<name>.<class>` back into `flake.modules.<class>.<name>`. `flake.modules` and the `aspects` naming remain, and per-user routing, standalone home targets, and cross-host exports are still missing.
 - **tree-wide `nixfiles.<feature>.enable` options**: importing every module into every host and gating config with `lib.mkIf` adds option/guard boilerplate to every file and forces every host build to evaluate all option declarations across the entire tree.
 
 ## accepted tradeoffs
 
-- **custom ~180-line composition glue to maintain**: we own `modules/flake-parts/features.nix` instead of delegating to an upstream framework, trading community docs for full control and stability on top of standard `nixpkgs.lib` (`submodule`, `deferredModule`, module `key`).
+- **local composition glue to maintain**: we own `modules/flake-parts/features.nix` instead of delegating to an upstream framework, trading community docs for full control and stability on top of standard `nixpkgs.lib` (`submodule`, `deferredModule`, module `key`).
 - **no LSP go-to-definition on `nixfiles.features.<name>`**: attribute references resolve through `flake-parts` module merging rather than literal `./path.nix` imports, so finding a feature uses text search (`features.<name>`) instead of file-path links.
 
 ## repo wiring

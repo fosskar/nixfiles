@@ -26,7 +26,7 @@ let
     lib.foldl' (best: v: if lib.versionOlder best v then v else best) "0.0.0" floors;
 in
 {
-  nixfiles.features.hermesAgent.nixos =
+  nixfiles.features.hermes-agent.nixos =
     {
       config,
       lib,
@@ -429,7 +429,7 @@ in
           openai = {
             base_url = "https://tts.${nixfiles.domains.local}/v1";
             api_key = "not-needed";
-            model = nixfiles.features.ttsServer.meta.model;
+            model = nixfiles.features.tts-server.meta.model;
             voice = "warm";
           };
         };
@@ -445,7 +445,7 @@ in
           openai = {
             base_url = "https://stt.${nixfiles.domains.local}/v1";
             api_key = "not-needed";
-            model = nixfiles.features.sttServer.meta.model;
+            model = nixfiles.features.stt-server.meta.model;
           };
         };
         # prevent hermes from downloading an unpatched chromium binary

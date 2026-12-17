@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.workspaceHost.nixos = {
+  nixfiles.features.workspace-host.nixos = {
     # Let reconnecting clients replace stale %t/fwd sockets.
     services.openssh.settings.StreamLocalBindUnlink = true;
     # sshd gates unix RemoteForwards on AllowTcpForwarding, so "local" would deny them.
@@ -24,7 +24,7 @@ _: {
     programs.gnupg.agent.enable = false;
   };
 
-  nixfiles.features.workspaceHost.homeManager = {
+  nixfiles.features.workspace-host.homeManager = {
     home.sessionVariables.BROWSER = "remote-portal";
 
     # Export in shellInit: non-login herdr panes skip hm-session-vars.

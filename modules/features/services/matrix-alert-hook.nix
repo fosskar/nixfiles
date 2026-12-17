@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.matrixAlertHook.nixos =
+  nixfiles.features.matrix-alert-hook.nixos =
     {
       config,
       lib,

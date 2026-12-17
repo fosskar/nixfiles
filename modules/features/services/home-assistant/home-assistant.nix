@@ -5,7 +5,7 @@ let
   publicHost = "ha.${nixfiles.domains.public}";
 in
 {
-  nixfiles.features.homeAssistant = {
+  nixfiles.features.home-assistant = {
     exports.homepage = [
       {
         "apps" = [
@@ -40,7 +40,7 @@ in
       }
     ];
 
-    exports.authelia = _host: [
+    exports.authelia = [
       {
         services.authelia.instances.main.settings.identity_providers.oidc = {
           claims_policies.home_assistant.id_token = [

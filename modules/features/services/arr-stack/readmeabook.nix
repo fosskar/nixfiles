@@ -7,7 +7,7 @@ let
   listenUrl = "http://${listenAddress}:${toString listenPort}";
 in
 {
-  nixfiles.features.arrStack = {
+  nixfiles.features.arr-stack = {
     exports.homepage = [
       {
         "apps" = [

@@ -4,7 +4,7 @@ let
   localHost = "${serviceName}.${nixfiles.domains.local}";
 in
 {
-  nixfiles.features.itTools = {
+  nixfiles.features.it-tools = {
     exports.homepage = [
       {
         "tools" = [

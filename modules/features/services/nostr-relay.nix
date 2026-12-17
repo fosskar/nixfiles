@@ -1,5 +1,5 @@
 {
-  nixfiles.features.nostrRelay.nixos =
+  nixfiles.features.nostr-relay.nixos =
     { lib, options, ... }:
     let
       listenAddress = "0.0.0.0";

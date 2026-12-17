@@ -9,10 +9,10 @@
    nix shell nixpkgs#sbctl -c sbctl create-keys
    ```
 
-2. import lanzaboote module in machine config:
+2. add `nixfiles.features.lanzaboote` to `features` in `machines/<machine>/host.nix`:
 
    ```nix
-   imports = [ self.modules.nixos.lanzaboote ];
+   features = [ nixfiles.features.lanzaboote ];
    ```
 
 3. deploy:

@@ -1,150 +1,136 @@
 {
-  nixfiles.profiles.base.nixos =
-    {
-      lib,
-      nixfiles,
-      self,
-      ...
-    }:
+  lib,
+  nixfiles,
+  self,
+  ...
+}:
+let
+  # clan machine login sources; netbird peers are matched by mesh prefix below
+  knownSources = [
+    "127.0.0.1"
+    "::1"
+  ]
+  ++ lib.concatMap (
+    h:
+    lib.filter (v: v != null) [
+      h.lan
+      h.srv
+      h.wan
+      h.wan6
+    ]
+  ) (lib.attrValues (lib.filterAttrs (name: h: h.clan || name == "router") nixfiles.hosts))
+  ++ lib.concatMap (
+    name:
     let
-      # clan machine login sources; netbird peers are matched by mesh prefix below
-      knownSources = [
-        "127.0.0.1"
-        "::1"
-      ]
-      ++ lib.concatMap (
-        h:
-        lib.filter (v: v != null) [
-          h.lan
-          h.srv
-          h.wan
-          h.wan6
-        ]
-      ) (lib.attrValues (lib.filterAttrs (name: h: h.clan || name == "router") nixfiles.hosts))
-      ++ lib.concatMap (
-        machine:
-        lib.optional (
-          machine.config.clan.core.vars.generators ? yggdrasil
-        ) machine.config.clan.core.vars.generators.yggdrasil.files.address.value
-      ) (lib.attrValues self.nixosConfigurations);
-
-      # herdr android app key (roams between dhcp and netbird)
-      exemptKey = "SHA256:cE4/w9PTMKXpuUcUHcuH8HBGm2MZBKiI+anNVHK/wUA";
-
-      logRule =
-        {
-          uid,
-          title,
-          expr,
-          summary,
-          description,
-        }:
-        {
-          inherit uid title;
-          condition = "C";
-          data = [
-            {
-              refId = "A";
-              queryType = "statsRange";
-              relativeTimeRange = {
-                from = 900;
-                to = 0;
-              };
-              datasourceUid = "PD775F2863313E6C7";
-              model = {
-                datasource = {
-                  type = "victoriametrics-logs-datasource";
-                  uid = "PD775F2863313E6C7";
-                };
-                editorMode = "code";
-                inherit expr;
-                intervalMs = 1000;
-                legendFormat = "{{_HOSTNAME}}";
-                maxDataPoints = 43200;
-                queryType = "statsRange";
-                refId = "A";
-              };
-            }
-            {
-              refId = "B";
-              relativeTimeRange = {
-                from = 0;
-                to = 0;
-              };
-              datasourceUid = "__expr__";
-              model = {
-                datasource = {
-                  type = "__expr__";
-                  uid = "__expr__";
-                };
-                expression = "A";
-                intervalMs = 1000;
-                maxDataPoints = 43200;
-                reducer = "last";
-                refId = "B";
-                settings.mode = "dropNN";
-                type = "reduce";
-              };
-            }
-            {
-              refId = "C";
-              relativeTimeRange = {
-                from = 0;
-                to = 0;
-              };
-              datasourceUid = "__expr__";
-              model = {
-                conditions = [
-                  {
-                    evaluator = {
-                      params = [ 0 ];
-                      type = "gt";
-                    };
-                    operator.type = "and";
-                    query.params = [ ];
-                    reducer = {
-                      params = [ ];
-                      type = "last";
-                    };
-                    type = "query";
-                  }
-                ];
-                datasource = {
-                  type = "__expr__";
-                  uid = "__expr__";
-                };
-                expression = "B";
-                intervalMs = 1000;
-                maxDataPoints = 43200;
-                refId = "C";
-                type = "threshold";
-              };
-            }
-          ];
-          noDataState = "OK";
-          execErrState = "KeepLast";
-          annotations = { inherit summary description; };
-          isPaused = false;
-        };
+      # public clan var, read from the repo instead of evaluating every machine
+      path = self + "/vars/per-machine/${name}/yggdrasil/address/value";
     in
+    lib.optional (builtins.pathExists path) (lib.removeSuffix "\n" (builtins.readFile path))
+  ) (lib.attrNames (lib.filterAttrs (_: h: h.clan) nixfiles.hosts));
+
+  # herdr android app key (roams between dhcp and netbird)
+  exemptKey = "SHA256:cE4/w9PTMKXpuUcUHcuH8HBGm2MZBKiI+anNVHK/wUA";
+
+  logRule =
     {
-      services.openssh = {
-        enable = true;
-        startWhenNeeded = lib.mkDefault true;
-
-        settings = {
-          KexAlgorithms = [
-            "mlkem768x25519-sha256"
-            "sntrup761x25519-sha512"
-            "sntrup761x25519-sha512@openssh.com"
-          ];
-          # opt in per user with a Match block (workspace host, hermes tunnel)
-          AllowAgentForwarding = lib.mkDefault false;
-          AllowTcpForwarding = lib.mkDefault false;
-        };
-      };
-
-      services.grafana.provision.alerting.rules.settings.groups = [
+      uid,
+      title,
+      expr,
+      summary,
+      description,
+    }:
+    {
+      inherit uid title;
+      condition = "C";
+      data = [
+        {
+          refId = "A";
+          queryType = "statsRange";
+          relativeTimeRange = {
+            from = 900;
+            to = 0;
+          };
+          datasourceUid = "PD775F2863313E6C7";
+          model = {
+            datasource = {
+              type = "victoriametrics-logs-datasource";
+              uid = "PD775F2863313E6C7";
+            };
+            editorMode = "code";
+            inherit expr;
+            intervalMs = 1000;
+            legendFormat = "{{_HOSTNAME}}";
+            maxDataPoints = 43200;
+            queryType = "statsRange";
+            refId = "A";
+          };
+        }
+        {
+          refId = "B";
+          relativeTimeRange = {
+            from = 0;
+            to = 0;
+          };
+          datasourceUid = "__expr__";
+          model = {
+            datasource = {
+              type = "__expr__";
+              uid = "__expr__";
+            };
+            expression = "A";
+            intervalMs = 1000;
+            maxDataPoints = 43200;
+            reducer = "last";
+            refId = "B";
+            settings.mode = "dropNN";
+            type = "reduce";
+          };
+        }
+        {
+          refId = "C";
+          relativeTimeRange = {
+            from = 0;
+            to = 0;
+          };
+          datasourceUid = "__expr__";
+          model = {
+            conditions = [
+              {
+                evaluator = {
+                  params = [ 0 ];
+                  type = "gt";
+                };
+                operator.type = "and";
+                query.params = [ ];
+                reducer = {
+                  params = [ ];
+                  type = "last";
+                };
+                type = "query";
+              }
+            ];
+            datasource = {
+              type = "__expr__";
+              uid = "__expr__";
+            };
+            expression = "B";
+            intervalMs = 1000;
+            maxDataPoints = 43200;
+            refId = "C";
+            type = "threshold";
+          };
+        }
+      ];
+      noDataState = "OK";
+      execErrState = "KeepLast";
+      annotations = { inherit summary description; };
+      isPaused = false;
+    };
+in
+{
+  nixfiles.profiles.base.exports.grafana = [
+    {
+      alerts = [
         {
           orgId = 1;
           name = "ssh";
@@ -170,5 +156,26 @@
           ];
         }
       ];
+    }
+  ];
+
+  nixfiles.profiles.base.nixos =
+    { lib, ... }:
+    {
+      services.openssh = {
+        enable = true;
+        startWhenNeeded = lib.mkDefault true;
+
+        settings = {
+          KexAlgorithms = [
+            "mlkem768x25519-sha256"
+            "sntrup761x25519-sha512"
+            "sntrup761x25519-sha512@openssh.com"
+          ];
+          # opt in per user with a Match block (workspace host, hermes tunnel)
+          AllowAgentForwarding = lib.mkDefault false;
+          AllowTcpForwarding = lib.mkDefault false;
+        };
+      };
     };
 }

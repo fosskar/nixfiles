@@ -6,7 +6,7 @@
   </picture>
 </h1>
 
-personal nixos infrastructure managed with [clan-core](https://docs.clan.lol/). modules are feature-oriented: feature modules export reusable features through `flake.modules.*`, while clan roles and machine imports compose them into concrete systems. the repo covers host configuration, user environments, secrets, storage, networking, and self-hosted services.
+personal nixos infrastructure managed with [clan-core](https://docs.clan.lol/). modules are feature-oriented: feature modules export reusable features through `nixfiles.features.<name>`, while clan roles and machine imports compose them into concrete systems. the repo covers host configuration, user environments, secrets, storage, networking, and self-hosted services.
 
 ## stack
 
@@ -20,9 +20,9 @@ personal nixos infrastructure managed with [clan-core](https://docs.clan.lol/). 
 
 ```
 docs/             decision records, runbooks, and hardware notes
-images/           installer images, live iso, and vm base image
+images/           installer and vm base images
 inventory/        clan inventory: machines, tags, service instances and role assignment
-machines/<name>/  host-local composition, hardware, disks
+machines/<name>/  host-local composition, hardware, disks (unmanaged devices in machines/devices.nix)
 modules/
   features/       nixos and home-manager features: services, cli, desktop, hardware, boot, llm
   profiles/       base, server, workstation, laptop, workspace
@@ -36,7 +36,7 @@ templates/        flake templates for new projects, modules, and clan services
 vars/             public clan vars (pubkeys, certs, ips) and secret-bunker metadata
 ```
 
-imports are the enable mechanism. each feature owns its integrations: dashboard tile, health check, reverse proxy route, grafana dashboards, and alerts; homepage and gatus collect them across hosts, so there is no central service registry.
+imports are the enable mechanism. each feature owns its integrations: dashboard tile, health check, reverse proxy route, grafana dashboards, and alerts; homepage, gatus, and grafana collect them across hosts, so there is no central service registry.
 
 ## notable work
 
@@ -51,7 +51,7 @@ imports are the enable mechanism. each feature owns its integrations: dashboard 
 
 - [llama.cpp](modules/features/services/llama-cpp.nix) - local model router with pinned models; [model selection](docs/decisions/local-llama-model-selection.md)
 - [hermes](modules/clan-services/hermes/) - hermes agents as clan service instances, each sealed in a [fencr](https://github.com/fosskar/fencr) microvm sandbox
-- [agent tooling](modules/features/llm/) - coding agents configured from one place, with [pi-pack](https://github.com/fosskar/pi-pack) and [local skills](modules/features/llm/skills/)
+- [agent tooling](modules/features/llm/) - coding agents configured from one place, with [pi-pack](https://github.com/fosskar/pi-pack)
 - [remote workspace](modules/features/workspace/) - a headless dev host that uses the workstation's agents and browser through forwarded sockets
 
 **build & ci**

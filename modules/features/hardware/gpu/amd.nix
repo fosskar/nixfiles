@@ -1,5 +1,5 @@
 {
-  nixfiles.features.amdGpu.nixos =
+  nixfiles.features.amd-gpu.nixos =
     {
       config,
       lib,

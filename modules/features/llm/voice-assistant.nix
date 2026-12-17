@@ -1,6 +1,6 @@
 { nixfiles, ... }:
 {
-  nixfiles.features.voiceAssistant.homeManager =
+  nixfiles.features.voice-assistant.homeManager =
     {
       config,
       lib,

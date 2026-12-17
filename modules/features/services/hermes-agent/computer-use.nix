@@ -1,6 +1,6 @@
 { inputs, ... }:
 {
-  nixfiles.features.hermesComputerUse.nixos =
+  nixfiles.features.hermes-computer-use.nixos =
     {
       config,
       lib,

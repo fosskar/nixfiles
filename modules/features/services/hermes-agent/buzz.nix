@@ -1,6 +1,6 @@
 { inputs, nixfiles, ... }:
 {
-  nixfiles.features.hermesBuzz.nixos =
+  nixfiles.features.hermes-buzz.nixos =
     {
       config,
       lib,

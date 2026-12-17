@@ -131,8 +131,8 @@
                 imports = [
                   self.nixfiles.features.exporter.nixos
                   self.nixfiles.features.grafana.nixos
-                  self.nixfiles.features.victoriaLogs.nixos
-                  self.nixfiles.features.victoriaMetrics.nixos
+                  self.nixfiles.features.victoria-logs.nixos
+                  self.nixfiles.features.victoria-metrics.nixos
                 ];
 
                 assertions = [
@@ -205,7 +205,7 @@
               }:
               {
                 imports = [
-                  self.nixfiles.features.journaldUpload.nixos
+                  self.nixfiles.features.journald-upload.nixos
                   self.nixfiles.features.telegraf.nixos
                 ];
 

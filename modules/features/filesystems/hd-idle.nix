@@ -1,5 +1,5 @@
 {
-  nixfiles.features.hdIdle.nixos =
+  nixfiles.features.hd-idle.nixos =
     { lib, pkgs, ... }:
     {
       environment.systemPackages = [ pkgs.hdparm ];

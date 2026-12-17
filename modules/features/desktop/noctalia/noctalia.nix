@@ -345,7 +345,7 @@
                 dnd = lib.mkDefault true;
               };
 
-              # Per-output widget coordinates live in machines/<machine>/home.
+              # Per-output widget coordinates live in machines/<machine>/displays.nix.
               lockscreen_widgets.enabled = lib.mkDefault true;
 
               location.auto_locate = lib.mkDefault true;

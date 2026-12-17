@@ -1,6 +1,6 @@
 { nixfiles, ... }:
 {
-  nixfiles.features.hermesMatrix.nixos =
+  nixfiles.features.hermes-matrix.nixos =
     {
       config,
       lib,

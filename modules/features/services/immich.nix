@@ -124,7 +124,7 @@ in
             "/dev/nvidia-uvm-tools"
           ];
 
-          # offloaded to immichMl on nixworker to avoid VRAM contention
+          # offloaded to immich-ml on nixworker to avoid VRAM contention
           machine-learning.enable = false;
 
           environment = {
@@ -252,7 +252,7 @@ in
   };
 
   # remote immich machine-learning worker running OpenVINO on nixworker's Intel Arc Pro B50
-  nixfiles.features.immichMl = {
+  nixfiles.features.immich-ml = {
     exports.gatus = host: [
       {
         name = "Immich ML";

@@ -1,5 +1,5 @@
 {
-  nixfiles.features.arrStack.nixos =
+  nixfiles.features.arr-stack.nixos =
     { config, lib, ... }:
     let
       enabledApps = lib.filter (app: config.services.${app}.enable) [
