@@ -23,12 +23,12 @@
 Source routing:
 
 - features (services, llm, cli, desktop, boot, hardware, and the rest): `modules/features/<area>/`
-- profiles (`nixfiles.profiles.{base,server,workstation,laptop,workspace}`): `modules/profiles/`
-- shared user identities: `modules/users/`
+- machine profiles (`nixfiles.profiles.{base,server,workstation,laptop}`): `modules/profiles/`
+- shared user identities and per-user profiles (`nixfiles.users.<user>.profiles.*`, such as `workstation` and `workspace`): `modules/users/`
 - host-local composition and hardware: `machines/<machine>/`
 - clan inventory and role assignment: `inventory/`
 - reusable clan services: `modules/clan-services/<service>/<service>.nix`
-- composition engine and network schema: `lib/`
+- composition engine, network schema, and secret-bunker integration: `lib/`
 - devshells, formatting, checks, and ci effects: `modules/dev/`
 - local packages: `packages/<name>/package.nix`; exposed as flake package `<name>` and `pkgs.local.<name>`
 - new service scaffold: `templates/service/`

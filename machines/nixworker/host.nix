@@ -20,6 +20,7 @@
       nixfiles.features.tangled-mirror
       nixfiles.features.postgresql
       nixfiles.features.sand-server
+      (nixfiles.features.static-lan { interface = "enp5s0f0np0"; })
     ];
 
     # clan-services/niks3 server role runs on nixworker
@@ -38,9 +39,16 @@
     nixos =
       { inputs, ... }:
       {
-        imports = [
-          ./networking.nix
-        ];
+        # raise i40e rx ring (512->2048) to prevent rx_missed_errors; repeat 99-default.link policies
+        systemd.network.links."10-enp5s0f0np0" = {
+          matchConfig.PermanentMACAddress = "38:05:25:30:7c:15";
+          linkConfig = {
+            NamePolicy = "keep kernel database onboard slot path";
+            AlternativeNamesPolicy = "database onboard slot path mac";
+            MACAddressPolicy = "persistent";
+            RxBufferSize = 2048;
+          };
+        };
 
         srvos.boot.consoles = [ "tty0" ];
 
@@ -74,6 +82,6 @@
         };
       };
 
-    users.simon.profiles = [ nixfiles.profiles.workspace ];
+    users.simon.profiles = [ nixfiles.users.simon.profiles.workspace ];
   };
 }

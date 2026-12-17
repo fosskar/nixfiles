@@ -8,7 +8,7 @@ machine configs are composition edges: `machines/<machine>/host.nix` composes `n
 
 ### secrets and rollback
 
-rollback wipes root on every boot, so `vars-secret-bunker.nix` sets `clan.core.vars.settings.secret-bunker.secretLocation` to `/persist/var/lib/bunker-creds` on preservation hosts (and preservation bind-mounts `/var/lib/bunker-creds` in initrd). `clan machines install` and `clan machines update` upload the host identity key and early-boot user files there, so a machine can be installed with preservation enabled from the start.
+rollback wipes root on every boot, so `lib/secret-bunker.nix` sets `clan.core.vars.settings.secret-bunker.secretLocation` to `/persist/var/lib/bunker-creds` on preservation hosts (and preservation bind-mounts `/var/lib/bunker-creds` in initrd). `clan machines install` and `clan machines update` upload the host identity key and early-boot user files there, so a machine can be installed with preservation enabled from the start.
 
 ---
 
@@ -60,8 +60,8 @@ all machines join netbird and yggdrasil; nixbox and nixworker route the home lan
 
 ### static IPs
 
-source of truth: `nixfiles.hosts.<name>.{lan,srv,wan,wan6}` in `machines/<machine>/host.nix`, `machines/devices.nix`, and `openwrt/devices/<device>/host.nix`. machine
-`networking.nix`, the `internet` inventory instance, and feature
+source of truth: `nixfiles.hosts.<name>.{lan,srv,wan,wan6}` in `machines/<machine>/host.nix`, `machines/devices.nix`, and `openwrt/devices/<device>/host.nix`.
+`nixfiles.features.static-lan`, `host.nix`, the `internet` inventory instance, and feature
 modules all read `nixfiles.hosts` directly. this table is a derived copy, so update `host.nix` first.
 
 | machine   | IP               | method                               |
@@ -73,7 +73,7 @@ modules all read `nixfiles.hosts` directly. this table is a derived copy, so upd
 | nixworker | `192.168.20.210` | NixOS static, no DHCP                |
 | gateway   | `138.201.155.21` | hetzner                              |
 
-servers define their own static IP in `networking.nix` with `useDHCP = false` per interface.
+servers configure static interfaces through `nixfiles.features.static-lan` with `useDHCP = false` per interface.
 the laptop keeps DHCP enabled so it works on other networks.
 
 ---

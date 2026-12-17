@@ -46,8 +46,10 @@ let
     else if isAttrs ref && ref ? __name then
       if (ref.__kind or "feature") == "profile" then
         cfg.profiles.${ref.__name} or ref
-      else
+      else if (ref.__kind or "feature") == "feature" then
         cfg.features.${ref.__name} or ref
+      else
+        ref
     else
       throw "nixfiles: invalid feature/profile reference (expected feature/profile attrset or name string)";
 
@@ -103,7 +105,7 @@ let
     let
       userRefs = concatMap (
         uName:
-        (if cfg.users ? ${uName} then cfg.users.${uName}.profiles ++ cfg.users.${uName}.features else [ ])
+        optionals (cfg.users ? ${uName}) ([ cfg.users.${uName} ] ++ cfg.users.${uName}.features)
         ++ host.users.${uName}.profiles
         ++ host.users.${uName}.features
       ) (attrNames host.users);
@@ -174,18 +176,24 @@ let
       };
     };
 
-  allDeclaredUnits = attrValues cfg.features ++ attrValues cfg.profiles;
+  allDeclaredUnits =
+    attrValues cfg.features
+    ++ attrValues cfg.profiles
+    ++ attrValues cfg.users
+    ++ concatMap (u: attrValues u.profiles) (attrValues cfg.users);
+
+  unitId = u: "${u.__kind or "feature"}:${u.__name}";
 
   inactiveSinksModules =
     class: activeUnits:
     let
       activeSet = listToAttrs (
         map (u: {
-          name = u.__name;
+          name = unitId u;
           value = true;
         }) activeUnits
       );
-      inactive = filter (u: !(activeSet ? ${u.__name})) allDeclaredUnits;
+      inactive = filter (u: !(activeSet ? ${unitId u})) allDeclaredUnits;
       paths = lib.unique (concatMap (u: u.optionPaths.${class} or [ ]) inactive);
     in
     map (p: {
@@ -207,7 +215,7 @@ let
           sharedUser = cfg.users.${uName} or null;
           hmFeatures = collectFeatures (
             optionals uCfg.receiveHostFeatures (host.profiles ++ host.features)
-            ++ (if sharedUser != null then sharedUser.profiles ++ sharedUser.features else [ ])
+            ++ optionals (sharedUser != null) ([ sharedUser ] ++ sharedUser.features)
             ++ uCfg.profiles
             ++ uCfg.features
           );
@@ -215,7 +223,6 @@ let
         {
           imports =
             map (compileFeatureSlice "homeManager") hmFeatures
-            ++ optional (sharedUser != null) sharedUser.homeManager
             ++ [ uCfg.homeManager ]
             ++ inactiveSinksModules "homeManager" hmFeatures;
         }
@@ -316,120 +323,136 @@ let
     homeManager = deferredOption "Home Manager module for this ${kindDesc}.";
   };
 
+  mkUnitOptions =
+    kind: name: config:
+    osSliceOptions kind
+    // {
+      __kind = mkOption {
+        type = types.str;
+        internal = true;
+        readOnly = true;
+        default = kind;
+      };
+
+      __name = mkOption {
+        type = types.str;
+        internal = true;
+        readOnly = true;
+        default = name;
+      };
+
+      includes = refListOption "Dependent features or profiles pulled in whenever this ${kind} is active.";
+
+      homeManager = deferredOption "Home Manager module slice for this ${kind}.";
+
+      exports = exportsOption "Cross-host export producers keyed by channel: pure data for `gatus`, `homepage`, and `grafana`, deferred NixOS modules for `authelia` and `caddy`.";
+
+      meta = mkOption {
+        type = types.attrsOf types.raw;
+        default = { };
+        description = "Shared metadata published by this ${kind} (ports, URLs, models, palettes, souls, skills).";
+      };
+
+      optionPaths = mkOption {
+        type = types.submodule {
+          options = {
+            nixos = mkOption {
+              type = types.listOf types.str;
+              default = [ ];
+              description = "Dot-separated NixOS option roots owned by this ${kind}; replaced with a no-op sink when inactive.";
+            };
+            darwin = mkOption {
+              type = types.listOf types.str;
+              default = [ ];
+              description = "Dot-separated nix-darwin option roots owned by this ${kind}; replaced with a no-op sink when inactive.";
+            };
+            systemManager = mkOption {
+              type = types.listOf types.str;
+              default = [ ];
+              description = "Dot-separated system-manager option roots owned by this ${kind}; replaced with a no-op sink when inactive.";
+            };
+            homeManager = mkOption {
+              type = types.listOf types.str;
+              default = [ ];
+              description = "Dot-separated Home Manager option roots owned by this ${kind}; replaced with a no-op sink when inactive.";
+            };
+          };
+        };
+        default = { };
+        description = "External option roots declared by this ${kind} so other features can set them without `options ?` guards.";
+      };
+
+      configure = mkOption {
+        type = types.nullOr (types.functionTo types.attrs);
+        default = null;
+        description = "Optional function accepting feature arguments (`(nixfiles.features.<name> arg)`), returning an inline slice record (`nixos`, `homeManager`, `exports`, `includes`, ...).";
+      };
+
+      __functor = mkOption {
+        type = types.raw;
+        internal = true;
+        readOnly = true;
+        default =
+          unitSelf: arg:
+          if config.configure == null then
+            throw "nixfiles.${kind}s.${name}: does not accept arguments (define `configure` on it first)"
+          else
+            let
+              configured = config.configure arg;
+              argTag =
+                if isString arg then
+                  arg
+                else
+                  let
+                    jsonTry = builtins.tryEval (builtins.toJSON arg);
+                  in
+                  if jsonTry.success then
+                    builtins.substring 0 12 (builtins.hashString "sha256" jsonTry.value)
+                  else
+                    "call";
+            in
+            {
+              __kind = kind;
+              __name = "${name}:${argTag}";
+              includes = [ unitSelf ] ++ (configured.includes or [ ]);
+              nixos = configured.nixos or { };
+              darwin = configured.darwin or { };
+              wsl = configured.wsl or { };
+              systemManager = configured.systemManager or { };
+              homeManager = configured.homeManager or { };
+              exports = mapAttrs (_: v: if isFunction v then [ v ] else v) (configured.exports or { });
+              meta = configured.meta or { };
+              optionPaths = { };
+            };
+      };
+    };
+
   mkUnitType =
     kind:
     types.submodule (
       { name, config, ... }:
       {
-        options = osSliceOptions kind // {
-          __kind = mkOption {
-            type = types.str;
-            internal = true;
-            readOnly = true;
-            default = kind;
-          };
-
-          __name = mkOption {
-            type = types.str;
-            internal = true;
-            readOnly = true;
-            default = name;
-          };
-
-          includes = refListOption "Dependent features or profiles pulled in whenever this ${kind} is active.";
-
-          homeManager = deferredOption "Home Manager module slice for this ${kind}.";
-
-          exports = exportsOption "Cross-host export producers keyed by channel: pure data for `gatus`, `homepage`, and `grafana`, deferred NixOS modules for `authelia` and `caddy`.";
-
-          meta = mkOption {
-            type = types.attrsOf types.raw;
-            default = { };
-            description = "Shared metadata published by this ${kind} (ports, URLs, models, palettes, souls, skills).";
-          };
-
-          optionPaths = mkOption {
-            type = types.submodule {
-              options = {
-                nixos = mkOption {
-                  type = types.listOf types.str;
-                  default = [ ];
-                  description = "Dot-separated NixOS option roots owned by this ${kind}; replaced with a no-op sink when inactive.";
-                };
-                darwin = mkOption {
-                  type = types.listOf types.str;
-                  default = [ ];
-                  description = "Dot-separated nix-darwin option roots owned by this ${kind}; replaced with a no-op sink when inactive.";
-                };
-                systemManager = mkOption {
-                  type = types.listOf types.str;
-                  default = [ ];
-                  description = "Dot-separated system-manager option roots owned by this ${kind}; replaced with a no-op sink when inactive.";
-                };
-                homeManager = mkOption {
-                  type = types.listOf types.str;
-                  default = [ ];
-                  description = "Dot-separated Home Manager option roots owned by this ${kind}; replaced with a no-op sink when inactive.";
-                };
-              };
-            };
-            default = { };
-            description = "External option roots declared by this ${kind} so other features can set them without `options ?` guards.";
-          };
-
-          configure = mkOption {
-            type = types.nullOr (types.functionTo types.attrs);
-            default = null;
-            description = "Optional function accepting feature arguments (`(nixfiles.features.<name> arg)`), returning an inline slice record (`nixos`, `homeManager`, `exports`, `includes`, ...).";
-          };
-
-          __functor = mkOption {
-            type = types.raw;
-            internal = true;
-            readOnly = true;
-            default =
-              unitSelf: arg:
-              if config.configure == null then
-                throw "nixfiles.${kind}s.${name}: does not accept arguments (define `configure` on it first)"
-              else
-                let
-                  configured = config.configure arg;
-                  argTag =
-                    if isString arg then
-                      arg
-                    else
-                      let
-                        jsonTry = builtins.tryEval (builtins.toJSON arg);
-                      in
-                      if jsonTry.success then
-                        builtins.substring 0 12 (builtins.hashString "sha256" jsonTry.value)
-                      else
-                        "call";
-                in
-                {
-                  __kind = kind;
-                  __name = "${name}:${argTag}";
-                  includes = [ unitSelf ] ++ (configured.includes or [ ]);
-                  nixos = configured.nixos or { };
-                  darwin = configured.darwin or { };
-                  wsl = configured.wsl or { };
-                  systemManager = configured.systemManager or { };
-                  homeManager = configured.homeManager or { };
-                  exports = mapAttrs (_: v: if isFunction v then [ v ] else v) (configured.exports or { });
-                  meta = configured.meta or { };
-                  optionPaths = { };
-                };
-          };
-        };
+        options = mkUnitOptions kind name config;
       }
     );
 
   featureType = mkUnitType "feature";
   profileType = mkUnitType "profile";
 
-  sharedUserType = types.submodule {
-    options = unitSelectionOptions "user on every host and standalone home that references it";
-  };
+  sharedUserType = types.submodule (
+    { name, config, ... }:
+    {
+      options = mkUnitOptions "user" name config // {
+        features = refListOption "Features active for this user on every host and standalone home that references it.";
+
+        profiles = mkOption {
+          type = types.attrsOf (mkUnitType "user-profile:${name}");
+          default = { };
+          description = "Named per-user profile variants (such as `workstation` or `workspace`) selectable via `hosts.<h>.users.<u>.profiles` or `homes.<n>.profiles`.";
+        };
+      };
+    }
+  );
 
   hostUserType = types.submodule {
     options = unitSelectionOptions "user on this host" // {
@@ -628,7 +651,7 @@ let
     let
       sharedUser = if home.user != null then cfg.users.${home.user} or null else null;
       hmFeatures = collectFeatures (
-        (if sharedUser != null then sharedUser.profiles ++ sharedUser.features else [ ])
+        optionals (sharedUser != null) ([ sharedUser ] ++ sharedUser.features)
         ++ home.profiles
         ++ home.features
       );
@@ -638,7 +661,6 @@ let
       extraSpecialArgs = commonSpecialArgs;
       modules =
         map (compileFeatureSlice "homeManager") hmFeatures
-        ++ optional (sharedUser != null) sharedUser.homeManager
         ++ [
           {
             key = "nixfiles:standalone-home:defaults";
@@ -662,7 +684,7 @@ in
     profiles = mkOption {
       type = types.attrsOf profileType;
       default = { };
-      description = "Cross-class host and user profile bundles (`base`, `server`, `workstation`, `laptop`, `workspace`).";
+      description = "Cross-class machine profile bundles (`base`, `server`, `workstation`, `laptop`).";
     };
 
     features = mkOption {
@@ -674,7 +696,7 @@ in
     users = mkOption {
       type = types.attrsOf sharedUserType;
       default = { };
-      description = "Shared user feature sets and Home Manager modules.";
+      description = "Shared user identities, slices, feature sets, and per-user `profiles` (`modules/users/`).";
     };
 
     hosts = mkOption {

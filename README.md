@@ -22,12 +22,12 @@ personal nixos infrastructure managed with [clan-core](https://docs.clan.lol/). 
 docs/             decision records, runbooks, and hardware notes
 images/           installer and vm base images
 inventory/        clan inventory: machines, tags, service instances and role assignment
-lib/              composition engine: features, hosts, domains
+lib/              composition engine, network schema, secret-bunker integration
 machines/<name>/  host-local composition, hardware, disks (unmanaged devices in machines/devices.nix)
 modules/
   features/       nixos and home-manager features: services, cli, desktop, hardware, boot, llm
-  profiles/       base, server, workstation, laptop, workspace
-  users/          shared user identities
+  profiles/       machine profiles: base, server, workstation, laptop
+  users/          shared user identities and per-user profiles (workstation, workspace)
   clan-services/  reusable clan services with roles and vars
   dev/            devshells, formatting, checks, ci effects
 openwrt/          router and access point config, rendered to uci
