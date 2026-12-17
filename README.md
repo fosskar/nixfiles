@@ -27,7 +27,7 @@ machines/<name>/  host-local composition, hardware, disks (unmanaged devices in 
 modules/
   features/       nixos and home-manager features: services, cli, desktop, hardware, boot, llm
   profiles/       machine profiles: base, server, workstation, laptop
-  users/          shared user identities and per-user profiles (workstation, workspace)
+  users/          shared user identities and variants (workstation, workspace)
   clan-services/  reusable clan services with roles and vars
   dev/            devshells, formatting, checks, ci effects
 openwrt/          router and access point config, rendered to uci

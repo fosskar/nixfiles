@@ -1,9 +1,10 @@
 { nixfiles, ... }:
 {
-  nixfiles.users.simon.profiles.workstation = {
+  nixfiles.users.simon.workstation = {
     includes = [
       nixfiles.features.cursor
       nixfiles.features.editorconfig
+      nixfiles.features.element
       nixfiles.features.ghostty
       nixfiles.features.gtk
       nixfiles.features.herdr-app

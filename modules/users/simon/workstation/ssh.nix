@@ -1,5 +1,5 @@
 {
-  nixfiles.users.simon.profiles.workstation.homeManager = _: {
+  nixfiles.users.simon.workstation.homeManager = _: {
     programs.ssh = {
       # Public DNS hits gateway; reach nixworker's knot sshd directly over NetBird.
       settings."knot.fosskar.eu" = {

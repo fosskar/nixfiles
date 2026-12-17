@@ -1,5 +1,5 @@
 {
-  nixfiles.users.simon.profiles.workspace.homeManager = {
+  nixfiles.users.simon.workspace.homeManager = {
     xdg.userDirs = {
       enable = true;
       createDirectories = true;

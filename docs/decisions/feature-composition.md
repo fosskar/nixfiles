@@ -19,7 +19,8 @@ the previous `flake.modules.<class>.<name>` layout (the `flake-parts.flakeModule
 
 `lib/features.nix` declares four top-level `nixfiles` collections in `flake-parts` (also exposed at `flake.nixfiles` for inspection):
 
-1. **`nixfiles.features.<name>`**: a cross-class feature unit. feature modules live in `modules/features/`, and feature names use kebab-case matching their file or directory name (`nixfiles.features.stt-server` in `modules/features/services/stt-server.nix`); `nixfiles.profiles.<name>` (`modules/profiles/`) bundles features into machine profiles (`base`, `server`, `workstation`, `laptop`) assigned through `hosts.<h>.profiles`.
+1. **`nixfiles.features.<name>`**: a cross-class feature unit. feature modules live in `modules/features/`, and feature names use kebab-case matching their file or directory name (`nixfiles.features.stt-server` in `modules/features/services/stt-server.nix`); `nixfiles.profiles.<name>` (`modules/profiles/`) bundles features into machine profiles (`base`, `server`, `workstation`, `laptop`) listed in `hosts.<h>.features`.
+   - nested sub-units: any feature or user can define nested sub-features (`nixfiles.features.gaming.steam`, `nixfiles.users.simon.workstation`). a sub-unit stays inactive until a target lists it in `includes` or `features`.
    - `includes`: list of dependent features (feature records or feature names). resolved as a DAG.
    - class slots (`lib.types.deferredModule`, defaulting to `{ }`): `nixos`, `darwin`, `wsl`, `systemManager`, `homeManager`. multiple files can define the same feature. `deferredModule` merges all contributions and preserves per-file locations in error traces.
    - `exports.<channel>`: producers exported across hosts (a static list or a `host: [ ... ]` function, merged as a list across contributing files). `gatus`, `homepage`, and `grafana` entries are pure data. `authelia` and `caddy` entries are deferred NixOS modules that the authelia and caddy hosts import.
@@ -32,20 +33,20 @@ the previous `flake.modules.<class>.<name>` layout (the `flake-parts.flakeModule
    - `includes`: other features or user records included for `<user>`.
    - OS slices (`nixos` and the other class slots): user-level OS configuration for hosts where `<user>` is present.
    - `homeManager`: shared `deferredModule` for `<user>`.
-   - `profiles.<name>`: named per-user profile variants (`nixfiles.users.simon.profiles.{workstation,workspace}`) selected in `hosts.<h>.users.<u>.profiles` or `homes.<n>.profiles`.
+   - nested sub-units: user variants (`nixfiles.users.simon.{workstation,workspace}`) defined directly on the user and selected in `hosts.<h>.users.<u>.features` or `homes.<n>.features`. there is no separate `profiles` list.
 
 3. **`nixfiles.hosts.<host>`**: an OS target or addressed device (`machines/<host>/host.nix`, `openwrt/devices/<device>/host.nix`, or unmanaged appliances in `machines/devices.nix`). `machines/*.nix`, `machines/*/host.nix`, and `openwrt/devices/*/host.nix` are auto-loaded.
    - `system`: platform string (default `"x86_64-linux"`).
    - `class`: `"nixos"` (default), `"darwin"`, `"wsl"`, `"systemManager"`, `"openwrt"`, or `"device"`. `openwrt` and `device` hosts set `clan = false` and define only addresses.
    - `clan`: boolean (default `true`). controls whether the resolved OS module hands off to `flake.clan.machines.<host>` or builds a standalone flake output directly.
-   - `lan`, `srv`, `wan`, `wan6`: optional host addresses, read directly as `nixfiles.hosts.<host>.*`.
-   - `features`: host-level features.
+   - `lan`, `lanInterface`, `srv`, `wan`, `wan6`: optional host addresses and the LAN interface, read directly as `nixfiles.hosts.<host>.*`.
+   - `features`: host-level features and machine profiles.
    - `nixos`, `darwin`, `wsl`, `systemManager`: host-local `deferredModule` overrides.
    - `exports.<channel>`: host-local export entries. a host also forwards here the exports of features that a clan service role imports on it, since those features are not in `hosts.<h>.features`.
-   - `users.<user>`: per-host user assignment (`profiles`, `features`, `homeManager`, and `receiveHostFeatures`, defaulting to `true`). allows the same OS account (`simon`) to receive a GUI workstation profile on `desktop` and `laptop` and a headless remote-workspace profile on `nixworker`, while keeping multi-user isolation when more than one user exists on a host.
+   - `users.<user>`: per-host user assignment (`features`, `homeManager`, and `receiveHostFeatures`, defaulting to `true`). `features` holds features and user variants in one list. the assignment allows the same OS account (`simon`) to receive a GUI workstation profile on `desktop` and `laptop` and a headless remote-workspace profile on `nixworker`, while keeping multi-user isolation when more than one user exists on a host.
 
 4. **`nixfiles.homes.<name>`**: standalone home-manager target (such as `"simon@ubuntu"` on a non-NixOS machine), producing `flake.homeConfigurations.<name>`.
-   - `system`, `username`, `homeDirectory`, `stateVersion`, `profiles`, `features`, `homeManager`.
+   - `system`, `username`, `homeDirectory`, `stateVersion`, `features`, `homeManager`. `features` holds features and user variants in one list.
 
 ### class routing and deduplication
 
@@ -100,7 +101,7 @@ clan integration is a thin edge rather than a structural dependency of feature m
 - `lib/features.nix`: `nixfiles.{features,users,hosts,homes,exports}` schema, target resolvers, `machines/*.nix`, `machines/*/host.nix`, and `openwrt/devices/*/host.nix` loader, and `flake.clan.machines` / standalone output wiring.
 - `lib/network.nix`: `nixfiles.{domains,lanAddress,netbirdHost}`.
 - `lib/secret-bunker.nix`: `secret-bunker` clan vars store wiring, `bunker` and `bunker-creds` host modules, and backup hook.
-- `machines/<host>/host.nix`: per-machine `nixfiles.hosts.<host>` composition (profile, features, user profile assignment, network addresses).
+- `machines/<host>/host.nix`: per-machine `nixfiles.hosts.<host>` composition (profile, features, user variant assignment, network addresses).
 - `machines/devices.nix`: unmanaged `class = "device"` appliance addresses and homepage tiles.
 - `openwrt/devices/<device>/host.nix`: `class = "openwrt"` address data for the router and AP.
 - `modules/clan-services/<service>/<service>.nix`: direct `flake.clan.modules.<service>` definitions.

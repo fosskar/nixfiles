@@ -1,5 +1,5 @@
 {
-  nixfiles.users.simon.profiles.workstation.homeManager =
+  nixfiles.features.element.homeManager =
     { lib, pkgs, ... }:
     let
       element = pkgs.symlinkJoin {
@@ -27,6 +27,11 @@
         };
         Service.ExecStart = lib.getExe' element "element-desktop";
         Install.WantedBy = [ "graphical-session.target" ];
+      };
+
+      programs.umbriel.settings.keybinds."Mod+Y" = {
+        action = "spawn focus-or-spawn Element element-desktop";
+        repeat = false;
       };
     };
 }

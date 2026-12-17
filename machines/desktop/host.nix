@@ -3,9 +3,8 @@
   nixfiles.hosts.desktop = {
     lan = "192.168.10.100";
 
-    profiles = [ nixfiles.profiles.workstation ];
-
     features = [
+      nixfiles.profiles.workstation
       nixfiles.features.btrfs
       nixfiles.features.preservation
       nixfiles.features.systemd-boot
@@ -21,7 +20,6 @@
       nixfiles.features.noctalia-greeter
       nixfiles.features.yubikey-gpg-ssh
       nixfiles.features.yubikey-u2f
-      (nixfiles.features.static-lan { networkmanager = "lan"; })
       (nixfiles.features.displays {
         profile = "desktop";
         umbriel = true;
@@ -63,46 +61,21 @@
     };
 
     users.simon = {
-      profiles = [ nixfiles.users.simon.profiles.workstation ];
-
       features = [
+        nixfiles.users.simon.workstation
         nixfiles.features.voice-assistant
         (nixfiles.features.herdr-core { machines = [ "workspace" ]; })
       ];
 
       homeManager =
-        {
-          lib,
-          osConfig,
-          pkgs,
-          ...
-        }:
+        { pkgs, ... }:
         {
           home.packages = [
             pkgs.protonmail-bridge
             pkgs.teamspeak6-client
           ];
 
-          # after noctalia.service (Type=notify), so the tray watcher exists when steam registers its icon
-          systemd.user.services.steam = {
-            Unit = {
-              Description = "Steam";
-              PartOf = [ "graphical-session.target" ];
-              After = [
-                "graphical-session.target"
-                "noctalia.service"
-              ];
-            };
-            Service.ExecStart = "${lib.getExe' osConfig.programs.steam.package "steam"} -silent";
-            Install.WantedBy = [ "graphical-session.target" ];
-          };
-
           programs.umbriel.settings = {
-            keybinds."Mod+S" = {
-              action = "spawn focus-or-spawn steam steam";
-              repeat = false;
-            };
-
             workspace = [
               {
                 name = "main";
@@ -118,7 +91,6 @@
               {
                 match.app_id = [
                   "^element-desktop$"
-                  "^WebCord$"
                   "^steam$"
                 ];
                 default_workspace = "chat";

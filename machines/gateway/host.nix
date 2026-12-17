@@ -4,9 +4,8 @@
     wan = "138.201.155.21";
     wan6 = "2a01:4f8:c17:b207::1";
 
-    profiles = [ nixfiles.profiles.server ];
-
     features = [
+      nixfiles.profiles.server
       nixfiles.features.btrfs
       nixfiles.features.preservation
       nixfiles.features.grub
