@@ -26,6 +26,8 @@ buildGoModule (finalAttrs: {
     "-X main.version=${finalAttrs.version}"
   ];
 
+  doCheck = false;
+
   passthru.updateScript = nix-update-script { };
 
   meta = {

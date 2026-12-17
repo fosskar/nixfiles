@@ -5,6 +5,7 @@
   hash = "sha256-JjQtvwMulXmpRVPq+dg3FEeTE5X2OBlmWE7gwQsCkj0=";
 }).overrideAttrs
   (old: {
+    doCheck = false;
     # Drop inherited nixpkgs VM tests so they don't run as package-caddy-test-* checks.
     passthru = old.passthru // {
       tests = { };

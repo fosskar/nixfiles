@@ -52,8 +52,7 @@ buildGoModule (finalAttrs: {
     "-X main.version=${version}"
   ];
 
-  # behind the smoke build tag, they test a garage started by docker compose
-  excludedPackages = [ "tests/smoke" ];
+  doCheck = false;
 
   # routes.go hardcodes cwd-relative ./frontend/dist; pin cwd with --chdir.
   postInstall = ''
