@@ -11,7 +11,6 @@ let
     any
     attrNames
     attrValues
-    concatLists
     concatMap
     concatMapStringsSep
     concatStringsSep
@@ -58,7 +57,6 @@ let
     includes = true;
     features = true;
     profile = true;
-    ports = true;
     exports = true;
     meta = true;
     optionPaths = true;
@@ -244,7 +242,6 @@ let
       homeManager = configured.homeManager or { };
       hjem = configured.hjem or { };
       exports = mapAttrs (_: v: if isFunction v then [ v ] else v) (configured.exports or { });
-      ports = configured.ports or [ ];
       meta = configured.meta or { };
       optionPaths = { };
     };
@@ -500,38 +497,6 @@ let
       optionals uCfg.receiveHostFeatures (hostRoots host) ++ userRoots uName uCfg.profile uCfg.features
     );
 
-  normalizePort = p: if builtins.isInt p then "${toString p}/tcp" else p;
-
-  checkPorts =
-    hostName: units:
-    let
-      unitPorts =
-        u:
-        let
-          norm = map normalizePort (u.ports or [ ]);
-        in
-        if length norm != length (unique norm) then
-          throw "nixfiles (${hostName}): duplicate port in ${u.__kind} '${u.__name}'"
-        else
-          norm;
-      # a `:configure` unit shares its owner with the base unit
-      claims = concatMap (
-        u:
-        map (p: {
-          ${p} = [ (unitLabel u) ];
-        }) (unitPorts u)
-      ) units;
-      byPort = lib.zipAttrsWith (_: vs: unique (concatLists vs)) claims;
-      collisions = filterAttrs (_: owners: length owners >= 2) byPort;
-      first = head (attrNames collisions);
-    in
-    if collisions != { } then
-      throw "nixfiles.hosts.${hostName}: port collision on ${first} between ${
-        concatStringsSep " and " collisions.${first}
-      }"
-    else
-      true;
-
   evalExportEntries =
     hostCtx: entries: concatMap (entry: if isFunction entry then entry hostCtx else [ entry ]) entries;
 
@@ -682,7 +647,6 @@ let
     let
       hostCtx = hostContextFor hostName host;
       osFeatures = activeFeaturesForHost host;
-      portCheck = checkPorts hostName osFeatures;
       isDarwin = host.class == "darwin";
       nixosOrWsl = host.class == "nixos" || host.class == "wsl";
       hmUserNames = attrNames (usersWithClass "homeManager" host.users);
@@ -698,22 +662,20 @@ let
         ++ optional (host.users != { }) (resolveHostUsersModule hostName host);
       osClass = if nixosOrWsl then "nixos" else host.class;
     in
-    builtins.seq portCheck (
-      if host.class == "openwrt" || host.class == "device" then
-        { }
-      else
-        {
-          key = "nixfiles:host:${hostName}:${host.class}";
-          _module.args.host = hostCtx;
-          imports =
-            map (compileFeatureSlice osClass) osFeatures
-            ++ optionals (host.class == "wsl") (map (compileFeatureSlice "wsl") osFeatures)
-            ++ [ host.${osClass} ]
-            ++ optional (host.class == "wsl") host.wsl
-            ++ optionals (osClass != "systemManager") usersModules
-            ++ inactiveSinksModules osClass osFeatures;
-        }
-    );
+    if host.class == "openwrt" || host.class == "device" then
+      { }
+    else
+      {
+        key = "nixfiles:host:${hostName}:${host.class}";
+        _module.args.host = hostCtx;
+        imports =
+          map (compileFeatureSlice osClass) osFeatures
+          ++ optionals (host.class == "wsl") (map (compileFeatureSlice "wsl") osFeatures)
+          ++ [ host.${osClass} ]
+          ++ optional (host.class == "wsl") host.wsl
+          ++ optionals (osClass != "systemManager") usersModules
+          ++ inactiveSinksModules osClass osFeatures;
+      };
 
   deferredOption =
     description:
@@ -777,12 +739,6 @@ let
       homeManager = deferredOption "Home Manager module slice for this ${kind}.";
 
       hjem = deferredOption "Hjem user module slice for this ${kind}.";
-
-      ports = mkOption {
-        type = types.listOf (types.either types.port types.str);
-        default = [ ];
-        description = "Host ports claimed by this ${kind} (TCP port numbers like `8091` or strings like `\"51821/udp\"`), checked for per-host collisions across active features.";
-      };
 
       includes = mkOption {
         type = types.attrsOf types.raw;
@@ -1175,7 +1131,7 @@ in
     features = mkOption {
       type = types.attrsOf featureType;
       default = { };
-      description = "Cross-class feature definitions (`nixos`, `darwin`, `wsl`, `systemManager`, `homeManager`, `hjem`, `includes`, `exports`, `ports`).";
+      description = "Cross-class feature definitions (`nixos`, `darwin`, `wsl`, `systemManager`, `homeManager`, `hjem`, `includes`, `exports`).";
     };
 
     users = mkOption {
@@ -1201,6 +1157,26 @@ in
       readOnly = true;
       default = aggregatedExports;
       description = "Aggregated cross-host exports keyed by channel: pure data for `gatus`, `homepage`, and `grafana`, deferred NixOS modules for `authelia` and `caddy`.";
+    };
+
+    _internal = mkOption {
+      type = types.raw;
+      internal = true;
+      readOnly = true;
+      default = {
+        inherit
+          activeFeaturesForHost
+          activeUnitsForHostUser
+          includeUnits
+          noSkip
+          perHostExports
+          profileChainForHost
+          selectionUnits
+          subUnitsOf
+          unitLabel
+          ;
+      };
+      description = "Read-only resolution helpers for `lib/inspect.nix`.";
     };
   };
 

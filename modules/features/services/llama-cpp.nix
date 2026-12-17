@@ -9,7 +9,6 @@ let
 in
 {
   nixfiles.features.llama-cpp = {
-    ports = [ listenPort ];
     exports.grafana = [
       {
         dashboards = [

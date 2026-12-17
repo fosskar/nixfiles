@@ -7,7 +7,6 @@ in
 {
 
   nixfiles.features.tts-server = {
-    ports = [ port ];
     meta = { inherit port url model; };
 
     exports.gatus = [

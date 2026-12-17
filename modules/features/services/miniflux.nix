@@ -8,7 +8,6 @@ let
 in
 {
   nixfiles.features.miniflux = {
-    ports = [ listenPort ];
     exports.homepage = [
       {
         "apps" = [

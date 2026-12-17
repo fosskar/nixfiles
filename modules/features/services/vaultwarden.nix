@@ -8,7 +8,6 @@ let
 in
 {
   nixfiles.features.vaultwarden = {
-    ports = [ listenPort ];
     exports.homepage = [
       {
         "apps" = [
