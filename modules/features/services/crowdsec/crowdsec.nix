@@ -17,7 +17,6 @@
     {
       config,
       lib,
-      options,
       pkgs,
       ...
     }:
@@ -154,8 +153,7 @@
               ;
           })
         ];
-      }
-      // lib.optionalAttrs (options ? preservation) {
+
         preservation.preserveAt."/persist".directories = [
           {
             directory = "/var/lib/crowdsec";

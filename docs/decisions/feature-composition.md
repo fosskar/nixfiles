@@ -1,6 +1,6 @@
 # local feature composition (`nixfiles.features`)
 
-this repo composes system and user configuration through a repo-local `flake-parts` module (`modules/nixfiles/features.nix`) under the `nixfiles.*` namespace (`nixfiles.features`, `nixfiles.profiles`, `nixfiles.hosts`, `nixfiles.users`, `nixfiles.homes`), replacing `flake-parts.flakeModules.modules` (`flake.modules.<class>.<name>`) and clan's `importer` profile instances.
+this repo composes system and user configuration through a repo-local `flake-parts` module (`lib/features.nix`) under the `nixfiles.*` namespace (`nixfiles.features`, `nixfiles.profiles`, `nixfiles.hosts`, `nixfiles.users`, `nixfiles.homes`), replacing `flake-parts.flakeModules.modules` (`flake.modules.<class>.<name>`) and clan's `importer` profile instances.
 
 scope: covers `nixfiles.{features,hosts,users,homes}`, cross-host exports (homepage tiles, gatus endpoints, grafana dashboards and alert rules, authelia OIDC clients, and caddy vhosts), and the handoff boundary to `clan-core`. clan remains responsible for `vars` (`secret-bunker`), ssh/deployment commands, and multi-host stateful services in `inventory/` and `modules/clan-services/`.
 
@@ -17,13 +17,15 @@ the previous `flake.modules.<class>.<name>` layout (the `flake-parts.flakeModule
 
 ### schema
 
-`modules/nixfiles/features.nix` declares four top-level `nixfiles` collections in `flake-parts` (also exposed at `flake.nixfiles` for inspection):
+`lib/features.nix` declares four top-level `nixfiles` collections in `flake-parts` (also exposed at `flake.nixfiles` for inspection):
 
 1. **`nixfiles.features.<name>`**: a cross-class feature unit. feature modules live in `modules/features/`, and feature names use kebab-case matching their file or directory name (`nixfiles.features.stt-server` in `modules/features/services/stt-server.nix`); `nixfiles.profiles.<name>` (`modules/profiles/`) bundles features into host and user profiles (`base`, `server`, `workstation`, `laptop`, `workspace`) assigned through `hosts.<h>.profiles` and `hosts.<h>.users.<u>.profiles`.
    - `includes`: list of dependent features (feature records or feature names). resolved as a DAG.
    - class slots (`lib.types.deferredModule`, defaulting to `{ }`): `nixos`, `darwin`, `wsl`, `systemManager`, `homeManager`. multiple files can define the same feature. `deferredModule` merges all contributions and preserves per-file locations in error traces.
    - `exports.<channel>`: producers exported across hosts (a static list or a `host: [ ... ]` function, merged as a list across contributing files). `gatus`, `homepage`, and `grafana` entries are pure data. `authelia` and `caddy` entries are deferred NixOS modules that the authelia and caddy hosts import.
    - `meta`: feature-owned shared data read by other modules, such as `nixfiles.features.llm.meta.{skills,souls}`, palettes and fonts on `nixfiles.features.theme.meta`, and connection data published by service features.
+   - `optionPaths.<class>`: external option roots the feature declares for `nixos`, `darwin`, `systemManager`, or `homeManager` (such as `"preservation"`, `"programs.umbriel"`, `"llm"`). on targets where the feature is inactive, `lib/features.nix` declares each root with `lib.mkSinkUndeclaredOptions`, which accepts and discards definitions. third-party flake module imports stay inside their feature files, and consumers set those options directly without `options ?` guards.
+   - `configure`: optional `arg: { ... }` function that takes feature arguments and returns feature attributes. the feature record defines `__functor`, so `(nixfiles.features.<name> arg)` in `features = [ ... ]` passes feature arguments inline, and bare `nixfiles.features.<name>` still works without arguments.
 
 2. **`nixfiles.users.<user>`**: shared user defaults applied wherever `<user>` is present on a host.
    - `profiles`: profiles included for `<user>` across all hosts and standalone homes.
@@ -67,7 +69,7 @@ feature graph traversal, user routing, and `nixfiles.exports.<channel>` resoluti
 
 ### shared data and module arguments
 
-- `modules/nixfiles/network.nix` defines `nixfiles.domains` (`local`, `public`, `acmeEmail`), `nixfiles.lanAddress`, and `nixfiles.netbirdHost`.
+- `lib/network.nix` defines `nixfiles.domains` (`local`, `public`, `acmeEmail`), `nixfiles.lanAddress`, and `nixfiles.netbirdHost`.
 - `nixfiles` is passed to every module class (`flake-parts`, NixOS, home-manager, OpenWrt, inventory, clan services) through `_module.args` or `specialArgs`, so modules take `{ nixfiles, ... }:` instead of reading `self` or `config.flake`.
 
 ### clan boundary
@@ -88,13 +90,13 @@ clan integration is a thin edge rather than a structural dependency of feature m
 
 ## accepted tradeoffs
 
-- **local composition glue to maintain**: we own `modules/nixfiles/features.nix` instead of delegating to an upstream framework, trading community docs for full control and stability on top of standard `nixpkgs.lib` (`submodule`, `deferredModule`, module `key`).
+- **local composition glue to maintain**: we own `lib/features.nix` instead of delegating to an upstream framework, trading community docs for full control and stability on top of standard `nixpkgs.lib` (`submodule`, `deferredModule`, module `key`).
 - **no LSP go-to-definition on `nixfiles.features.<name>`**: attribute references resolve through `flake-parts` module merging rather than literal `./path.nix` imports, so finding a feature uses text search (`features.<name>`) instead of file-path links.
 
 ## repo wiring
 
-- `modules/nixfiles/features.nix`: `nixfiles.{features,users,hosts,homes,exports}` schema, target resolvers, `machines/*.nix`, `machines/*/host.nix`, and `openwrt/devices/*/host.nix` loader, and `flake.clan.machines` / standalone output wiring.
-- `modules/nixfiles/network.nix`: `nixfiles.{domains,lanAddress,netbirdHost}`.
+- `lib/features.nix`: `nixfiles.{features,users,hosts,homes,exports}` schema, target resolvers, `machines/*.nix`, `machines/*/host.nix`, and `openwrt/devices/*/host.nix` loader, and `flake.clan.machines` / standalone output wiring.
+- `lib/network.nix`: `nixfiles.{domains,lanAddress,netbirdHost}`.
 - `machines/<host>/host.nix`: per-machine `nixfiles.hosts.<host>` composition (profile, features, user profile assignment, network addresses).
 - `machines/devices.nix`: unmanaged `class = "device"` appliance addresses and homepage tiles.
 - `openwrt/devices/<device>/host.nix`: `class = "openwrt"` address data for the router and AP.

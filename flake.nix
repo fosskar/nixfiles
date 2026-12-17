@@ -221,6 +221,7 @@
         ./openwrt/flake-module.nix
         ./packages/flake-module.nix
         ./templates/flake-module.nix
+        (inputs.import-tree ./lib)
         (inputs.import-tree ./modules)
         (inputs.import-tree ./inventory)
       ];

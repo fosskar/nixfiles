@@ -3,7 +3,6 @@
     {
       config,
       lib,
-      options,
       pkgs,
       ...
     }:
@@ -196,8 +195,7 @@
             done
           '';
         };
-      }
-      // lib.optionalAttrs (options ? preservation) {
+
         preservation.preserveAt."/persist".directories = [
           {
             directory = "/var/lib/vdirsyncer";

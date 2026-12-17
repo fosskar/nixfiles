@@ -41,7 +41,6 @@ in
       {
         config,
         lib,
-        options,
         pkgs,
         ...
       }:
@@ -460,8 +459,7 @@ in
               mode = "0750";
             };
           };
-        }
-        // lib.optionalAttrs (options ? preservation) {
+
           # persist only opencloud.yaml so /etc/opencloud overlay files stay visible
           preservation.preserveAt."/persist".files = [
             {

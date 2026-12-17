@@ -36,7 +36,6 @@ in
       {
         config,
         lib,
-        options,
         pkgs,
         ...
       }:
@@ -255,8 +254,7 @@ in
               fi
             '';
           };
-        }
-        // lib.optionalAttrs (options ? preservation) {
+
           preservation.preserveAt."/persist".directories = [
             {
               directory = dataDir;

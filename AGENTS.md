@@ -11,7 +11,7 @@
 
 ## architecture
 
-- feature modules export reusable features through `nixfiles.features.<name>` (`modules/nixfiles/features.nix`, see `docs/decisions/feature-composition.md`)
+- feature modules export reusable features through `nixfiles.features.<name>` (`lib/features.nix`, see `docs/decisions/feature-composition.md`)
 - feature names use kebab-case matching their file or directory name (`nixfiles.features.stt-server` in `modules/features/services/stt-server.nix`)
 - `nixfiles.hosts.<machine>` (`machines/<machine>/host.nix`), imports, and clan roles are composition edges
 - keep imports unconditional; guard conditional configuration instead
@@ -28,7 +28,7 @@ Source routing:
 - host-local composition and hardware: `machines/<machine>/`
 - clan inventory and role assignment: `inventory/`
 - reusable clan services: `modules/clan-services/<service>/<service>.nix`
-- composition engine and network schema: `modules/nixfiles/`
+- composition engine and network schema: `lib/`
 - devshells, formatting, checks, and ci effects: `modules/dev/`
 - local packages: `packages/<name>/package.nix`; exposed as flake package `<name>` and `pkgs.local.<name>`
 - new service scaffold: `templates/service/`
@@ -38,13 +38,15 @@ Non-obvious areas:
 
 - clan services export directly through `flake.clan.modules.<service>`
 - machine and device IPs live on `nixfiles.hosts.<name>.{lan,srv,wan,wan6}`: NixOS hosts in `machines/<machine>/host.nix` (`class = "nixos"`, `clan = true`), OpenWrt hosts in `openwrt/devices/{router,ap}/host.nix` (`class = "openwrt"`, `clan = false`), and unmanaged hardware appliances in `machines/devices.nix` (`class = "device"`, `clan = false`)
-- `modules/nixfiles/network.nix` defines `nixfiles.domains`, `nixfiles.lanAddress`, and `nixfiles.netbirdHost`
+- `lib/network.nix` defines `nixfiles.domains`, `nixfiles.lanAddress`, and `nixfiles.netbirdHost`
 - every module context (`flake-parts`, NixOS, home-manager, OpenWrt, inventory, clan services) receives `nixfiles` as a module argument
 - `modules/features/llm/AGENTS.md` is the user-global agent instruction file installed for pi, omp, claude-code, codex, and opencode; it does not scope `modules/features/llm/`
 - `modules/features/llm/` owns agent tooling, souls, and `pi-pack` wiring; both `pi` and `omp` contribute to `nixfiles.features.llm` and install applicable `pi-pack` extensions
 - feature-owned shared metadata is defined on `nixfiles.features.<name>.meta`: `nixfiles.features.llm.meta.{skills,souls}` exposes skills and souls to consumers such as Hermes, `nixfiles.features.theme.meta` (`modules/features/desktop/theme.nix`) exposes palettes and fonts, and service features publish shared connection data on `.meta`
 - a tool feature contributes its agent skill through the home-manager option `llm.externalSkills` in the module that installs the tool; `modules/features/llm/skills/default.nix` keeps only `nixbot-cli`, which the devshell installs
 - OpenWrt configuration belongs in `openwrt/`, not on the device
+- `nixfiles.features.<name>.optionPaths.{nixos,darwin,systemManager,homeManager}` declares external option roots (`"preservation"`, `"programs.umbriel"`, `"llm"`); `lib/features.nix` stubs them with `lib.mkSinkUndeclaredOptions` on targets where the feature is inactive, so other features set them directly without `options ?` guards
+- a feature that accepts feature arguments defines `configure = arg: { ... };`; call it inline as `(nixfiles.features.<name> arg)` in `features = [ ... ]`, or list it bare to use it without arguments
 
 ## clan
 
@@ -72,7 +74,7 @@ Services declare their own dashboard tile, health check, and reverse proxy defau
 
 ## domains
 
-- `modules/nixfiles/network.nix` defines `nixfiles.domains` (`local = "nx3.eu"`, `public = "fosskar.eu"`, `acmeEmail`)
+- `lib/network.nix` defines `nixfiles.domains` (`local = "nx3.eu"`, `public = "fosskar.eu"`, `acmeEmail`)
 - all module contexts read `nixfiles.domains` via `{ nixfiles, ... }:`
 - there is no `config.domains`
 

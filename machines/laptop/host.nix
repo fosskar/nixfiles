@@ -38,10 +38,10 @@
       };
 
     users.simon = {
+      features = [ (nixfiles.features.herdr-core { machines = [ "workspace" ]; }) ];
+
       homeManager = {
         imports = [ ./displays.nix ];
-
-        programs.herdr-core.machines = [ "workspace" ];
       };
     };
   };

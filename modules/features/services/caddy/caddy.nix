@@ -17,7 +17,6 @@
       {
         config,
         lib,
-        options,
         pkgs,
         ...
       }:
@@ -94,8 +93,7 @@
             RuntimeDirectory = "caddy";
             RuntimeDirectoryMode = "0700";
           };
-        }
-        // lib.optionalAttrs (options ? preservation) {
+
           preservation.preserveAt."/persist".directories = [
             {
               directory = "/var/lib/caddy";

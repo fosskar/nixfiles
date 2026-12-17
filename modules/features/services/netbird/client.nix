@@ -3,7 +3,6 @@
     {
       config,
       lib,
-      options,
       pkgs,
       ...
     }:
@@ -112,8 +111,7 @@
             XDG_CONFIG_HOME = config.services.netbird.clients.default.dir.state;
           };
         };
-      }
-      // lib.optionalAttrs (options ? preservation) {
+
         preservation.preserveAt."/persist".directories = lib.mapAttrsToList (
           _name: client:
           if client.hardened then
