@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.traefikGeoblock =
+  nixfiles.features.traefikGeoblock.nixos =
     { pkgs, ... }:
     let
       moduleName = "github.com/PascalMinder/geoblock";

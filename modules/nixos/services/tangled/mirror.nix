@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.tangledMirror =
+  nixfiles.features.tangledMirror.nixos =
     {
       flake-self,
       config,

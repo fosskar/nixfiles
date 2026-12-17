@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.systemdEmailAlerts =
+  nixfiles.features.systemdEmailAlerts.nixos =
     {
       flake-self,
       config,

@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.clamav =
+  nixfiles.features.clamav.nixos =
     { pkgs, ... }:
     {
       environment.systemPackages = [ pkgs.clamav ];

@@ -5,7 +5,7 @@
     url = "http://127.0.0.1:${toString config.flake.sandServer.port}";
   };
 
-  flake.modules.nixos.sandServer =
+  nixfiles.features.sandServer.nixos =
     {
       flake-self,
       inputs,

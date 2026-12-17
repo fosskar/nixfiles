@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.arrStack =
+  nixfiles.features.arrStack.nixos =
     {
       flake-self,
       config,

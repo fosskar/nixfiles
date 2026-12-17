@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.gatus =
+  nixfiles.features.gatus.nixos =
     {
       flake-self,
       config,

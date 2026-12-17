@@ -1,7 +1,4 @@
-{ config, nixfiles, ... }:
-let
-  legacy = config.flake.modules.nixos;
-in
+{ nixfiles, ... }:
 {
   nixfiles.hosts.nixbox = {
     lan = "192.168.20.200";
@@ -18,50 +15,50 @@ in
       nixfiles.features.podman
       nixfiles.features.talosVm
       nixfiles.features.mcp
+      nixfiles.features.arrStack
+      nixfiles.features.authelia
+      nixfiles.features.bentopdf
+      nixfiles.features.buzzRelay
+      nixfiles.features.caddy
+      nixfiles.features.clamav
       nixfiles.features.convertx
+      nixfiles.features.dawarich
+      nixfiles.features.gatus
+      nixfiles.features.homeAssistantProxy
+      nixfiles.features.homepage
+      nixfiles.features.immich
+      nixfiles.features.itTools
+      nixfiles.features.kiwix
+      nixfiles.features.larapaper
+      nixfiles.features.llamaCpp
+      nixfiles.features.lldap
+      nixfiles.features.matrix
+      nixfiles.features.matrixAlertHook
+      nixfiles.features.meilisearch
+      nixfiles.features.microbin
+      nixfiles.features.miniflux
+      nixfiles.features.msmtp
+      nixfiles.features.netbirdAuthelia
+      nixfiles.features.nixbotOidc
+      nixfiles.features.opencloud
+      nixfiles.features.postgresql
+      nixfiles.features.protomaps
+      nixfiles.features.routerMonitoring
+      nixfiles.features.searxng
+      nixfiles.features.silo
+      nixfiles.features.smtp
+      nixfiles.features.sttServer
+      nixfiles.features.tinyauth
+      nixfiles.features.ttsServer
+      nixfiles.features.vaultwarden
+      nixfiles.features.vdirsyncer
+      nixfiles.features.website
     ];
 
     nixos =
       { lib, pkgs, ... }:
       {
         imports = [
-          legacy.arrStack
-          legacy.buzzRelay
-          legacy.caddy
-          legacy.matrix
-          legacy.matrixAlertHook
-          legacy.dawarich
-          legacy.opencloud
-          legacy.clamav
-          legacy.searxng
-          legacy.lldap
-          legacy.authelia
-          legacy.tinyauth
-          legacy.nixbotOidc
-          legacy.immich
-          legacy.llamaCpp
-          legacy.itTools
-          legacy.vaultwarden
-          legacy.bentopdf
-          legacy.protomaps
-          legacy.postgresql
-          legacy.homepage
-          legacy.homeAssistantProxy
-          legacy.smtp
-          legacy.gatus
-          legacy.msmtp
-          legacy.miniflux
-          legacy.netbirdAuthelia
-          legacy.website
-          legacy.vdirsyncer
-          legacy.kiwix
-          legacy.microbin
-          legacy.larapaper
-          legacy.silo
-          legacy.sttServer
-          legacy.ttsServer
-          legacy.meilisearch
-          legacy.routerMonitoring
           ./disk-power.nix
           ./networking.nix
         ];

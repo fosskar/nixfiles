@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.telegraf =
+  nixfiles.features.telegraf.nixos =
     {
       config,
       lib,

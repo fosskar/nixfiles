@@ -35,7 +35,7 @@ Server role:
 
 Client role:
 
-- imports `self.modules.nixos.netbirdClient`
+- imports `self.nixfiles.features.netbirdClient.nixos`
 - prompts once for a shared NetBird setup key
 - configures `services.netbird.clients.default`
 - points management/admin URLs at the server domain

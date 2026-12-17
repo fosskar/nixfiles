@@ -71,35 +71,10 @@
               in
               {
                 imports = [
-                  self.modules.nixos.crowdsec
-                  self.modules.nixos.crowdsecWhitelist
-                  self.modules.nixos.netbirdServerStack
-                  self.modules.nixos.traefik
-                ];
-
-                services.homepage-dashboard.services = [
-                  {
-                    "management" = [
-                      {
-                        "NetBird" = {
-                          href = "https://${settings.domain}";
-                          icon = "sh-netbird";
-                          description = "vpn, mesh";
-                          siteMonitor = "https://${settings.domain}";
-                        };
-                      }
-                    ];
-                  }
-                ];
-                services.gatus.settings.endpoints = [
-                  {
-                    name = "NetBird";
-                    url = "https://${settings.domain}";
-                    enabled = true;
-                    alerts = [ { type = "matrix"; } ];
-                    interval = "5m";
-                    conditions = [ "[STATUS] == 200" ];
-                  }
+                  self.nixfiles.features.crowdsec.nixos
+                  self.nixfiles.features.crowdsecWhitelist.nixos
+                  self.nixfiles.features.netbirdServerStack.nixos
+                  self.nixfiles.features.traefik.nixos
                 ];
 
                 clan.core.vars.generators.netbird-server = {
@@ -248,7 +223,7 @@
                 ...
               }:
               {
-                imports = [ self.modules.nixos.netbirdClient ];
+                imports = [ self.nixfiles.features.netbirdClient.nixos ];
 
                 config = {
                   clan.core.vars.generators.netbird-client = {

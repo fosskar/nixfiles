@@ -21,7 +21,7 @@ let
     lib.foldl' (best: v: if lib.versionOlder best v then v else best) "0.0.0" floors;
 in
 {
-  flake.modules.nixos.hermesAgent =
+  nixfiles.features.hermesAgent.nixos =
     {
       config,
       flake-self,

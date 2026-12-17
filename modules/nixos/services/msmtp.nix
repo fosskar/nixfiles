@@ -1,5 +1,5 @@
 _: {
-  flake.modules.nixos.msmtp =
+  nixfiles.features.msmtp.nixos =
     {
       config,
       flake-self,

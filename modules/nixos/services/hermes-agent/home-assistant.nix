@@ -1,5 +1,5 @@
 _: {
-  flake.modules.nixos.hermesHomeAssistant =
+  nixfiles.features.hermesHomeAssistant.nixos =
     { config, lib, ... }:
     let
       inherit (config.services.hermes-agent.homeAssistant) url;

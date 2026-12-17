@@ -205,7 +205,7 @@
                   matrix = {
                     enable = settings.matrix.enable;
                     modules = [
-                      self.modules.nixos.hermesMatrix
+                      self.nixfiles.features.hermesMatrix.nixos
                       {
                         services.hermes-agent.matrix = {
                           inherit (settings.matrix) userId allowedUsers;
@@ -237,7 +237,7 @@
 
                   signal = {
                     enable = settings.signal.enable;
-                    modules = [ self.modules.nixos.hermesSignal ];
+                    modules = [ self.nixfiles.features.hermesSignal.nixos ];
                     prompts = {
                       signal-account = "Signal account of the agent: E.164 phone number, or the account id as the app shows it";
                       signal-allowed-users = "Signal senders allowed to talk to the agent: comma-separated UUIDs or E.164 numbers";
@@ -251,7 +251,7 @@
                   buzz = {
                     enable = settings.buzz.enable;
                     modules = [
-                      self.modules.nixos.hermesBuzz
+                      self.nixfiles.features.hermesBuzz.nixos
                       {
                         services.hermes-agent.buzz = {
                           inherit (settings.buzz) channels allowedUsers replyInThread;
@@ -268,7 +268,7 @@
                   telegram = {
                     enable = settings.telegram.enable;
                     modules = [
-                      self.modules.nixos.hermesTelegram
+                      self.nixfiles.features.hermesTelegram.nixos
                       {
                         services.hermes-agent.telegram.allowedUsers = settings.telegram.allowedUsers;
                       }
@@ -280,7 +280,7 @@
                   homeAssistant = {
                     enable = settings.homeAssistant.enable;
                     modules = [
-                      self.modules.nixos.hermesHomeAssistant
+                      self.nixfiles.features.hermesHomeAssistant.nixos
                       {
                         services.hermes-agent.homeAssistant.url = "http://${settings.homeAssistant.address}:${toString settings.homeAssistant.port}";
                       }
@@ -300,7 +300,7 @@
 
                 hermesModule = {
                   imports = [
-                    self.modules.nixos.hermesAgent
+                    self.nixfiles.features.hermesAgent.nixos
 
                     (
                       { config, flake-self, ... }:
@@ -324,8 +324,8 @@
                       }
                     )
                   ]
-                  ++ lib.optional settings.computerUse.enable self.modules.nixos.hermesComputerUse
-                  ++ lib.optional settings.mnemosyne.enable self.modules.nixos.hermesMnemosyne
+                  ++ lib.optional settings.computerUse.enable self.nixfiles.features.hermesComputerUse.nixos
+                  ++ lib.optional settings.mnemosyne.enable self.nixfiles.features.hermesMnemosyne.nixos
                   ++ lib.concatMap (channel: channel.modules) active;
                 };
               in

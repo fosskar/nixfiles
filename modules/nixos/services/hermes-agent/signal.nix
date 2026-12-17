@@ -1,5 +1,5 @@
 _: {
-  flake.modules.nixos.hermesSignal =
+  nixfiles.features.hermesSignal.nixos =
     {
       lib,
       pkgs,
@@ -112,7 +112,7 @@ _: {
       '';
     in
     {
-      imports = [ self.modules.nixos.signalCli ];
+      imports = [ self.nixfiles.features.signalCli.nixos ];
 
       services.hermes-agent = {
         extraPlugins = [ signalAttachmentsPlugin ];

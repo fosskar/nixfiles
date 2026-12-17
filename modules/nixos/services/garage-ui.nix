@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.garageUi =
+  nixfiles.features.garageUi.nixos =
     {
       flake-self,
       config,

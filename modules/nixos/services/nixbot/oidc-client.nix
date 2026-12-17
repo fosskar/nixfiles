@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.nixbotOidc =
+  nixfiles.features.nixbotOidc.nixos =
     {
       flake-self,
       config,

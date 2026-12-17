@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.traefik =
+  nixfiles.features.traefik.nixos =
     {
       flake-self,
       config,

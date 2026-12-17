@@ -1,6 +1,6 @@
 { inputs, ... }:
 {
-  flake.modules.nixos.hermesComputerUse =
+  nixfiles.features.hermesComputerUse.nixos =
     {
       config,
       lib,

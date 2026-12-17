@@ -1,5 +1,5 @@
 _: {
-  flake.modules.nixos.matrixAlertHook =
+  nixfiles.features.matrixAlertHook.nixos =
     {
       config,
       lib,

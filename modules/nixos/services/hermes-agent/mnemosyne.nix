@@ -1,5 +1,5 @@
 _: {
-  flake.modules.nixos.hermesMnemosyne =
+  nixfiles.features.hermesMnemosyne.nixos =
     {
       config,
       lib,

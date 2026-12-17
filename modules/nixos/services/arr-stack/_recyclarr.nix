@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.arrStack =
+  nixfiles.features.arrStack.nixos =
     { config, lib, ... }:
     let
       enabledApps = lib.filter (app: config.services.${app}.enable) [

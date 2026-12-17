@@ -129,10 +129,10 @@
               {
                 # server-only modules; telegraf and journald upload come via the client role
                 imports = [
-                  self.modules.nixos.exporter
-                  self.modules.nixos.grafana
-                  self.modules.nixos.victoriaLogs
-                  self.modules.nixos.victoriaMetrics
+                  self.nixfiles.features.exporter.nixos
+                  self.nixfiles.features.grafana.nixos
+                  self.nixfiles.features.victoriaLogs.nixos
+                  self.nixfiles.features.victoriaMetrics.nixos
                 ];
 
                 assertions = [
@@ -205,8 +205,8 @@
               }:
               {
                 imports = [
-                  self.modules.nixos.journaldUpload
-                  self.modules.nixos.telegraf
+                  self.nixfiles.features.journaldUpload.nixos
+                  self.nixfiles.features.telegraf.nixos
                 ];
 
                 networking.firewall.interfaces.ygg.allowedTCPPorts = lib.mkIf (

@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.netbirdAuthelia =
+  nixfiles.features.netbirdAuthelia.nixos =
     # netbird 0.78 sends /oauth2/callback without the connector id suffix
     {
       config,

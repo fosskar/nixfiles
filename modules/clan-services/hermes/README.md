@@ -23,7 +23,7 @@ inventory.instances.hermes = {
     buzz = { enable = false; allowedUsers = [ ... ]; };
     telegram = { enable = true; allowedUsers = [ "123456789" ]; };
     homeAssistant.enable = true;
-    mcp.allow = [ "calendar.*" ];          # requires self.modules.nixos.mcp on the server host
+    mcp.allow = [ "calendar.*" ];          # requires nixfiles.features.mcp on the server host
   };
 };
 ```

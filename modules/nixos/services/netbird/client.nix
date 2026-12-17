@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.netbirdClient =
+  nixfiles.features.netbirdClient.nixos =
     {
       config,
       lib,
