@@ -3,6 +3,7 @@
   pkgs,
   fetchFromGitHub,
   fetchurl,
+  python3,
   runCommand,
   nix-update-script,
   cudaSupport ? true,
@@ -64,6 +65,8 @@ in
       LLAMA_BUILD_NUMBER=12359 npm run build
       popd
     '';
+
+    nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ lib.optional vulkanSupport python3;
 
     # Target nixbox GPU (sm_120) instead of compiling kernels for all CUDA architectures.
     cmakeFlags =
