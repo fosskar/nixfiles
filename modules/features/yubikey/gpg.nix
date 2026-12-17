@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.gpg.homeManager =
+  nixfiles.features.yubikey-gpg-ssh.homeManager =
     { pkgs, ... }:
     {
       programs.gpg = {

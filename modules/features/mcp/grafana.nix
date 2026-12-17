@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.mcp-grafana.nixos =
+  nixfiles.features.mcp.nixos =
     {
       config,
       nixfiles,

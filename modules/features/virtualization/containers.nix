@@ -1,5 +1,5 @@
 {
-  nixfiles.features.containers.nixos = _: {
+  nixfiles.features.podman.nixos = _: {
     virtualisation.containers = {
       enable = true;
       registries.settings.unqualified-search-registries = [

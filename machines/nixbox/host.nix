@@ -39,6 +39,7 @@
       nixfiles.features.miniflux
       nixfiles.features.msmtp
       nixfiles.features.opencloud
+      nixfiles.features.pocket-id
       nixfiles.features.postgresql
       nixfiles.features.protomaps
       nixfiles.features.router-monitoring

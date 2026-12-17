@@ -1,6 +1,4 @@
-{ nixfiles, ... }:
 {
-  nixfiles.features.podman.includes = [ nixfiles.features.containers ];
   nixfiles.features.podman.nixos =
     {
       config,

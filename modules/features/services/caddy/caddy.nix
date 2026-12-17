@@ -15,7 +15,6 @@
 
     nixos =
       {
-        flake-self,
         config,
         lib,
         options,
@@ -23,7 +22,7 @@
         ...
       }:
       {
-        imports = flake-self.nixfiles.exports.caddy or [ ];
+        imports = nixfiles.exports.caddy or [ ];
 
         config = {
           clan.core.vars.generators.caddy = {

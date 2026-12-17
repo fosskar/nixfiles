@@ -2,7 +2,7 @@
 
 bootable iso/vm images for installation and recovery.
 
-images are flake packages defined in `modules/flake-parts/iso-images.nix`. they are not machine configs; they reuse nixos modules to build installers and rescue environments.
+images are flake packages defined in `images/flake-module.nix`. they are not machine configs; they reuse nixos modules to build installers and rescue environments.
 
 ## build
 
@@ -52,7 +52,7 @@ boot the green with the card inserted, then install to the emmc with `clan machi
 ## adding new images
 
 1. create `<name>.nix` importing appropriate module from `${modulesPath}/installer/`
-2. add to `modules/flake-parts/iso-images.nix` packages using `lib.nixosSystem` + `.config.system.build.<format>`
+2. add to `images/flake-module.nix` packages using `lib.nixosSystem` + `.config.system.build.<format>`
 
 common formats:
 

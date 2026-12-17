@@ -11,13 +11,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    clan-community = {
-      url = "https://git.clan.lol/clan/clan-community/archive/main.tar.gz";
-      inputs.clan-core.follows = "clan-core";
-      inputs.flake-parts.follows = "flake-parts";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     clan-core = {
       url = "https://git.clan.lol/clan/clan-core/archive/main.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -220,8 +213,14 @@
       ...
     }:
     flake-parts.lib.mkFlake { inherit inputs; } {
+      systems = [ "x86_64-linux" ];
 
       imports = [
+        inputs.clan-core.flakeModules.default
+        ./images/flake-module.nix
+        ./openwrt/flake-module.nix
+        ./packages/flake-module.nix
+        ./templates/flake-module.nix
         (inputs.import-tree ./modules)
         (inputs.import-tree ./inventory)
       ];

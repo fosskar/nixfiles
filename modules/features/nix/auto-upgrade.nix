@@ -18,7 +18,7 @@
       srcDir = "/var/lib/nixos-upgrade/src";
       # last timer-deployed toplevel; mismatch means manual deploy, refuse to overwrite
       lastUpgraded = "/var/lib/nixos-upgrade/toplevel";
-      # mtime of current generation (clan evaluates from path:, so flake-self has no lastModified)
+      # mtime of current generation (clan evaluates from path:, so self has no lastModified)
       currentGeneration = "/nix/var/nix/profiles/$(readlink /nix/var/nix/profiles/system)";
       machine = config.clan.core.settings.machine.name;
       cache =

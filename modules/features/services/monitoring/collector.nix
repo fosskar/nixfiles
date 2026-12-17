@@ -2,11 +2,11 @@
   nixfiles.features.grafana.nixos =
     {
       lib,
-      self,
+      nixfiles,
       ...
     }:
     let
-      items = self.nixfiles.exports.grafana or [ ];
+      items = nixfiles.exports.grafana or [ ];
     in
     {
       services.grafana.provision = {

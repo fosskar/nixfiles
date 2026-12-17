@@ -28,7 +28,8 @@ modules/
   profiles/       base, server, workstation, laptop, workspace
   users/          shared user identities
   clan-services/  reusable clan services with roles and vars
-  flake-parts/    flake-level wiring: hosts, domains, packages, ci effects, openwrt
+  nixfiles/       composition engine: features, hosts, domains
+  dev/            devshells, formatting, checks, ci effects
 openwrt/          router and access point config, rendered to uci
 overlays/         nixpkgs overlays (stable, small, and patched packages)
 packages/         local packages, exposed as flake packages and pkgs.local.*
@@ -56,7 +57,7 @@ imports are the enable mechanism. each feature owns its integrations: dashboard 
 
 **build & ci**
 
-- [nixbot](modules/features/services/nixbot/) ci with [scheduled effects](modules/flake-parts/effects.nix) and an [updater pipeline](packages/updater/) that opens update prs
+- [nixbot](modules/features/services/nixbot/) ci with [scheduled effects](modules/dev/effects.nix) and an [updater pipeline](packages/updater/) that opens update prs
 - [remote builds](modules/clan-services/nix-grpc-store/) over nix-grpc-store and self-hosted [binary caches](modules/clan-services/niks3/)
 
 **network & security**

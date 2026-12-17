@@ -1,5 +1,5 @@
 {
-  nixfiles.features.libvirt.nixos =
+  nixfiles.features.virt-manager.nixos =
     { pkgs, ... }:
     {
       virtualisation.libvirtd = {
