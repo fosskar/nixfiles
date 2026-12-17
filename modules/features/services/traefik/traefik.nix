@@ -1,4 +1,16 @@
 {
+  nixfiles.features.traefik.exports.grafana = [
+    {
+      dashboards = [
+        {
+          name = "traefik";
+          folder = "Security";
+          options.path = ./traefik.dashboard.json;
+        }
+      ];
+    }
+  ];
+
   nixfiles.features.traefik.nixos =
     {
       flake-self,
@@ -89,14 +101,6 @@
         services.telegraf.extraConfig.inputs.prometheus = lib.mkIf config.services.telegraf.enable [
           {
             urls = [ "http://${metricsAddress}/metrics" ];
-          }
-        ];
-
-        services.grafana.provision.dashboards.settings.providers = [
-          {
-            name = "traefik";
-            folder = "Security";
-            options.path = ./traefik.dashboard.json;
           }
         ];
 

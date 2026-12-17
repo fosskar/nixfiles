@@ -1,7 +1,4 @@
-{ config, nixfiles, ... }:
-let
-  nbDomain = "nb.${config.flake.domains.public}";
-in
+{ nixfiles, ... }:
 {
   nixfiles.hosts.gateway = {
     wan = "138.201.155.21";
@@ -17,32 +14,14 @@ in
       nixfiles.features.irohRelay
     ];
 
+    # clan-services/netbird server role imports netbirdServerStack, traefik, and crowdsec
     exports = {
-      homepage = [
-        {
-          "management" = [
-            {
-              "NetBird" = {
-                href = "https://${nbDomain}";
-                icon = "sh-netbird";
-                description = "vpn, mesh";
-                siteMonitor = "https://${nbDomain}";
-              };
-            }
-          ];
-        }
-      ];
-
-      gatus = [
-        {
-          name = "NetBird";
-          url = "https://${nbDomain}";
-          enabled = true;
-          alerts = [ { type = "matrix"; } ];
-          interval = "5m";
-          conditions = [ "[STATUS] == 200" ];
-        }
-      ];
+      inherit (nixfiles.features.netbirdServerStack.exports)
+        authelia
+        gatus
+        homepage
+        ;
+      grafana = nixfiles.features.traefik.exports.grafana ++ nixfiles.features.crowdsec.exports.grafana;
     };
 
     nixos =

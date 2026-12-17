@@ -1,4 +1,4 @@
-{ nixfiles, ... }:
+{ inputs, nixfiles, ... }:
 {
   nixfiles.hosts.nixworker = {
     lan = "192.168.20.210";
@@ -20,6 +20,19 @@
       nixfiles.features.tangledMirror
       nixfiles.features.postgresql
       nixfiles.features.sandServer
+    ];
+
+    # clan-services/niks3 server role runs on nixworker
+    exports.grafana = [
+      {
+        dashboards = [
+          {
+            name = "niks3";
+            folder = "Nix";
+            options.path = inputs.niks3.dashboards.niks3;
+          }
+        ];
+      }
     ];
 
     nixos =

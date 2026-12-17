@@ -51,6 +51,8 @@ in
         smtpEnabled = config.clan.core.vars.generators ? smtp;
       in
       {
+        imports = flake-self.nixfiles.exports.authelia or [ ];
+
         config = {
           clan.core.vars.generators.authelia = {
             files = {

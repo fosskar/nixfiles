@@ -1,5 +1,5 @@
 {
-  nixfiles.features.preservationRollbackZfs.nixos =
+  nixfiles.features.preservation.nixos =
     { config, lib, ... }:
     let
       cfg = config.preservation;

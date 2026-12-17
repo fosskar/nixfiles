@@ -25,7 +25,6 @@
       nixfiles.features.convertx
       nixfiles.features.dawarich
       nixfiles.features.gatus
-      nixfiles.features.homeAssistantProxy
       nixfiles.features.homepage
       nixfiles.features.immich
       nixfiles.features.itTools
@@ -39,8 +38,6 @@
       nixfiles.features.microbin
       nixfiles.features.miniflux
       nixfiles.features.msmtp
-      nixfiles.features.netbirdAuthelia
-      nixfiles.features.nixbotOidc
       nixfiles.features.opencloud
       nixfiles.features.postgresql
       nixfiles.features.protomaps

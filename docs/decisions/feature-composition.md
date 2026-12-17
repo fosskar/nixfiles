@@ -2,7 +2,7 @@
 
 this repo composes system and user configuration through a repo-local `flake-parts` module (`modules/flake-parts/features.nix`) under the `nixfiles.*` namespace (`nixfiles.features`, `nixfiles.profiles`, `nixfiles.hosts`, `nixfiles.users`, `nixfiles.homes`), replacing `flake-parts.flakeModules.modules` (`flake.modules.<class>.<name>`) and clan's `importer` profile instances.
 
-scope: covers `nixfiles.{features,hosts,users,homes}`, cross-host exports (homepage tiles and gatus endpoints), and the handoff boundary to `clan-core`. clan remains responsible for `vars` (`secret-bunker`), ssh/deployment commands, and multi-host stateful services in `inventory/` and `modules/clan-services/`.
+scope: covers `nixfiles.{features,hosts,users,homes}`, cross-host exports (homepage tiles, gatus endpoints, grafana dashboards and alert rules, authelia OIDC clients, and caddy vhosts), and the handoff boundary to `clan-core`. clan remains responsible for `vars` (`secret-bunker`), ssh/deployment commands, and multi-host stateful services in `inventory/` and `modules/clan-services/`.
 
 ## why replace `flake.modules`
 
@@ -22,7 +22,7 @@ the previous `flake.modules.<class>.<name>` layout (the `flake-parts.flakeModule
 1. **`nixfiles.features.<name>`**: a cross-class feature unit. feature modules live in `modules/features/`; `nixfiles.profiles.<name>` (`modules/profiles/`) bundles features into host and user profiles (`base`, `server`, `workstation`, `laptop`, `workspace`) assigned through `hosts.<h>.profiles` and `hosts.<h>.users.<u>.profiles`.
    - `includes`: list of dependent features (feature records or feature names). resolved as a DAG.
    - class slots (`lib.types.deferredModule`, defaulting to `{ }`): `nixos`, `darwin`, `wsl`, `systemManager`, `homeManager`. multiple files can define the same feature. `deferredModule` merges all contributions and preserves per-file locations in error traces.
-   - `exports.<channel>`: pure-data producers exported across hosts (a static list or a `host: [ ... ]` function, merged as a list across contributing files) for channels such as `gatus` and `homepage`.
+   - `exports.<channel>`: producers exported across hosts (a static list or a `host: [ ... ]` function, merged as a list across contributing files). `gatus`, `homepage`, and `grafana` entries are pure data. `authelia` and `caddy` entries are deferred NixOS modules that the authelia and caddy hosts import.
 
 2. **`nixfiles.users.<user>`**: shared user defaults applied wherever `<user>` is present on a host.
    - `features`: features included for `<user>` across all hosts (such as `git`, `ssh`, `fish`).
@@ -35,7 +35,7 @@ the previous `flake.modules.<class>.<name>` layout (the `flake-parts.flakeModule
    - `lan`, `wan`, `wan6`: optional host addresses, synced with `flake.hosts`.
    - `features`: host-level features.
    - `nixos`, `darwin`, `wsl`, `systemManager`: host-local `deferredModule` overrides.
-   - `exports.<channel>`: host-local export entries.
+   - `exports.<channel>`: host-local export entries. a host also forwards here the exports of features that a clan service role imports on it, since those features are not in `hosts.<h>.features`.
    - `users.<user>`: per-host user assignment (`features`, `homeManager`, and `receiveHostFeatures`, defaulting to `true`). allows the same OS account (`simon`) to receive a GUI workstation profile on `desktop` and `laptop` and a headless remote-workspace profile on `nixworker`, while keeping multi-user isolation when more than one user exists on a host.
 
 4. **`nixfiles.homes.<name>`**: standalone home-manager target (such as `"simon@ubuntu"` on a non-NixOS machine), producing `flake.homeConfigurations.<name>`.
@@ -60,7 +60,7 @@ every compiled per-class module sets `key = "nixfiles:feature:<name>:<class>"`. 
 feature graph traversal, user routing, and `nixfiles.exports.<channel>` resolution run on pure Nix attrsets before `lib.evalModules` is called:
 
 - building a standalone `nixfiles.homes.<name>` or a `clan = false` host evaluates only that target's `evalModules` fixpoint.
-- `nixfiles.exports.gatus` and `nixfiles.exports.homepage` aggregate feature and host export functions across `nixfiles.hosts` using host metadata (`host.lan`, `host.wan`, `flake.domains`) without touching `self.nixosConfigurations`.
+- `nixfiles.exports.{authelia,caddy,gatus,grafana,homepage}` aggregate feature and host export functions across `nixfiles.hosts` using host metadata (`host.lan`, `host.wan`, `flake.domains`) without touching `self.nixosConfigurations`.
 - for `clan = true` machines, clan's own distributed-service evaluator still couples machines that share clan service exports. keeping single-host features and host profiles in `nixfiles.features` rather than clan `importer` instances restricts that coupling to actual multi-host clan services.
 
 ### clan boundary
