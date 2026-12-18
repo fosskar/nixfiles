@@ -6,7 +6,7 @@
   </picture>
 </h1>
 
-personal nixos infrastructure managed with [clan-core](https://docs.clan.lol/). modules are feature-oriented: feature modules export reusable features through `nixfiles.features.<name>`, while clan roles and machine imports compose them into concrete systems. the repo covers host configuration, user environments, secrets, storage, networking, and self-hosted services.
+personal nixos infrastructure managed with [clan-core](https://docs.clan.lol/). modules are feature-oriented: feature modules export reusable features through `nixfiles.features.<name>`, while hosts, users, and clan roles compose them into concrete systems. the repo covers host configuration, user environments, secrets, storage, networking, and self-hosted services.
 
 ## stack
 
@@ -22,8 +22,8 @@ personal nixos infrastructure managed with [clan-core](https://docs.clan.lol/). 
 docs/             decision records, runbooks, and hardware notes
 images/           installer and vm base images
 inventory/        clan inventory: machines, tags, service instances and role assignment
-lib/              composition engine, network schema, secret-bunker integration
-machines/<name>/  host-local composition, hardware, disks (unmanaged devices in machines/devices.nix)
+lib/              feature composition engine, graph inspection, network schema, secret-bunker
+machines/<name>/  host.nix, disko.nix, facter.json (unmanaged devices in machines/devices.nix)
 modules/
   features/       nixos, home-manager, and hjem features: services, cli, desktop, hardware, boot, llm
   profiles/       machine profiles: base, server, workstation, laptop
@@ -37,9 +37,14 @@ templates/        flake templates for new projects, modules, and clan services
 vars/             public clan vars (pubkeys, certs, ips) and secret-bunker metadata
 ```
 
-hosts and users enable features through `features = { ... }`. each feature owns its integrations: dashboard tile, health check, reverse proxy route, grafana dashboards, and alerts; homepage, gatus, and grafana collect them across hosts, so there is no central service registry.
+hosts, profiles, and users enable features through `features = { ... }`. feature modules declare their own dashboard tile, health check, reverse proxy route, and grafana dashboards and alerts, collected across hosts through `nixfiles.exports` without a central service registry.
 
 ## notable work
+
+**composition**
+
+- [cross-class feature engine](lib/features.nix) - single-file nixos, home-manager, and hjem features with typed `features = { ... }` selection, parametric `configure` arguments, `optionPaths` sinks, and pure cross-host exports; [why](docs/decisions/feature-composition.md)
+- [graph queries (`nf`)](lib/inspect.nix) - inspect host composition, feature provenance, and mermaid diagrams over `iets eval` without evaluating nixos systems
 
 **system & state**
 
@@ -91,6 +96,7 @@ i work heavily with ai coding agents, in this repo and elsewhere, and i am open 
 
 notable migrations and tradeoffs get a decision record in [docs/decisions](docs/decisions/):
 
+- [local feature composition over flake.modules and den](docs/decisions/feature-composition.md)
 - [preservation over impermanence](docs/decisions/state-persistence.md)
 - [openpgp card ssh key over fido2 and piv](docs/decisions/yubikey-openpgp-ssh.md)
 - [github over codeberg](docs/decisions/code-forge.md)
@@ -118,6 +124,7 @@ topology, networks, and per-machine details are in [machines/README.md](machines
 ## credits
 
 - [badele nix-homelab](https://github.com/badele/nix-homelab)
+- [denful den](https://github.com/denful/den)
 - [fufexan dotfiles](https://github.com/fufexan/dotfiles)
 - [mic92 dotfiles](https://github.com/Mic92/dotfiles)
 - [NotAShelf nyx](https://github.com/notashelf/nyx)

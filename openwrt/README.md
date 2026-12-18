@@ -18,7 +18,7 @@ nix build .#checks.x86_64-linux.openwrt-apply-<device>  # apply twice to an empt
 
 ## devices
 
-add a device by creating `devices/<name>/config.nix` (auto-discovered).
+add a device by creating `devices/<name>/config.nix` (auto-discovered) and `devices/<name>/host.nix` (`nixfiles.hosts.<name>` addresses, `class = "openwrt"`).
 shared settings live in `profiles/` (`profiles/common.nix` for base device config, `profiles/roaming.nix` for the wifi roaming contract) and are imported by device configs.
 
 | device   | model             | role    |
@@ -151,6 +151,7 @@ dhcp.@dnsmasq[0].tftp_root='/srv/tftp'
 ```
 openwrt/
   README.md
+  flake-module.nix
   nix/
     module-options.nix          # typed device options
     render.nix                  # device config -> json, openwrt-render
@@ -167,9 +168,11 @@ openwrt/
     roaming.nix                 # 802.11r/k + usteer wifi roaming contract
   devices/
     router/
+      host.nix                  # nixfiles.hosts.router addresses
       config.nix                # device config
       files/                    # extra config files pushed to device (plus adguardhome.yaml reference)
     ap/
+      host.nix                  # nixfiles.hosts.ap addresses
       config.nix
 ```
 
