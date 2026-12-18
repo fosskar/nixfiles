@@ -5,6 +5,7 @@
       users.groups.networkmanager.members = lib.mkAfter config.users.groups.wheel.members;
 
       hardware.wirelessRegulatoryDatabase = true;
+      boot.kernelParams = [ "cfg80211.ieee80211_regdom=DE" ];
 
       # avoid facter's per-interface DHCP units fighting NetworkManager
       hardware.facter.detected.dhcp.enable = false;
@@ -38,7 +39,9 @@
           settings.keyfile.path = "/var/lib/NetworkManager/system-connections";
           dns = lib.mkDefault "systemd-resolved";
           # let NM drive autoconnect so iwd doesn't race nm-ensure-profiles at boot
-          settings.device."wifi.iwd.autoconnect" = false;
+          settings.device."wifi.iwd.autoconnect" = lib.mkIf (
+            config.networking.networkmanager.wifi.backend == "iwd"
+          ) false;
           wifi = {
             backend = lib.mkDefault "iwd";
             macAddress = lib.mkDefault "random";
