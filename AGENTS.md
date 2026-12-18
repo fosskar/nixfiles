@@ -49,7 +49,7 @@ Non-obvious areas:
 - `nixfiles.features.<name>.optionPaths.{nixos,darwin,systemManager,homeManager,hjem}` declares external option roots (`"preservation"`, `"programs.umbriel"`, `"llm"`); `lib/features.nix` stubs them with `lib.mkSinkUndeclaredOptions` on targets where the feature is inactive, so other features set them directly without `options ?` guards
 - a feature that accepts feature arguments defines `configure = arg: { ... };`; set the argument directly in the `features = { ... }` attrset (`tuned = "ppd";`, `zfs.arcMaxBytes = ...;`, `displays = { ... };`), enable a feature without arguments with `<name> = true;`, and disable one, including one inherited from `base` or `profile`, with `<name> = false;`
 - features and users can define nested sub-units (`nixfiles.features.gaming.steam`, `nixfiles.users.simon.workstation`); enable a sub-feature with `features.gaming.steam = true;` and select a user variant with `users.<user>.profile = "workstation";`
-- `nixfiles.profiles.base` applies to every OS host (`base = false;` opts out); features declare `ports = [ ... ]`, and evaluation fails when two active features on one host claim the same port; features define `.hjem` slices next to `.homeManager`, and `users.<user>.classes` selects which slices a user receives
+- `nixfiles.profiles.base` applies to every OS host (`base = false;` opts out); features define `.hjem` slices next to `.homeManager`, and `users.<user>.classes` selects which slices a user receives
 
 ## clan
 
@@ -84,6 +84,7 @@ Services declare their own dashboard tile, health check, and reverse proxy defau
 ## verification
 
 - docs-only changes do not need a build
+- query host composition, feature provenance, and Mermaid graphs without evaluating NixOS systems through `nixfiles.inspect` (`lib/inspect.nix`) or the devshell `nf` CLI: `nf hosts`, `nf host <m>`, `nf where <feature>`, `nf why <m> <feature>`, `nf mermaid [m]`
 - evaluate simple option changes with `nix eval .#nixosConfigurations.<machine>.config.<option> --json`
 - build structural module or import changes with `nix build .#nixosConfigurations.<machine>.config.system.build.toplevel`
 - for several targets, use `nix develop -c nix-fast-build --skip-cached --flake .#checks.x86_64-linux.<attr>`; check names include `nixos-<machine>`, `package-<name>`, `devshell-<name>`, and `clan-service-manifests`

@@ -8,7 +8,6 @@ let
 in
 {
   nixfiles.features.immich = {
-    ports = [ listenPort ];
     exports.homepage = [
       {
         "apps" = [

@@ -8,7 +8,6 @@ let
 in
 {
   nixfiles.features.arr-stack = {
-    ports = [ listenPort ];
     exports.homepage = [
       {
         "apps" = [

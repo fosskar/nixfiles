@@ -7,7 +7,6 @@ let
 in
 {
   nixfiles.features.opencloud = {
-    ports = [ listenPort ];
     exports.homepage = [
       {
         "apps" = [

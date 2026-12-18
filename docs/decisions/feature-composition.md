@@ -23,7 +23,6 @@ the previous `flake.modules.<class>.<name>` layout (the `flake-parts.flakeModule
    - `nixfiles.profiles.<name>` (`modules/profiles/`): machine profiles (`base`, `server`, `workstation`, `laptop`). `base` applies to every OS host (`base = false` opts out), and `hosts.<h>.profile = "workstation"` selects the host profile. toggleable capabilities (`zram`, `openssh`, `audit`, `printing`, `localsend`, `audio`, and others) live in `modules/features/`, and profiles enable them as defaults, so any host can disable one with `features.<name> = false;`.
    - nested sub-units: any feature or user can define nested sub-features (`nixfiles.features.gaming.steam`, `nixfiles.users.simon.workstation`). a sub-unit stays inactive until a target enables it in `includes` or `features`.
    - `includes`: attrset of dependent features (`includes.yubikey = true;`, `includes.gaming.steam = true;`). resolved as a DAG.
-   - `ports`: list of host ports (`8091` or `"51821/udp"`). evaluation fails when two active features on the same host claim the same port.
    - class slots (`lib.types.deferredModule`, defaulting to `{ }`): `nixos`, `darwin`, `wsl`, `systemManager`, `homeManager`, `hjem`. multiple files can define the same feature. `deferredModule` merges all contributions and preserves per-file locations in error traces.
    - `exports.<channel>`: producers exported across hosts (a static list or a `host: [ ... ]` function, merged as a list across contributing files). `gatus`, `homepage`, and `grafana` entries are pure data. `authelia` and `caddy` entries are deferred NixOS modules that the authelia and caddy hosts import.
    - `meta`: feature-owned shared data read by other modules, such as `nixfiles.features.llm.meta.{skills,souls}`, palettes and fonts on `nixfiles.features.theme.meta`, and connection data published by service features.
@@ -105,6 +104,7 @@ clan integration is a thin edge rather than a structural dependency of feature m
 
 - `lib/features.nix`: `nixfiles.{features,users,hosts,homes,exports}` schema, target resolvers, `machines/*.nix`, `machines/*/host.nix`, and `openwrt/devices/*/host.nix` loader, and `flake.clan.machines` / standalone output wiring.
 - `lib/network.nix`: `nixfiles.{domains,lanAddress,netbirdHost}`.
+- `lib/inspect.nix`: read-only `nixfiles.inspect` graph queries (`hosts`, `features`, `why`, `mermaid`), queried from the devshell with `nf`.
 - `lib/secret-bunker.nix`: `secret-bunker` clan vars store wiring, `bunker` and `bunker-creds` host modules, and backup hook.
 - `machines/<host>/host.nix`: per-machine `nixfiles.hosts.<host>` composition (profile, features, user variant assignment, network addresses).
 - `machines/devices.nix`: unmanaged `class = "device"` appliance addresses and homepage tiles.

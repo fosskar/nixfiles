@@ -8,7 +8,6 @@ let
 in
 {
   nixfiles.features.lldap = {
-    ports = [ listenPort ];
     exports.homepage = [
       {
         "management" = [

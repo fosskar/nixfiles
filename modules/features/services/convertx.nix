@@ -9,7 +9,6 @@ let
 in
 {
   nixfiles.features.convertx = {
-    ports = [ listenPort ];
     exports.homepage = [
       {
         "tools" = [

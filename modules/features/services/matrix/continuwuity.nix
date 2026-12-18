@@ -9,7 +9,6 @@ let
 in
 {
   nixfiles.features.matrix = {
-    ports = [ listenPort ];
     exports.homepage = [
       {
         "admin" = [
