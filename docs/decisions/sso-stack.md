@@ -76,5 +76,5 @@ why each loses (for now):
 - `modules/features/services/lldap.nix`: directory, `LoadCredential` secrets, backup state, homepage tile
 - `modules/features/services/tinyauth.nix`: `*.nx3.eu` forward-auth shim (`auth.nx3.eu` -> `auth.fosskar.eu` via oidc)
 - `modules/features/services/caddy/caddy.nix`: `(tinyauth)` forward-auth snippet imported per vhost
-- `inventory/apps.nix`: side-by-side pocket-id instance (clan-community `pocket-id` service, `idm.fosskar.eu`) for evaluation; it replaced the kanidm evaluation module in 2026-12
+- `modules/features/services/pocket-id.nix`: side-by-side pocket-id feature (`nixfiles.features.pocket-id`, enabled on `nixbox` at `idm.fosskar.eu`) for evaluation; it replaced the kanidm evaluation module in 2026-12
 - per-service oidc clients and tinyauth acls: each feature module registers its own client + secret generator or `services.tinyauth.settings.APPS_*` entry (feature-owned integration)

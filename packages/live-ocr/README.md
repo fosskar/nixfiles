@@ -5,11 +5,12 @@ interactive OCR overlay for wayland. takes a screenshot, runs OCR (tesseract), a
 ## usage
 
 ```bash
-live-ocr              # region select (default), then OCR overlay
-live-ocr --window     # capture focused window
-live-ocr --fullscreen # capture full screen
-live-ocr image.png    # OCR an existing image file
-live-ocr -            # read image from stdin
+live-ocr                 # region select (default), then OCR overlay
+live-ocr --window        # capture focused window
+live-ocr --fullscreen    # capture full screen
+live-ocr --output <name> # capture one output (monitor), passed to grim -o
+live-ocr image.png       # OCR an existing image file
+live-ocr -               # read image from stdin
 ```
 
 ## overlay controls
@@ -28,13 +29,16 @@ live-ocr -            # read image from stdin
 
 ## dependencies
 
-runtime (wrapped automatically via nix):
+linked via `gosseract`:
+
+- tesseract + leptonica: OCR engine
+
+runtime, wrapped onto `PATH` by `package.nix`:
 
 - grim: screenshot
 - slurp: region selection
 - wl-clipboard: clipboard
 - libnotify: notifications
-- tesseract: OCR engine
 
 ## update go dependencies
 

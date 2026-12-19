@@ -36,45 +36,36 @@ in
     ];
 
     nixos =
+      { config, pkgs, ... }:
       {
-        config,
-        lib,
-        options,
-        pkgs,
-        ...
-      }:
-      {
-        config = {
-          clan.core.vars.generators.myservice = {
-            files."secret.env".restartUnits = [ "myservice.service" ];
+        clan.core.vars.generators.myservice = {
+          files."secret.env".restartUnits = [ "myservice.service" ];
 
-            runtimeInputs = [ pkgs.pwgen ];
-            script = ''
-              echo "SECRET_KEY=$(pwgen -s 64 1)" > "$out/secret.env"
-            '';
-          };
-
-          services.myservice = {
-            enable = true;
-            # bind to ${listenAddress}:${toString listenPort}
-          };
-
-          systemd.services.myservice.serviceConfig.EnvironmentFile =
-            config.clan.core.vars.generators.myservice.files."secret.env".path;
-
-          services.caddy.virtualHosts.${localHost}.extraConfig = ''
-            reverse_proxy ${listenUrl}
+          runtimeInputs = [ pkgs.pwgen ];
+          script = ''
+            echo "SECRET_KEY=$(pwgen -s 64 1)" > "$out/secret.env"
           '';
-        }
-        // lib.optionalAttrs (options ? preservation) {
-          preservation.preserveAt."/persist".directories = [
-            {
-              directory = "/var/lib/myservice";
-              user = "myservice";
-              group = "myservice";
-            }
-          ];
         };
+
+        services.myservice = {
+          enable = true;
+          # bind to ${listenAddress}:${toString listenPort}
+        };
+
+        systemd.services.myservice.serviceConfig.EnvironmentFile =
+          config.clan.core.vars.generators.myservice.files."secret.env".path;
+
+        services.caddy.virtualHosts.${localHost}.extraConfig = ''
+          reverse_proxy ${listenUrl}
+        '';
+
+        preservation.preserveAt."/persist".directories = [
+          {
+            directory = "/var/lib/myservice";
+            user = "myservice";
+            group = "myservice";
+          }
+        ];
       };
   };
 }

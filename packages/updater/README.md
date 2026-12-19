@@ -31,8 +31,8 @@ In production both run as nixbot scheduled effects
 (`modules/dev/effects.nix`), in the pushable checkout nixbot mounts for
 effects declaring `__nixbot_effect_checkout`, with the forge token injected
 from nixbot's secrets. `updater-effect packages|flake-inputs` does the effect
-setup (tokens, `NIX_CONFIG`, bot git identity, partial-clone config, removing
-nixbot's `hercules-ci.headers` from the checkout) and then runs the updater.
+setup (tokens, `NIX_CONFIG`, bot git identity, partial-clone config) and
+then runs the updater.
 Other repos use it without a flake input:
 
 ```nix
@@ -57,7 +57,7 @@ mkEffect {
 - neither -> skipped, printed loudly.
 - opt out explicitly with `passthru.updateScript = null`.
 
-Packages sharing a name prefix (`netbird-*`) are grouped into one branch/PR
+Packages sharing a name prefix (`opencloud-*`, `silo-*`) are grouped into one branch/PR
 to keep the PR count down.
 
 ## Flake inputs
@@ -74,9 +74,10 @@ package updates whose `Diff:` URL names a tag.
 ## PR lifecycle
 
 - with an open PR the branch is rebased onto `origin/main` each run, so
-  commits pushed to the PR survive; a rebase conflict fails the run and
-  leaves the PR untouched. without an open PR the branch is recreated from
-  `origin/main`
+  commits pushed to the PR survive. on a rebase conflict, a PR with only
+  bot commits is reset to `origin/main`; a PR with human commits fails the
+  run and is left untouched. without an open PR the branch is recreated
+  from `origin/main`
 - with an open PR and no new update, the rebased branch is still pushed when
   it was behind `origin/main`, so fixes landed on main reach the PR's CI
 - tree + commit-message comparison against the remote branch skips no-op force-pushes (and CI
