@@ -842,11 +842,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797242519,
-        "narHash": "sha256-NRXN/eH1VEC//k+8+WAg3D84n+bu0Szqki58iISrFUY=",
+        "lastModified": 1797590590,
+        "narHash": "sha256-URx4h1akheQ8lV9K/gR37+A8FcIZdYexal6p4Cyp2n0=",
         "owner": "Mic92",
         "repo": "nix-grpc-store",
-        "rev": "8730972ca914d2e56a24e854c4dc78ba9ce2c84e",
+        "rev": "9b1f4d61b19d6da9222f444e661594713e90a570",
         "type": "github"
       },
       "original": {
