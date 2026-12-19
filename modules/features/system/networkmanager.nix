@@ -1,11 +1,20 @@
 {
   nixfiles.features.networkmanager.nixos =
-    { lib, config, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     {
       users.groups.networkmanager.members = lib.mkAfter config.users.groups.wheel.members;
 
+      environment.systemPackages = [ pkgs.iw ];
+
       hardware.wirelessRegulatoryDatabase = true;
-      boot.kernelParams = [ "cfg80211.ieee80211_regdom=DE" ];
+      boot.extraModprobeConfig = ''
+        options cfg80211 ieee80211_regdom=DE
+      '';
 
       # avoid facter's per-interface DHCP units fighting NetworkManager
       hardware.facter.detected.dhcp.enable = false;

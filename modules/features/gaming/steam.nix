@@ -1,7 +1,12 @@
 {
   nixfiles.features.gaming.steam = {
     nixos =
-      { pkgs, ... }:
+      {
+        config,
+        lib,
+        pkgs,
+        ...
+      }:
       {
         programs.steam = {
           enable = true;
@@ -15,6 +20,13 @@
               PROTON_USE_NTSYNC = 1;
             };
           };
+        };
+
+        networking.networkmanager.wifi = lib.mkIf config.networking.networkmanager.enable {
+          # iwd fails CMD_TRIGGER_SCAN (EINVAL) on the Steam Frame rtw89_8852cu dongle
+          backend = "wpa_supplicant";
+          # avoid latency spikes on Steam Link / Steam Frame wireless streaming
+          powersave = false;
         };
       };
 
