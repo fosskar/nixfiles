@@ -25,8 +25,8 @@ find it in the table, pull that bay.
 - `tank`: 4x WD60EFPX raidz2 (data pool)
 - `znixos`: 2x Kingston DC600M mirror (OS/boot pool)
 - bays 5-6: Samsung SSDs, wiped (no partition table), not in any pool
-- bay 9: Seagate IronWolf, not in any pool, spun down by `disk-power.nix`
-  when connected. no SATA port is free for it (see ports below)
+- bay 9: Seagate IronWolf, not in any pool, spun down by the udev `hdparm`
+  rule in `machines/nixbox/host.nix` when connected. no SATA port is free for it (see ports below)
 
 ## notes
 

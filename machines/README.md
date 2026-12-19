@@ -20,7 +20,7 @@ flowchart TB
   storagebox[(hetzner storage box)]
 
   subgraph hetzner
-    gateway["gateway<br/>traefik, crowdsec<br/>netbird server + proxy"]
+    gateway["gateway<br/>traefik, crowdsec<br/>netbird server + proxy<br/>iroh-relay"]
   end
 
   subgraph home["home (openwrt)"]
@@ -112,13 +112,13 @@ home server (ryzen 7 5700x, 64gb, nvidia rtx pro 4000 blackwell sff, zfs)
 
 **infrastructure:** caddy for `*.nx3.eu`, postgresql, garage node, ups primary (eaton ellipse pro via nut)
 
-**auth:** authelia (sso, oidc provider) and lldap; [why](../docs/decisions/sso-stack.md)
+**auth:** authelia (sso, oidc provider) backed by lldap. tinyauth handles forward-auth for `*.nx3.eu`, and pocket-id serves `idm.fosskar.eu`. [why](../docs/decisions/sso-stack.md)
 
 **monitoring:** victoriametrics, victorialogs, grafana, telegraf, beszel hub, gatus, homepage
 
-**llm & agents:** llama.cpp on the rtx pro 4000, offloading to nixworker over ggml rpc
+**llm & agents:** llama.cpp on the rtx pro 4000, offloading to nixworker over ggml rpc. the hermes and hermina agent instances run in sandboxed fencr microvms. stt-server and tts-server provide speech-to-text and text-to-speech.
 
-**media:** silo, immich, audiobookshelf, droppedneedle, and the arr stack (prowlarr, sonarr, radarr, sabnzbd, recyclarr)
+**media:** silo, immich, audiobookshelf, droppedneedle, scryer, weaver, shelfmark, and readmeabook
 
 **apps:** opencloud with collabora and radicale, vaultwarden, matrix (continuwuity), buzz relay, miniflux, searxng, kiwix, dawarich, protomaps, and smaller tools
 
@@ -137,6 +137,10 @@ minisforum ms-a2 (ryzen 9 9955hx, intel arc pro b50, 96gb ddr5), btrfs root with
 - harmonia and niks3 binary caches, garage node
 - ggml rpc server on the arc for the llama.cpp router on nixbox
 - radicle mirror
+- tangled knot and mirror (`tangled-knot`, `tangled-mirror`)
+- sand-server
+- immich-ml and silo-transcode-node workers for nixbox
+- postgresql
 - borgbackup of service state to the hetzner storage box
 - headless dev host: workspace user, `nix-ld`
 - ups secondary
@@ -148,6 +152,7 @@ minisforum ms-a2 (ryzen 9 9955hx, intel arc pro b50, 96gb ddr5), btrfs root with
 hetzner vps cx23, public edge
 
 - netbird server: management, signal, relay, dashboard, and the proxy for public `*.fosskar.eu` ingress
+- iroh-relay at `relay.fosskar.eu`, published through netbird-proxy
 - traefik frontend; crowdsec with firewall, traefik (stream + appsec), and netbird-proxy bouncers
 - borgbackup of `/persist` to the hetzner storage box
 - srvos hetzner-cloud preset, sshd reachable only over the overlay networks

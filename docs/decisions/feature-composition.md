@@ -17,7 +17,7 @@ the previous `flake.modules.<class>.<name>` layout (the `flake-parts.flakeModule
 
 ### schema
 
-`lib/features.nix` declares four top-level `nixfiles` collections in `flake-parts` (also exposed at `flake.nixfiles` for inspection):
+`lib/features.nix` declares `nixfiles.{profiles,features,users,hosts,homes,exports}` in `flake-parts` (also exposed at `flake.nixfiles` for inspection). the four composition collections:
 
 1. **`nixfiles.features.<name>`**: a cross-class feature unit. feature modules live in `modules/features/`, and feature names use kebab-case matching their file or directory name (`nixfiles.features.stt-server` in `modules/features/services/stt-server.nix`).
    - `nixfiles.profiles.<name>` (`modules/profiles/`): machine profiles (`base`, `server`, `workstation`, `laptop`). `base` applies to every OS host (`base = false` opts out), and `hosts.<h>.profile = "workstation"` selects the host profile. toggleable capabilities (`zram`, `openssh`, `audit`, `printing`, `localsend`, `audio`, and others) live in `modules/features/`, and profiles enable them as defaults, so any host can disable one with `features.<name> = false;`.
@@ -39,8 +39,9 @@ the previous `flake.modules.<class>.<name>` layout (the `flake-parts.flakeModule
 3. **`nixfiles.hosts.<host>`**: an OS target or addressed device (`machines/<host>/host.nix`, `openwrt/devices/<device>/host.nix`, or unmanaged appliances in `machines/devices.nix`). `machines/*.nix`, `machines/*/host.nix`, and `openwrt/devices/*/host.nix` are auto-loaded.
    - `system`: platform string (default `"x86_64-linux"`).
    - `class`: `"nixos"` (default), `"darwin"`, `"wsl"`, `"systemManager"`, `"openwrt"`, or `"device"`. `openwrt` and `device` hosts set `clan = false` and define only addresses.
-   - `clan`: boolean (default `true`). controls whether the resolved OS module hands off to `flake.clan.machines.<host>` or builds a standalone flake output directly.
+   - `clan`: boolean (default `true` for `nixos` and `darwin` hosts, `false` for other classes). controls whether the resolved OS module hands off to `flake.clan.machines.<host>` or builds a standalone flake output directly.
    - `lan`, `lanInterface`, `srv`, `wan`, `wan6`: optional host addresses and the LAN interface, read directly as `nixfiles.hosts.<host>.*`.
+   - `roaming`: boolean (default `false`). a roaming host is excluded from direct `nixfiles.lanAddress` dialing.
    - `base`: boolean, default `true` on OS hosts. applies `nixfiles.profiles.base`.
    - `profile`: machine profile name (`"workstation"`, `"server"`, `"laptop"`).
    - `features = { ... }`: typed submodule generated from `nixfiles.features`. `<name> = true;` enables a feature, `<name> = false;` disables one inherited from `base` or `profile`, and any other value is passed to `configure`. the generated options give `nixd` completion.
@@ -84,7 +85,7 @@ feature graph traversal, user routing, and `nixfiles.exports.<channel>` resoluti
 clan integration is a thin edge rather than a structural dependency of feature modules:
 
 - feature files never reference clan unless configuring `clan.core.state` or reading a `clan.core.vars` generator path.
-- for `clan = true` hosts, `features.nix` sets `flake.clan.machines.<host>` to the host's resolved module; clan continues to load `machines/<host>/{configuration.nix,disko.nix,facter.json}`, `vars`, and `inventory/` instances.
+- for `clan = true` hosts, `features.nix` sets `flake.clan.machines.<host>` to the host's resolved module; clan continues to load `machines/<host>/{disko.nix,facter.json}`, `vars`, and `inventory/` instances.
 - setting `clan = false` detaches a host from clan and instantiates it directly into `flake.nixosConfigurations`, `flake.darwinConfigurations`, or `flake.systemConfigs`, making throwaway VMs, WSL images, Darwin hosts, and non-clan machines cheap to add and test.
 - reusable clan services in `modules/clan-services/` register directly under `flake.clan.modules.<name>` instead of routing through `flake.modules."clan.service"`.
 

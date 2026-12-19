@@ -29,12 +29,16 @@ Server role:
 
 - imports repo monitoring modules for exporters, Grafana, VictoriaLogs, and VictoriaMetrics
 - builds VictoriaMetrics scrape configs from client role assignments
-- provisions the router dashboard and alert rules for `extraTelegrafTargets`
-
-Other dashboards and alert rules are declared by the feature that produces their data, through `exports.grafana`. `modules/features/services/monitoring/collector.nix` collects them from all hosts and merges them with local `services.grafana.provision` on the Grafana host.
-
+- adds the `external-telegraf` scrape job for `extraTelegrafTargets`
 - opens the VictoriaLogs port on `ygg`
 - enables Grafana and ZFS exporter
+
+This service provisions no dashboards or alert rules. The feature that produces the data declares them. The standard cross-host path is `exports.grafana`: `modules/features/services/monitoring/collector.nix` collects the exports from all hosts into `services.grafana.provision` on the Grafana host.
+
+These contributors set `services.grafana.provision` directly and must run on the monitoring server:
+
+- `nixfiles.features.router-monitoring` (`modules/features/services/monitoring/router.nix`): router dashboard and alert rules for the `extraTelegrafTargets` data
+- the `ups` `primary` role: UPS dashboard and alert rules
 
 Client role:
 

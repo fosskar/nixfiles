@@ -14,7 +14,7 @@ automation friction, alone, forced the move. the update pipeline (one PR per uni
 
 - undocumented rate-limit windows, 429s without `Retry-After`: geometric backoff up to 185s cumulative (`packages/updater/forge.py`)
 - merge endpoint throttled hard (observed `Retry-After` up to 120s), so automerge scheduling regularly lost the race against fast CI, leaving PRs scheduled forever. the `merge_if_green` sweep exists to unstick them (`packages/updater/pipeline.py`)
-- anti-spam rejected bursts of similar PRs: package grouping (`netbird-*` into one PR) was built as a workaround (`packages/updater/update_packages.py`)
+- anti-spam rejected bursts of similar PRs: package grouping (`opencloud-*` into one PR) was built as a workaround (`packages/updater/update_packages.py`)
 
 these are properties of the codeberg instance (shared infrastructure, protected by necessity), not of forgejo the software. every workaround shipped and worked; the friction still dominated day-to-day operation of the bot.
 
@@ -57,7 +57,7 @@ consequence: codeberg is out as a primary forge candidate for as long as this ru
 
 ## consequences
 
-forge neutrality is a commitment, not residue: `packages/updater/forge.py` keeps both clients (github, codeberg/forgejo), and the pipeline derives the forge from the origin remote URL. switching forges again is a remote-URL change plus token swap, not a rewrite. the codeberg mirror stays warm for the same reason.
+the codeberg client was later dropped: `packages/updater/forge.py` is GitHub-only, and `packages/updater/pipeline.py` parses the origin remote URL and exits on any host other than `github.com`. switching forges again means adding a client for the new forge. the codeberg mirror stays warm as a copy.
 
 ## revisit when
 
