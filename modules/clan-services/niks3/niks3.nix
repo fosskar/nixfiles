@@ -159,7 +159,6 @@
               {
                 config,
                 pkgs,
-                lib,
                 ...
               }:
               let
@@ -168,7 +167,8 @@
               {
                 imports = [ (niks3Vars pkgs) ];
 
-                nix.settings = lib.mkIf (!(serverMachines ? ${config.networking.hostName})) {
+                # Include the server itself: Garage S3 retains paths after local /nix/store GC.
+                nix.settings = {
                   substituters =
                     let
                       inherit (config.clan.core.settings) domain;
