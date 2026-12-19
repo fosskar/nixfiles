@@ -80,7 +80,7 @@ knob for them. Current model (updated 2026-12):
 - `jwt_groups_enabled: true`, `jwt_groups_claim_name: "groups"`,
   `jwt_allow_groups: []` (no NetBird-side filter). Authelia emits the
   `groups` claim for the `netbird` client
-  (`modules/features/services/netbird/default.nix`) and its
+  (`modules/clan-services/netbird/netbird.nix`) and its
   `authorization_policy = "users"` only lets the Authelia groups `user` and
   `admin` complete the login, so those become NetBird groups of the same
   name and the user's auto-groups; `groups_propagation_enabled` applies them

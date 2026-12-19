@@ -1,5 +1,4 @@
-{ self, ... }:
-{
+_: {
   flake.clan.modules.garage =
     _:
     let
@@ -156,7 +155,7 @@
                 '') nodeNames;
               in
               {
-                imports = [ self.nixfiles.features.garage-ui.nixos ];
+                imports = [ ./_ui.nix ];
 
                 assertions = [
                   {

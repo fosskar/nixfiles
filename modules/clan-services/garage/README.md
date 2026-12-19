@@ -20,8 +20,8 @@ no clustering, layout, or web ui. This service keeps that baseline and adds:
 - **Consistent metadata backups**: an lmdb snapshot is taken before backup
   instead of copying the live db (which can tear when copied hot).
 - An optional **garage-ui** (per-node `ui.enable`, default false) behind Authelia
-  OIDC with homepage / gatus / caddy wiring, provided by the `garage-ui` feature
-  module (`nixfiles.features.garage-ui`).
+  OIDC with homepage / gatus / caddy wiring, provided by `_ui.nix` in
+  `modules/clan-services/garage/`.
 
 ## Roles
 

@@ -1,4 +1,9 @@
-{ inputs, self, ... }:
+{
+  inputs,
+  nixfiles,
+  self,
+  ...
+}:
 let
   inherit (inputs.nixpkgs) lib;
 in
@@ -13,7 +18,7 @@ in
             modules = [ (self.outPath + "/images/vm-base.nix") ];
             specialArgs = {
               inherit inputs self;
-              inherit (self) nixfiles;
+              inherit nixfiles;
             };
           }).config.system.build.isoImage;
       };
@@ -23,12 +28,12 @@ in
   flake.packages.aarch64-linux.ha-green-installer =
     (lib.nixosSystem {
       modules = [
-        self.nixfiles.features.ha-green.nixos
+        nixfiles.features.ha-green.nixos
         (self.outPath + "/images/ha-green-installer.nix")
       ];
       specialArgs = {
         inherit inputs self;
-        inherit (self) nixfiles;
+        inherit nixfiles;
       };
     }).config.system.build.sdImage;
 }

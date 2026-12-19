@@ -27,7 +27,7 @@ inventory.instances = {
 
 Server role:
 
-- imports the NetBird server stack, Traefik, CrowdSec, and the public-edge CrowdSec whitelist
+- imports `_server.nix`, `_proxy.nix`, and `_dashboard.nix` from `modules/clan-services/netbird/`; the server machine must enable the `traefik` and `crowdsec` host features
 - enables management, signal, relay, dashboard, embedded IdP, reverse proxy, and public-edge protection
 - generates relay secret, encryption key, and owner password with clan vars
 - configures the dashboard against the public server domain
@@ -35,7 +35,7 @@ Server role:
 
 Client role:
 
-- imports `self.nixfiles.features.netbird-client.nixos`
+- imports `_client.nix` from `modules/clan-services/netbird/`
 - prompts once for a shared NetBird setup key
 - configures `services.netbird.clients.default`
 - points management/admin URLs at the server domain

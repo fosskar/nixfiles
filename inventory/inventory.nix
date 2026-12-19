@@ -1,15 +1,15 @@
 {
-  self,
   inputs,
+  nixfiles,
+  self,
   ...
 }:
 {
   flake.clan = {
     inherit self;
-    pkgsForSystem = system: self.pkgs.${system} or null;
+    pkgsForSystem = system: nixfiles.pkgs.${system} or null;
     specialArgs = {
-      inherit inputs;
-      inherit (self) nixfiles;
+      inherit inputs nixfiles;
     };
 
     meta = {

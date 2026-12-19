@@ -1,5 +1,4 @@
-{ self, ... }:
-{
+_: {
   flake.clan.modules.monitoring =
     let
       logsPort = 9428;
@@ -129,10 +128,11 @@
               {
                 # server-only modules; telegraf and journald upload come via the client role
                 imports = [
-                  self.nixfiles.features.exporter.nixos
-                  self.nixfiles.features.grafana.nixos
-                  self.nixfiles.features.victoria-logs.nixos
-                  self.nixfiles.features.victoria-metrics.nixos
+                  ./_collector.nix
+                  ./_exporter.nix
+                  ./_grafana.nix
+                  ./_victorialogs.nix
+                  ./_victoriametrics.nix
                 ];
 
                 assertions = [
@@ -205,8 +205,8 @@
               }:
               {
                 imports = [
-                  self.nixfiles.features.journald-upload.nixos
-                  self.nixfiles.features.telegraf.nixos
+                  ./_journald-upload.nix
+                  ./_telegraf.nix
                 ];
 
                 networking.firewall.interfaces.ygg.allowedTCPPorts = lib.mkIf (

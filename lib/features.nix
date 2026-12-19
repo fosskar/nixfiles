@@ -1016,7 +1016,7 @@ let
     cls:
     filterAttrs (_: h: !h.clan && (h.class == cls || (cls == "nixos" && h.class == "wsl"))) cfg.hosts;
 
-  pkgsForSystem = system: self.pkgs.${system} or inputs.nixpkgs.legacyPackages.${system};
+  pkgsForSystem = system: cfg.pkgs.${system} or inputs.nixpkgs.legacyPackages.${system};
 
   instantiateStandaloneNixos =
     name: host:
@@ -1154,9 +1154,15 @@ in
 
     exports = mkOption {
       type = types.attrsOf (types.listOf types.raw);
-      readOnly = true;
-      default = aggregatedExports;
+      default = { };
       description = "Aggregated cross-host exports keyed by channel: pure data for `gatus`, `homepage`, and `grafana`, deferred NixOS modules for `authelia` and `caddy`.";
+    };
+
+    pkgs = mkOption {
+      type = types.raw;
+      internal = true;
+      default = { };
+      description = "Shared per-system Nixpkgs instances with repo overlays.";
     };
 
     _internal = mkOption {
@@ -1183,6 +1189,8 @@ in
   config = mkMerge [
     {
       _module.args.nixfiles = cfg;
+
+      nixfiles.exports = aggregatedExports;
 
       flake.nixfiles = cfg;
 

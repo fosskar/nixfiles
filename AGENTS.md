@@ -19,6 +19,7 @@
 - collectors gather contributions; they are not broad roles or profiles
 - search all contributors before editing an exported collector; one feature can have several contributors
 - `modules/` and `inventory/` are auto-loaded by `import-tree`; an `_` prefix excludes a path
+- a unit is either a feature (`modules/features/`) or a clan service (`modules/clan-services/`), never both; clan-service-only NixOS slices are `_*.nix` files in `modules/clan-services/<service>/`
 
 Source routing:
 
@@ -68,7 +69,8 @@ Clan owns inventory, tags, vars, and service role assignment. Host files own hos
 Services declare their own dashboard tile, health check, and reverse proxy defaults. Do not add a service registry. The `nixfiles.webServices` abstraction was rejected in 2026-07. Keep hand-written per-module stanzas.
 
 - `nixfiles.features.<name>.exports.{homepage,gatus,authelia,caddy,grafana}` exports cross-host contributions; hosts forward the exports of features that clan services run on them through `nixfiles.hosts.<machine>.exports`
-- `homepage`, `gatus`, and `grafana` hold pure data (dashboard tiles, health checks, dashboards and alert rules) consumed by `modules/features/services/{homepage,gatus,monitoring}/collector.nix`
+- `homepage`, `gatus`, and `grafana` hold pure data (dashboard tiles, health checks, dashboards and alert rules) consumed by `modules/features/services/{homepage,gatus}/collector.nix` and `modules/clan-services/monitoring/_collector.nix`
+- clan services can also contribute cross-host entries directly to `nixfiles.exports.<channel>`
 - `authelia` and `caddy` hold deferred NixOS modules imported by `modules/features/services/authelia.nix` and `modules/features/services/caddy/caddy.nix` for cross-host OIDC clients and reverse-proxy vhosts; local routes on the Caddy host still set `services.caddy.virtualHosts.<host>.extraConfig` directly
 - `*.nx3.eu` forward-auth uses `tinyauth` (`import tinyauth` in Caddy vhosts and `services.tinyauth.settings.APPS_*` for per-app ACLs), not Authelia directly
 - public `*.fosskar.eu` ingress uses netbird-proxy on `gateway`, configured in the NetBird UI

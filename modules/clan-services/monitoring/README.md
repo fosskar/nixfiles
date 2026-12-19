@@ -27,18 +27,16 @@ The instance requires exactly one server machine. `manifest.constraints` enforce
 
 Server role:
 
-- imports repo monitoring modules for exporters, Grafana, VictoriaLogs, and VictoriaMetrics
+- imports the `_collector.nix`, `_exporter.nix`, `_grafana.nix`, `_victorialogs.nix`, and `_victoriametrics.nix` slices from `modules/clan-services/monitoring/`
+- provisions the fleet `machines` dashboard and the `machines`, `smart`, `redis`, `victoria`, and `backup` alert rules
 - builds VictoriaMetrics scrape configs from client role assignments
 - adds the `external-telegraf` scrape job for `extraTelegrafTargets`
 - opens the VictoriaLogs port on `ygg`
 - enables Grafana and ZFS exporter
 
-This service provisions no dashboards or alert rules. The feature that produces the data declares them. The standard cross-host path is `exports.grafana`: `modules/features/services/monitoring/collector.nix` collects the exports from all hosts into `services.grafana.provision` on the Grafana host.
+Other dashboards and alert rules come from the feature that produces the data. The standard cross-host path is `exports.grafana`: `modules/clan-services/monitoring/_collector.nix` collects the exports from all hosts into `services.grafana.provision` on the Grafana host. `nixfiles.features.router-monitoring` (router data from `extraTelegrafTargets`) and `nixfiles.features.postgresql` use this path.
 
-These contributors set `services.grafana.provision` directly and must run on the monitoring server:
-
-- `nixfiles.features.router-monitoring` (`modules/features/services/monitoring/router.nix`): router dashboard and alert rules for the `extraTelegrafTargets` data
-- the `ups` `primary` role: UPS dashboard and alert rules
+The `ups` `primary` role sets `services.grafana.provision` directly for its UPS dashboard and alert rules, so it must run on the monitoring server.
 
 Client role:
 

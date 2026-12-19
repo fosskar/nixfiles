@@ -88,6 +88,7 @@ clan integration is a thin edge rather than a structural dependency of feature m
 - for `clan = true` hosts, `features.nix` sets `flake.clan.machines.<host>` to the host's resolved module; clan continues to load `machines/<host>/{disko.nix,facter.json}`, `vars`, and `inventory/` instances.
 - setting `clan = false` detaches a host from clan and instantiates it directly into `flake.nixosConfigurations`, `flake.darwinConfigurations`, or `flake.systemConfigs`, making throwaway VMs, WSL images, Darwin hosts, and non-clan machines cheap to add and test.
 - reusable clan services in `modules/clan-services/` register directly under `flake.clan.modules.<name>` instead of routing through `flake.modules."clan.service"`.
+- features and clan services are disjoint: a multi-host clan service keeps its private NixOS slices as `_*.nix` files inside `modules/clan-services/<service>/` instead of registering internal `nixfiles.features.*` entries, and may contribute cross-host entries to `nixfiles.exports`.
 
 ## rejected alternatives
 

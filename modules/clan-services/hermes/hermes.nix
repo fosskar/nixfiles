@@ -1,4 +1,4 @@
-{ self, nixfiles, ... }:
+{ inputs, nixfiles, ... }:
 {
   flake.clan.modules.hermes =
     _:
@@ -185,6 +185,7 @@
               {
                 config,
                 lib,
+                options,
                 ...
               }:
               let
@@ -205,7 +206,7 @@
                   matrix = {
                     enable = settings.matrix.enable;
                     modules = [
-                      self.nixfiles.features.hermes-matrix.nixos
+                      ./_matrix.nix
                       {
                         services.hermes-agent.matrix = {
                           inherit (settings.matrix) userId allowedUsers;
@@ -237,7 +238,7 @@
 
                   signal = {
                     enable = settings.signal.enable;
-                    modules = [ self.nixfiles.features.hermes-signal.nixos ];
+                    modules = [ ./_signal.nix ];
                     prompts = {
                       signal-account = "Signal account of the agent: E.164 phone number, or the account id as the app shows it";
                       signal-allowed-users = "Signal senders allowed to talk to the agent: comma-separated UUIDs or E.164 numbers";
@@ -251,7 +252,7 @@
                   buzz = {
                     enable = settings.buzz.enable;
                     modules = [
-                      self.nixfiles.features.hermes-buzz.nixos
+                      ./_buzz.nix
                       {
                         services.hermes-agent.buzz = {
                           inherit (settings.buzz) channels allowedUsers replyInThread;
@@ -268,7 +269,7 @@
                   telegram = {
                     enable = settings.telegram.enable;
                     modules = [
-                      self.nixfiles.features.hermes-telegram.nixos
+                      ./_telegram.nix
                       {
                         services.hermes-agent.telegram.allowedUsers = settings.telegram.allowedUsers;
                       }
@@ -280,7 +281,7 @@
                   homeAssistant = {
                     enable = settings.homeAssistant.enable;
                     modules = [
-                      self.nixfiles.features.hermes-home-assistant.nixos
+                      ./_home-assistant.nix
                       {
                         services.hermes-agent.homeAssistant.url = "http://${settings.homeAssistant.address}:${toString settings.homeAssistant.port}";
                       }
@@ -300,7 +301,7 @@
 
                 hermesModule = {
                   imports = [
-                    self.nixfiles.features.hermes-agent.nixos
+                    ./_agent.nix
 
                     (
                       { config, nixfiles, ... }:
@@ -324,16 +325,18 @@
                       }
                     )
                   ]
-                  ++ lib.optional settings.computerUse.enable self.nixfiles.features.hermes-computer-use.nixos
-                  ++ lib.optional settings.mnemosyne.enable self.nixfiles.features.hermes-mnemosyne.nixos
+                  ++ lib.optional settings.computerUse.enable ./_computer-use.nix
+                  ++ lib.optional settings.mnemosyne.enable ./_mnemosyne.nix
                   ++ lib.concatMap (channel: channel.modules) active;
                 };
               in
               {
-                imports = [ self.nixfiles.features.fencr.nixos ];
-
                 config = {
                   assertions = [
+                    {
+                      assertion = options ? fencr;
+                      message = "hermes (${instanceName}): server host must enable nixfiles.features.fencr.";
+                    }
                     {
                       assertion = !settings.matrix.enable || settings.matrix.userId != null;
                       message = "hermes (${instanceName}): matrix.userId must be set when matrix.enable is true.";
@@ -373,11 +376,7 @@
                         }
                       )
                     ];
-                    specialArgs = {
-                      inherit self;
-                      inherit (self) inputs;
-                      inherit (self) nixfiles;
-                    };
+                    specialArgs = { inherit inputs nixfiles; };
                     inbound = lib.optional settings.webapp.enable webappPort;
                     outbound = [
                       "internet"

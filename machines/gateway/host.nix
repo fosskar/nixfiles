@@ -12,11 +12,8 @@
       grub = true;
       tuned = "virtual-guest";
       iroh-relay = true;
-    };
-
-    # clan-services/netbird server role imports netbird-server-stack, traefik, and crowdsec
-    exports = nixfiles.features.netbird-server-stack.exports // {
-      grafana = nixfiles.features.traefik.exports.grafana ++ nixfiles.features.crowdsec.exports.grafana;
+      traefik = true;
+      crowdsec = true;
     };
 
     nixos =

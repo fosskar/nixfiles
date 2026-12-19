@@ -26,7 +26,7 @@ in
     );
 
   # single flake-wide nixpkgs instance shared by all NixOS machines and clan evals
-  flake.pkgs = inputs.nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (
+  nixfiles.pkgs = inputs.nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (
     system:
     import inputs.nixpkgs {
       inherit system;
