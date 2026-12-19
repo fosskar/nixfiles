@@ -1118,11 +1118,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797558636,
-        "narHash": "sha256-wzz1LT/O33/RwH/Etdsy+PUhmDBeeuY3HYVaXpqjyxM=",
+        "lastModified": 1797644341,
+        "narHash": "sha256-s/lcBdeHXr69seZodYfIAkZG7QyXsNbWa2jaW8oWyb8=",
         "owner": "fosskar",
         "repo": "pi-pack",
-        "rev": "190b67d41bcc5c1ff646f6452647b65c2ffe14ff",
+        "rev": "c81f911c50eb2797268786a4d9230bc3904b43ed",
         "type": "github"
       },
       "original": {
