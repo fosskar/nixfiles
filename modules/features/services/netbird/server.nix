@@ -8,13 +8,13 @@
     }:
 
     let
-      cfg = config.services.netbird.server;
+      cfg = config.services.netbird-server;
       stateDir = "/var/lib/netbird-server";
       settingsFormat = pkgs.formats.yaml { };
       configFile = settingsFormat.generate "netbird-server.yaml" cfg.settings;
     in
     {
-      options.services.netbird.server = {
+      options.services.netbird-server = {
         enable = lib.mkEnableOption "netbird server";
 
         package = lib.mkOption {
@@ -70,7 +70,7 @@
       };
 
       config = lib.mkIf cfg.enable {
-        services.netbird.server.settings = {
+        services.netbird-server.settings = {
           server = {
             listenAddress = lib.mkDefault "127.0.0.1:8081";
             exposedAddress = lib.mkDefault "https://${cfg.domain}:443";

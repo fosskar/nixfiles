@@ -8,7 +8,7 @@
       ...
     }:
     let
-      datasets = config.nixfiles.zfs.datasets;
+      datasets = config.local.zfs.datasets;
       poolOf = name: lib.head (lib.splitString "/" name);
       pools = lib.unique (map poolOf (lib.attrNames datasets));
       mounted = lib.filterAttrs (_: dataset: dataset.mountPoint != null) datasets;
@@ -20,7 +20,7 @@
       );
     in
     {
-      options.nixfiles.zfs.datasets = lib.mkOption {
+      options.local.zfs.datasets = lib.mkOption {
         type = lib.types.attrsOf (
           lib.types.submodule (
             { name, ... }:
@@ -60,7 +60,7 @@
       config = {
         assertions = map (pool: {
           assertion = !(lib.elem pool rootPools);
-          message = "nixfiles.zfs.datasets: ${pool} is imported in the initrd; declare its datasets with disko instead";
+          message = "local.zfs.datasets: ${pool} is imported in the initrd; declare its datasets with disko instead";
         }) pools;
 
         fileSystems = lib.mapAttrs' (

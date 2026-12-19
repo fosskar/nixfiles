@@ -392,7 +392,7 @@ in
           ];
 
           # posixfs stores metadata in xattrs; auto dnodesize avoids spill blocks
-          nixfiles.zfs.datasets."tank/apps/opencloud".properties.dnodesize = "auto";
+          local.zfs.datasets."tank/apps/opencloud".properties.dnodesize = "auto";
           # sync clients spread deletions and overwrites within minutes
           services.sanoid.datasets."tank/apps/opencloud" = {
             useTemplate = [ "standard" ];

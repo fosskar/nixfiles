@@ -21,7 +21,7 @@
         path = "/boot-fallback";
       }
     ];
-    # tank is managed outside disko; nixfiles.zfs.datasets creates its mount units
+    # tank is managed outside disko; local.zfs.datasets creates its mount units
   };
 
   services.sanoid.datasets = {
@@ -41,7 +41,7 @@
     };
   };
 
-  nixfiles.zfs.datasets = {
+  local.zfs.datasets = {
     "tank" = { };
     "tank/backup" = { };
     # only holds the per-app datasets, which set their own snapshot policy

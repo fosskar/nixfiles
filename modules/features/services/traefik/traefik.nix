@@ -24,7 +24,7 @@
       metricsAddress = "127.0.0.1:8082";
     in
     {
-      options.nixfiles.traefik.localPlugins = lib.mkOption {
+      options.local.traefik.localPlugins = lib.mkOption {
         type = lib.types.attrsOf lib.types.package;
         default = { };
         description = "plugin sources by module name, loaded via experimental.localPlugins";
@@ -33,14 +33,14 @@
       config = {
         # traefik loads plugins-local/src/<module> relative to WorkingDirectory
         systemd.services.traefik.serviceConfig.WorkingDirectory =
-          lib.mkIf (config.nixfiles.traefik.localPlugins != { })
+          lib.mkIf (config.local.traefik.localPlugins != { })
             (
               lib.mkForce (
                 pkgs.linkFarm "traefik-local-plugins" (
                   lib.mapAttrsToList (moduleName: src: {
                     name = "plugins-local/src/${moduleName}";
                     path = src;
-                  }) config.nixfiles.traefik.localPlugins
+                  }) config.local.traefik.localPlugins
                 )
               )
             );

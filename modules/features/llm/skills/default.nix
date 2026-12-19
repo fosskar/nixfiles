@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.llm.optionPaths.homeManager = [ "llm" ];
+  nixfiles.features.llm.optionPaths.homeManager = [ "local.llm" ];
 
   nixfiles.features.llm.nixos = {
     clan.core.vars.generators.kagi = {
@@ -35,7 +35,7 @@ _: {
 
       ownSkills = nixfiles.features.llm.meta.skills;
       piSkills = removeAttrs ownSkills inputs.pi-pack.lib.skills;
-      externalSkills = config.llm.externalSkills;
+      externalSkills = config.local.llm.externalSkills;
       skillEntries = lib.listToAttrs (
         lib.concatMap (
           dir:
@@ -54,7 +54,7 @@ _: {
     {
       imports = [ inputs.mics-skills.homeModules.default ];
 
-      options.llm.externalSkills = lib.mkOption {
+      options.local.llm.externalSkills = lib.mkOption {
         type = lib.types.attrsOf lib.types.path;
         default = { };
         description = "skills shipped by upstream packages, contributed by the feature that installs the tool; skill name -> SKILL.md source";
@@ -62,7 +62,7 @@ _: {
 
       config = {
         # nixbot-cli lives in the devshell, so no home-manager feature owns its skill
-        llm.externalSkills.nixbot-cli = "${
+        local.llm.externalSkills.nixbot-cli = "${
           inputs.nixbot.packages.${pkgs.stdenv.hostPlatform.system}.nixbot-cli
         }/share/skills/nixbot-cli/SKILL.md";
 

@@ -95,7 +95,7 @@
                   '';
                 };
 
-                services.netbird.server = {
+                services.netbird-server = {
                   enable = true;
                   inherit (settings) domain;
                   package = pkgs.netbird-combined;
@@ -106,7 +106,7 @@
                     config.clan.core.vars.generators.netbird-server.files."owner-password-hash".path;
                 };
 
-                services.netbird.server.dashboard = {
+                services.netbird-server.dashboard = {
                   enable = true;
                   package = pkgs.netbird-dashboard;
                   managementServer = "https://${settings.domain}";
@@ -124,7 +124,7 @@
                   };
                 };
 
-                services.netbird.server.proxy = {
+                services.netbird-server.proxy = {
                   enable = true;
                   package = pkgs.netbird-proxy;
                   domain = settings.proxyDomain;

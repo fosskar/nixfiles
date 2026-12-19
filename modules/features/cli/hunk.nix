@@ -4,6 +4,6 @@
     {
       home.packages = [ pkgs.hunk ];
 
-      llm.externalSkills.hunk-review = "${pkgs.hunk}/share/skills/hunk/hunk-review/SKILL.md";
+      local.llm.externalSkills.hunk-review = "${pkgs.hunk}/share/skills/hunk/hunk-review/SKILL.md";
     };
 }

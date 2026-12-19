@@ -9,12 +9,12 @@
 
     let
       toStringEnv = value: if lib.isBool value then lib.boolToString value else toString value;
-      cfg = config.services.netbird.server.dashboard;
-      serverCfg = config.services.netbird.server;
+      cfg = config.services.netbird-server.dashboard;
+      serverCfg = config.services.netbird-server;
     in
 
     {
-      options.services.netbird.server.dashboard = {
+      options.services.netbird-server.dashboard = {
         enable = lib.mkEnableOption "the static netbird dashboard frontend";
 
         package = lib.mkPackageOption pkgs "netbird-dashboard" { };
@@ -71,7 +71,7 @@
           }
         ];
 
-        services.netbird.server.dashboard = {
+        services.netbird-server.dashboard = {
           settings = {
             AUTH_CLIENT_SECRET = "";
 

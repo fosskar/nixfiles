@@ -108,7 +108,7 @@ framework 13 laptop (ryzen ai 5 340, radeon 840m, 32gb ddr5)
 
 home server (ryzen 7 5700x, 64gb, nvidia rtx pro 4000 blackwell sff, zfs)
 
-**storage:** zfs root pool plus data pool `tank`. datasets are declared with `nixfiles.zfs.datasets` and use legacy mountpoints, see [zfs](../docs/decisions/zfs.md). `tank/scratch` holds rebuildable data and is excluded from auto snapshots; `tank/reserved` is a never-mounted reservation.
+**storage:** zfs root pool plus data pool `tank`. datasets are declared with `local.zfs.datasets` and use legacy mountpoints, see [zfs](../docs/decisions/zfs.md). `tank/scratch` holds rebuildable data and is excluded from auto snapshots; `tank/reserved` is a never-mounted reservation.
 
 **infrastructure:** caddy for `*.nx3.eu`, postgresql, garage node, ups primary (eaton ellipse pro via nut)
 
