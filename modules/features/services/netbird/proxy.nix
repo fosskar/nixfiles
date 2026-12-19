@@ -8,8 +8,8 @@
     }:
 
     let
-      cfg = config.services.netbird.server.proxy;
-      serverCfg = config.services.netbird.server;
+      cfg = config.services.netbird-server.proxy;
+      serverCfg = config.services.netbird-server;
       stateDir = "/var/lib/netbird-proxy";
       # root-only, so no service uid can swap a credential source for a symlink
       credentialsDir = "/var/lib/netbird-proxy-credentials";
@@ -30,7 +30,7 @@
           cfg.package;
     in
     {
-      options.services.netbird.server.proxy = {
+      options.services.netbird-server.proxy = {
         enable = lib.mkEnableOption "netbird reverse proxy";
 
         package = lib.mkOption {

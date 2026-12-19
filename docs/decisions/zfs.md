@@ -2,7 +2,7 @@
 
 every zfs dataset this repo mounts uses `mountpoint=legacy` and is declared in `fileSystems`. systemd owns all zfs mounts; `zfs-mount.service` owns none.
 
-this covers the disko-managed root pool `znixos` and the hand-made data pool `tank` on `nixbox`. datasets on data pools such as `tank` are declared with `nixfiles.zfs.datasets` (`modules/features/filesystems/zfs/datasets.nix`), which generates the `fileSystems` entries.
+this covers the disko-managed root pool `znixos` and the hand-made data pool `tank` on `nixbox`. datasets on data pools such as `tank` are declared with `local.zfs.datasets` (`modules/features/filesystems/zfs/datasets.nix`), which generates the `fileSystems` entries.
 
 ## options considered
 
@@ -44,12 +44,12 @@ native-only via `extraPools` was rejected for this reason: `zfs mount -a` mounts
 
 2026-10-10: splitting `tank` into per-service datasets changed `zfs-import-tank.service` on every deploy. each switch stopped it, which unmounted all of `tank` and restarted every service on it for a few seconds; see [import unit restarts](#import-unit-restarts).
 
-## `nixfiles.zfs.datasets`
+## `local.zfs.datasets`
 
 datasets on data pools are declared by name, next to the service that uses them or in the machine config:
 
 ```nix
-nixfiles.zfs.datasets."tank/apps/immich".properties.recordsize = "1M";
+local.zfs.datasets."tank/apps/immich".properties.recordsize = "1M";
 # snapshots are opt-in per dataset
 services.sanoid.datasets."tank/apps/immich".useTemplate = [ "standard" ];
 ```
@@ -79,7 +79,7 @@ nixos's `zfs-import-<pool>.service` lists every mount of the pool in `Before=`, 
 
 ### adding a dataset for a new service
 
-1. declare `nixfiles.zfs.datasets."tank/<path>"` with its properties
+1. declare `local.zfs.datasets."tank/<path>"` with its properties
 2. make sure the service has `RequiresMountsFor=/tank/<path>` and a tmpfiles rule or `StateDirectory` for ownership
 3. deploy; switch creates and mounts the dataset before the service writes to it
 

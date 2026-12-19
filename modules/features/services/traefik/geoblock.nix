@@ -12,7 +12,7 @@
           inherit moduleName;
         };
       };
-      nixfiles.traefik.localPlugins.${moduleName} = src;
+      local.traefik.localPlugins.${moduleName} = src;
 
       services.traefik.dynamicConfigOptions.http.middlewares.geoblock.plugin.geoblock = {
         allowLocalRequests = true;

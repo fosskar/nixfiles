@@ -8,7 +8,7 @@
       ...
     }:
     let
-      cfg = config.services.garageUi;
+      cfg = config.services.garage-ui;
       settingsFormat = pkgs.formats.yaml { };
       configFile = settingsFormat.generate "garage-ui.yaml" cfg.settings;
 
@@ -21,7 +21,7 @@
       uiVars = config.clan.core.vars.generators.garage-ui;
     in
     {
-      options.services.garageUi = {
+      options.services.garage-ui = {
         enable = lib.mkEnableOption "the garage-ui web interface";
 
         package = lib.mkPackageOption pkgs [ "local" "garage-ui" ] { };
@@ -43,7 +43,7 @@
       };
 
       config = lib.mkIf cfg.enable {
-        services.garageUi.settings = {
+        services.garage-ui.settings = {
           server = {
             host = lib.mkDefault listenAddress;
             port = lib.mkDefault listenPort;

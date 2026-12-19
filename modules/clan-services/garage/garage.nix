@@ -165,7 +165,7 @@
                   }
                 ];
 
-                services.garageUi = {
+                services.garage-ui = {
                   enable = settings.ui.enable;
                   adminTokenFile = config.clan.core.vars.generators.garage.files.admin_token.path;
                 };

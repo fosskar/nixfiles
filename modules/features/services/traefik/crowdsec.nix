@@ -49,7 +49,7 @@
           };
         };
 
-        nixfiles.traefik.localPlugins.${pluginModule} = pluginSrc;
+        local.traefik.localPlugins.${pluginModule} = pluginSrc;
 
         systemd.services.traefik = {
           after = [ "crowdsec.service" ];

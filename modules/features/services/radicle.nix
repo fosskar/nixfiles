@@ -42,6 +42,13 @@ in
         explorerPort = 8090;
         nodePort = 8776;
         cfg = config.services.radicle;
+        seedRepositories = [
+          "rad:z4X1gDvBMpZLyzkQEj7dCMpurwqkV" # nixfiles
+          "rad:z5CtgCW1jHxrty8g192NZYVG7S7H" # harbor-labeler
+          "rad:zMmPXt7SUuhRQuodAjvy8owU8CoF" # pi-pack
+          "rad:z2meKz6mpGHaWFhmxmC15wpS2Zjb1" # ssync
+          "rad:z27Hv7yHKZG5df2u9PQnUfRV7VRcb" # wiki
+        ];
 
         bootstrapSeeds = [
           "z6MkrLMMsiPWUcNPHcRajuMi9mDfYckSoJyPwwnknocNYPm7@iris.radicle.network:58776"
@@ -60,142 +67,126 @@ in
         };
       in
       {
-        options.services.radicle.seedRepositories = lib.mkOption {
-          type = lib.types.listOf lib.types.str;
-          default = [
-            "rad:z4X1gDvBMpZLyzkQEj7dCMpurwqkV" # nixfiles
-            "rad:z5CtgCW1jHxrty8g192NZYVG7S7H" # harbor-labeler
-            "rad:zMmPXt7SUuhRQuodAjvy8owU8CoF" # pi-pack
-            "rad:z2meKz6mpGHaWFhmxmC15wpS2Zjb1" # ssync
-            "rad:z27Hv7yHKZG5df2u9PQnUfRV7VRcb" # wiki
-          ];
-          description = ''
-            radicle repository ids to whitelist (`rad seed`) and pin in the explorer.
+        clan.core.vars.generators.radicle = {
+          files."ssh-private-key" = {
+            owner = "radicle";
+            group = "radicle";
+            mode = "0600";
+          };
+          files."ssh-public-key".secret = false;
+          runtimeInputs = [ pkgs.openssh ];
+          script = ''
+            ssh-keygen -t ed25519 -N "" -f "$out/ssh-private-key" -C "radicle@${config.networking.hostName}"
+            ssh-keygen -y -f "$out/ssh-private-key" > "$out/ssh-public-key"
           '';
         };
 
-        config = {
-          clan.core.vars.generators.radicle = {
-            files."ssh-private-key" = {
-              owner = "radicle";
-              group = "radicle";
-              mode = "0600";
-            };
-            files."ssh-public-key".secret = false;
-            runtimeInputs = [ pkgs.openssh ];
-            script = ''
-              ssh-keygen -t ed25519 -N "" -f "$out/ssh-private-key" -C "radicle@${config.networking.hostName}"
-              ssh-keygen -y -f "$out/ssh-private-key" > "$out/ssh-public-key"
-            '';
-          };
-
-          services.radicle = {
+        services.radicle = {
+          enable = true;
+          privateKey = config.clan.core.vars.generators.radicle.files."ssh-private-key".path;
+          publicKey = config.clan.core.vars.generators.radicle.files."ssh-public-key".path;
+          node.listenPort = nodePort;
+          httpd = {
             enable = true;
-            privateKey = config.clan.core.vars.generators.radicle.files."ssh-private-key".path;
-            publicKey = config.clan.core.vars.generators.radicle.files."ssh-public-key".path;
-            node.listenPort = nodePort;
-            httpd = {
-              enable = true;
-              listenAddress = "127.0.0.1";
-              nginx = {
-                serverName = "radicle";
-                listen = [
-                  {
-                    addr = "127.0.0.1";
-                    port = explorerPort;
-                  }
-                ];
-                forceSSL = false;
-                enableACME = false;
-              };
-            };
-
-            settings = {
-              preferredSeeds = bootstrapSeeds;
-              node = {
-                externalAddresses = [ "seed.${nixfiles.domains.public}:${toString nodePort}" ];
-                alias = publicHost;
-                connect = bootstrapSeeds;
-                fetch.signedReferences.featureLevel.minimum = "parent";
-              };
-              web.pinned.repositories = cfg.seedRepositories;
+            listenAddress = "127.0.0.1";
+            nginx = {
+              serverName = "radicle";
+              listen = [
+                {
+                  addr = "127.0.0.1";
+                  port = explorerPort;
+                }
+              ];
+              forceSSL = false;
+              enableACME = false;
             };
           };
 
-          systemd.services.radicle-node-setup = {
-            description = "seed configured radicle repositories";
-            after = [ "radicle-node.service" ];
-            wants = [ "radicle-node.service" ];
-            wantedBy = [ "multi-user.target" ];
-            environment = {
-              HOME = "/var/lib/radicle";
-              RAD_HOME = "/var/lib/radicle";
+          settings = {
+            preferredSeeds = bootstrapSeeds;
+            node = {
+              externalAddresses = [ "seed.${nixfiles.domains.public}:${toString nodePort}" ];
+              alias = publicHost;
+              connect = bootstrapSeeds;
+              fetch.signedReferences.featureLevel.minimum = "parent";
             };
-            serviceConfig = {
-              Type = "oneshot";
-              RemainAfterExit = true;
-              User = "radicle";
-              Group = "radicle";
-              LoadCredential = "radicle:${cfg.privateKey}";
-              BindReadOnlyPaths = [
-                "${cfg.configFile}:/var/lib/radicle/config.json"
-                "/run/credentials/radicle-node-setup.service/radicle:/var/lib/radicle/keys/radicle"
-                "${cfg.publicKey}:/var/lib/radicle/keys/radicle.pub"
-              ];
-              StateDirectory = "radicle";
-              StateDirectoryMode = "0750";
-            };
-            path = [ cfg.package ];
-            script = ''
-              for _ in $(seq 1 30); do
-                if rad node status &>/dev/null; then
-                  break
-                fi
-                sleep 1
-              done
+            web.pinned.repositories = seedRepositories;
+          };
+        };
 
-              ${lib.concatMapStringsSep "\n" (rid: ''
-                rad seed ${lib.escapeShellArg rid} --scope all || true
-              '') cfg.seedRepositories}
+        systemd.services.radicle-node-setup = {
+          description = "seed configured radicle repositories";
+          after = [ "radicle-node.service" ];
+          wants = [ "radicle-node.service" ];
+          wantedBy = [ "multi-user.target" ];
+          environment = {
+            HOME = "/var/lib/radicle";
+            RAD_HOME = "/var/lib/radicle";
+          };
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            User = "radicle";
+            Group = "radicle";
+            LoadCredential = "radicle:${cfg.privateKey}";
+            BindReadOnlyPaths = [
+              "${cfg.configFile}:/var/lib/radicle/config.json"
+              "/run/credentials/radicle-node-setup.service/radicle:/var/lib/radicle/keys/radicle"
+              "${cfg.publicKey}:/var/lib/radicle/keys/radicle.pub"
+            ];
+            StateDirectory = "radicle";
+            StateDirectoryMode = "0750";
+          };
+          path = [ cfg.package ];
+          script = ''
+            for _ in $(seq 1 30); do
+              if rad node status &>/dev/null; then
+                break
+              fi
+              sleep 1
+            done
+
+            ${lib.concatMapStringsSep "\n" (rid: ''
+              rad seed ${lib.escapeShellArg rid} --scope all || true
+            '') seedRepositories}
+          '';
+        };
+
+        services.nginx.virtualHosts."radicle" = {
+          root = lib.mkForce "${explorer}";
+          locations."= /index.html" = {
+            proxyPass = lib.mkForce null;
+            extraConfig = ''
+              add_header Cache-Control "no-cache";
             '';
           };
-
-          services.nginx.virtualHosts."radicle" = {
-            root = lib.mkForce "${explorer}";
-            locations."= /index.html" = {
-              proxyPass = lib.mkForce null;
-              extraConfig = ''
-                add_header Cache-Control "no-cache";
-              '';
-            };
-            locations."/" = {
-              proxyPass = lib.mkForce null;
-              tryFiles = "$uri $uri/ /index.html =404";
-            };
-            locations."/assets/" = {
-              proxyPass = lib.mkForce null;
-              extraConfig = ''
-                expires 1h;
-                add_header Cache-Control "public, immutable";
-              '';
-            };
-            locations."/api/" = {
-              proxyPass = "http://127.0.0.1:${toString config.services.radicle.httpd.listenPort}";
-              recommendedProxySettings = true;
-            };
-            locations."/raw/" = {
-              proxyPass = "http://127.0.0.1:${toString config.services.radicle.httpd.listenPort}";
-              recommendedProxySettings = true;
-            };
+          locations."/" = {
+            proxyPass = lib.mkForce null;
+            tryFiles = "$uri $uri/ /index.html =404";
           };
-
-          services.anubis.instances.radicle.settings = {
-            TARGET = "http://127.0.0.1:${toString explorerPort}";
-            BIND = "0.0.0.0:8098";
-            BIND_NETWORK = "tcp";
-            METRICS_BIND = "127.0.0.1:8099";
-            METRICS_BIND_NETWORK = "tcp";
+          locations."/assets/" = {
+            proxyPass = lib.mkForce null;
+            extraConfig = ''
+              expires 1h;
+              add_header Cache-Control "public, immutable";
+            '';
           };
+          locations."/api/" = {
+            proxyPass = "http://127.0.0.1:${toString config.services.radicle.httpd.listenPort}";
+            recommendedProxySettings = true;
+          };
+          locations."/raw/" = {
+            proxyPass = "http://127.0.0.1:${toString config.services.radicle.httpd.listenPort}";
+            recommendedProxySettings = true;
+          };
+        };
+
+        services.anubis.instances.radicle.settings = {
+          TARGET = "http://127.0.0.1:${toString explorerPort}";
+          BIND = "0.0.0.0:8098";
+          BIND_NETWORK = "tcp";
+          METRICS_BIND = "127.0.0.1:8099";
+          METRICS_BIND_NETWORK = "tcp";
         };
       };
   };
