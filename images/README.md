@@ -23,14 +23,13 @@ output: `result/iso/nixos-*.iso`
 
 minimal nixos iso for:
 
-- new machine installation via `clan install`
+- new machine installation via `clan machines install`
 - recovery/rescue access
 
 includes:
 
 - ssh with authorized keys (root)
 - qemu guest agent
-- minimal firmware
 
 boot in vm:
 

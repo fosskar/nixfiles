@@ -27,7 +27,7 @@ netbird covers both, so the second tool became redundant. fewer moving parts: on
 ### fully open source, fully self-hosted
 
 - tailscale's control plane is closed SaaS. headscale exists, but it is a third-party reimplementation, not vendor-supported, and lags behind on features - and even with headscale a second tool for public exposure would still be needed.
-- netbird's entire stack is open source and vendor-supported for self-hosting: management, signal, relay, dashboard, and embedded IdP all run on the gateway, wired through the `netbird` clan service (`clan-services/netbird/`).
+- netbird's entire stack is open source and vendor-supported for self-hosting: management, signal, relay, dashboard, and embedded IdP all run on the gateway, wired through the `netbird` clan service (`modules/clan-services/netbird/`).
 - pangolin is open source and self-hosted too, but it is exposure-only (tunnel + reverse proxy via newt clients), not a mesh - it could never replace tailscale, only complement it.
 
 ### peer-to-peer

@@ -10,7 +10,7 @@ _: {
 
       ```nix
       inventory.instances.<name> = {
-        module.name = "<input>/<service>";
+        module.name = "<service>";
         module.input = "<input>";
 
         roles.default.machines."<machine>".settings = { };

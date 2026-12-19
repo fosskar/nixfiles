@@ -17,7 +17,9 @@ inventory.instances = {
 
 `niks3` runs a self-hosted Nix binary cache backed by a Garage S3 bucket. It also configures clients to use the Garage web endpoint as a substituter.
 
-Garage itself is **not** bundled here. The server role expects a local Garage daemon provided by the `garage` clan-service (the machine must also be a garage `node`). The cache bucket is declared in the garage instance's `roles.node.settings.buckets` as `niks3-cache` (with `website` and the server's `<machine>.s` alias); niks3 only consumes the pre-generated `garage-buckets` key for it.
+Garage itself is **not** bundled here. The server role expects a local Garage daemon provided by the `garage` clan-service (the machine must also be a garage `node`). The cache bucket is declared in the garage instance's `roles.node.settings.buckets` as `niks3-cache`. niks3 only consumes the pre-generated `garage-buckets` key for it.
+
+Clients resolve each server's substituter host as `<machine>.lan` when the client has a LAN address for it, else the NetBird host, else `<machine>.<clan-domain>`. Garage serves web requests to the bucket whose alias matches the `Host` header, and IP aliases are rejected. The bucket needs `website = true` and aliases for every name clients or the public proxy use: `<machine>.lan`, `<machine>.nb.<public>`, `<machine>.s`, and `niks3.<public>` (see `inventory/infra.nix`).
 
 Server role:
 

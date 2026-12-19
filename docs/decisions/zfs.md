@@ -89,7 +89,7 @@ gotcha: a dataset created by hand without a declaration is never mounted. a serv
 
 - backups: `snapshot-backup` snapshots each folder's dataset on its own and refuses datasets whose child datasets are not backup folders themselves, so a parent that only holds child datasets (`tank/apps`) is not a backup folder
 - `/etc/zfs/zpool.cache` is persisted via preservation (`modules/features/boot/preservation/default.nix`), as the nixos manual recommends
-- `zfs-mount.service` stays enabled; with only legacy datasets it mounts nothing, and the paperless/papra bindfs mounts declare `x-systemd.requires=zfs-mount.service`
+- `zfs-mount.service` stays enabled; with only legacy datasets it mounts nothing
 
 ## references
 

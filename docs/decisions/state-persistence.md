@@ -41,7 +41,7 @@ preservation generates pure systemd configuration - no interpreters needed at ru
 
 ## config
 
-add `nixfiles.features.preservation` to `features` in `machines/<machine>/host.nix`, then use the upstream preservation option tree:
+set `preservation = true;` in `features` in `machines/<machine>/host.nix`, then use the upstream preservation option tree:
 
 ```nix
 {

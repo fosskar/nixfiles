@@ -18,11 +18,13 @@ through `gpg-agent`, the card behaves like an SSH agent with PIN cache TTLs, so 
 
 ### one cached pin covers secret decryption too
 
-clan/sops secrets are encrypted to both the OpenPGP (PGP) recipient and the PIV `age-plugin-yubikey` recipient. decrypting through the PGP recipient goes via `gpg-agent`, so the same cached PIN that covers SSH and signing also covers secret decryption. the PIV/age path has no agent and re-prompts on every single decrypt.
+historical: this applied while secrets were stored in `sops`. `sops` was later replaced by `secret-bunker-iroh` (`docs/decisions/secret-management.md`), so today the OpenPGP card covers SSH authentication and git commit signing only. the reasoning below is kept because it was part of why OpenPGP won over FIDO2 + PIV `age`.
 
-the payoff is batch deploys: updating many machines in one run decrypts many secrets, but with the gpg path the PIN is requested at most once per cache window instead of once per secret per machine. unattended clan deploys become possible.
+clan/sops secrets were encrypted to both the OpenPGP (PGP) recipient and the PIV `age-plugin-yubikey` recipient. decrypting through the PGP recipient went via `gpg-agent`, so the same cached PIN that covers SSH and signing also covered secret decryption. the PIV/age path has no agent and re-prompts on every single decrypt.
 
-this depends on sops using the PGP path rather than the PIV age identity, controlled by not exporting `SOPS_AGE_KEY_CMD` (see `.envrc`). the age recipient stays baked into every secret file as a portable fallback for machines where the gpg key is not set up.
+the payoff was batch deploys: updating many machines in one run decrypted many secrets, but with the gpg path the PIN was requested at most once per cache window instead of once per secret per machine. this made unattended clan deploys possible.
+
+this depended on sops using the PGP path rather than the PIV age identity, controlled by not exporting `SOPS_AGE_KEY_CMD` in `.envrc`. the age recipient was baked into every secret file as a portable fallback for machines where the gpg key is not set up.
 
 ### ssh signatures over openpgp signatures for git
 
@@ -49,14 +51,14 @@ hardware keys defend two distinct threats, and this setup relies on both:
 
 because of that, losing a YubiKey is not an emergency. response is rotation, not panic: generate fresh auth/sign/enc subkeys, re-publish the new public key, and update `authorized_keys`, forge SSH keys, and allowed-signers. that invalidates the lost device's identity everywhere it was trusted. the non-extractable + PIN-locked properties mean nothing is exposed in the window before rotation.
 
-accepted security tradeoff - touch off, long PIN cache: touch policy is off on all slots and the SSH PIN cache TTL is long (24h, 7d max). once the PIN is entered, an unlocked session with the card inserted can sign and authenticate without a touch or a re-prompt for the cache window. this moves the security boundary from each operation to the unlocked host session - convenience over per-operation presence. enabling a touch policy (`ykman openpgp keys set-touch`) or shortening the TTL would harden this if the host session is no longer trusted as the boundary.
+accepted security tradeoff - touch off, long PIN cache: touch policy is off on all slots and the SSH PIN cache TTL is long: 4h by default and up to 24h. other gpg-agent entries cache for 24h by default and up to 7d. once the PIN is entered, an unlocked session with the card inserted can sign and authenticate without a touch or a re-prompt for the cache window. this moves the security boundary from each operation to the unlocked host session - convenience over per-operation presence. enabling a touch policy (`ykman openpgp keys set-touch`) or shortening the TTL would harden this if the host session is no longer trusted as the boundary.
 
 ## accepted tradeoffs
 
 - the OpenPGP card stack is more complex than an on-disk SSH key; on-disk would be simpler but loses hardware-backed storage.
 - the same authentication key serves both SSH login and git/jj signing - weaker separation than a dedicated signing key. accepted for the identity/backup/caching benefits above.
 - SSH-format git signature verification needs an allowed-signers file for local checks.
-- the OpenPGP signature slot is left unused for git signing; commits sign via the authentication slot exposed as SSH (`gpg.format = ssh`). the decryption slot stays available for SOPS PGP recipients, separate from the `age-plugin-yubikey` identity.
+- the OpenPGP signature slot is left unused for git signing; commits sign via the authentication slot exposed as SSH (`gpg.format = ssh`). the decryption slot stored the SOPS PGP recipient key before the move to `secret-bunker-iroh`.
 
 ## repo wiring
 
@@ -64,5 +66,4 @@ accepted security tradeoff - touch off, long PIN cache: touch policy is off on a
 - `modules/features/yubikey/default.nix`: `yubikey` feature (`pcscd`, udev rules, `yubikey-manager`, `age-plugin-yubikey`).
 - `modules/features/yubikey/gpg.nix`: contributes the base `gpg`/`gpg-agent` settings (hardened settings, pinentry, non-ssh cache ttls) directly to `yubikey-gpg-ssh`.
 - `modules/features/cli/git.nix`: `programs.git.signing.format = "ssh"`, sign by default.
-- `modules/profiles/workstation/_signing.nix`: per-user `ssh-ed25519` signing key for git and jj.
-- `.envrc`: leaves `SOPS_AGE_KEY_CMD` unset so secret decryption uses the cached gpg path.
+- `modules/users/simon/workstation/signing.nix`: per-user `ssh-ed25519` signing key for git and jj (`nixfiles.users.simon.workstation.homeManager`).

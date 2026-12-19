@@ -1,75 +1,60 @@
 # local llama.cpp model selection
 
-nixbox runs `llama.cpp` on an NVIDIA RTX PRO 4000 Blackwell SFF Edition (24467 MiB VRAM), a Ryzen 7 5700X (8 cores, PCIe 4.0) and 64 GB RAM. the workload is two hermes instances (`hermes`, `hermina`) doing assistant work: tool calls, calendar, email sorting, morning reports, root-cause research. no coding. latency per request matters more than maximum quality.
+nixbox runs the `llama.cpp` router (`nixfiles.features.llama-cpp`, `modules/features/services/llama-cpp.nix`) on an NVIDIA RTX PRO 4000 Blackwell SFF Edition (24467 MiB VRAM), a Ryzen 7 5700X (8 cores, PCIe 4.0) and 64 GB RAM. the GPU is shared with resident `stt-server` and `tts-server`. nixworker exposes its Intel Arc Pro B50 to the router over `ggml` RPC (`nixfiles.features.llama-cpp-rpc-server`, `ggml-rpc-server` on Vulkan, port 50052, reachable only from nixbox).
+
+## workload
+
+- `hermes` and `hermina` (`inventory/apps.nix`) default to hosted `deepseek-v4.1-flash` through `opencode-go` with `reasoning_effort = "none"`. `hermes` keeps `providers.local.enable = true`, which adds the router as the `local` provider for fallback.
+- `silo` uses `qwen4-35b-a3b-mtp` for chat (deepseek flash dropped subtitle lines) and `qwen3-embedding-0.6b` for recommendations.
+- caddy leaves `/v1/*` and `/health` open to LAN clients. tinyauth allows only group `admin` into the web UI and model management.
 
 ## decision
 
-default model: `unsloth/Qwen3.6-35B-A3B-MTP-GGUF:Q4_K_XL` (alias `qwen3.6-35b-a3b-mtp`, `load-on-startup`), with:
+default preset `unsloth/Qwen4-35B-A3B-GGUF:Q4_K_M` (alias `qwen4-35b-a3b-mtp`, `load-on-startup`):
 
-- `spec-type = "draft-mtp"`, `spec-draft-n-max = 2`
-- `parallel = 2`: one slot per hermes instance, 122880 tokens each
-- `ctx-size = 245760`
-- `ubatch-size = 2048`
-- no `n-gpu-layers`/`n-cpu-moe`: `--fit` (default on) moves expert tensors to system RAM until the model fits, 12 layers at this context
-- `load-mode = "none"` for all presets, so offloaded experts live in process memory instead of evictable page cache
-- `mmproj` stays on the GPU
-- `q8_0` KV cache
+- model `UD-Q4_K_M`, engram `engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file` passed as `ple`
+- `ctx-size = 122880`, `parallel = 2`, `kv-unified = true`: two slots share one 122880-token KV pool
+- `cpu-moe = true`, `moe-cache-mib = 8300`, `fit = "off"`, `n-gpu-layers = 999`: experts live in system RAM with the most used ones cached in 8300 MiB of VRAM. the remaining weights are on the GPU
+- `override-tensor = "per_layer_token_embd=CPU"`
+- `load-mode = "mmap"`, `lazy-mode = "on"`: the 11.5 GB engram table is read from disk on demand instead of sitting in host RAM
+- `mmproj-offload = false`: the ~861 MiB `mmproj-F16.gguf` runs on the CPU and leaves that VRAM for KV and the expert cache; `image-min-tokens = 1024`
+- `ubatch-size = 2048`: fewer PCIe copies of CPU-resident expert weights per prompt
+- `spec-type = "draft-mtp"`, `spec-draft-n-max = 2`, `spec-draft-sampling = "probabilistic"`
+- `reasoning = "on"` with `chat-template-kwargs` `reasoning_effort = "low"` and `preserve_thinking = false`
+- sampling: `temp = 1.0`, `top-p = 0.95`, `top-k = 20`, `min-p = 0.00`, `presence-penalty = 0.0`
 
-kept as secondary presets:
+global preset defaults (`*`): `flash-attn = "on"`, `q8_0` K and V cache, `ctx-size = 32768`, `load-mode = "none"`. the router keeps up to 2 models loaded (`models-max = 2`).
 
-- `UD-Q6_K` (alias `qwen3.6-35b-a3b-q6k-mtp`): higher quality, ~30% slower
-- `qwen3.6-27b-mtp`: dense 27B with MTP, pinned to `n-gpu-layers = 999` because fit's margin would move 3 of 66 layers to CPU although everything fits
+secondary presets run on the nixworker Arc B50 (`rpc = "<nixworker lan>:50052"`, `device = "RPC0"`, `n-gpu-layers = 999`):
 
-this replaces the earlier default of `UD-IQ4_XS` without MTP and without offload.
+| preset                                | alias                  | files                                      | use                                                                   |
+| ------------------------------------- | ---------------------- | ------------------------------------------ | --------------------------------------------------------------------- |
+| `LiquidAI/d1-2B-GGUF:Q8_0`            | `d1`                   | `d1-2B-Q8_0.gguf`, `mmproj-d1-2B-F16.gguf` | decision model with image and video input (`/v1/systemone`, `ffmpeg`) |
+| `Qwen/Qwen3-Embedding-0.6B-GGUF:Q8_0` | `qwen3-embedding-0.6b` | `Qwen3-Embedding-0.6B-Q8_0.gguf`           | embeddings, `pooling = "last"`                                        |
 
-## why Q4_K_XL over IQ4_XS
+both use `ctx-size`, `batch-size`, and `ubatch-size` of 8192 with `parallel = 1`. d1 reads a question in one batch, and a pooled embedding needs its whole input in one ubatch.
 
-unsloth's KLD benchmark for 35B-A3B (mean KLD vs BF16, lower is better):
+`llama-cpp-models.service` downloads every file from a pinned Hugging Face revision into `/var/lib/llama-cpp-models` and checks its sha256. files that left the manifest are pruned.
 
-| quant      | file size | mean KLD |
-| ---------- | --------: | -------: |
-| UD-IQ4_XS  |   18.2 GB |   ~0.032 |
-| UD-Q4_K_S  |   21.4 GB |   ~0.015 |
-| UD-Q4_K_XL |   22.9 GB |   ~0.012 |
-| UD-Q5_K_S  |   25.5 GB |  ~0.0077 |
-| UD-Q5_K_XL |   27.2 GB |  ~0.0068 |
-| UD-Q6_K    |   30.0 GB |  ~0.0052 |
+## why qwen4-35b-a3b with cpu-moe and engram
 
-IQ4_XS → Q4_K_XL is the largest quality step per GB. with MTP plus expert offload, Q4_K_XL runs at about the speed IQ4_XS had fully on the GPU without MTP.
+the previous default was `unsloth/Qwen3.6-35B-A3B-MTP-GGUF:Q4_K_XL` (alias `qwen3.6-35b-a3b-mtp`) at `ctx-size = 245760`. it first used `--fit`, which moved 12 expert layers to system RAM. reasons for each step since then, from the commits on `llama-cpp.nix`:
 
-## measurements
+- `cpu-moe` with a VRAM expert cache replaced fit's static offload on Qwen3.6: 113-121 t/s against 86-97 t/s in an assistant benchmark. a 13500 MiB cache ran out of memory on a 4k image, so it started at 11500 MiB.
+- `stt-server` and bf16 `tts-server` became resident in VRAM. the expert cache was cut step by step to keep ~4 GiB free for them. on Qwen4 with 6500 MiB, the model used 19.8 GiB and left 714 MiB.
+- the default moved to `Qwen4-35B-A3B` with built-in MTP. the commit doesn't record a benchmark for the model change itself.
+- `UD-Q4_K_M` over `UD-Q4_K_XL`: ~1.06 GB smaller with the same 93.20% top-1 agreement.
+- the Q8_0 engram replaced the bundled IQ4_NL one (~6% lower KLD). `mmap` plus `lazy-mode` follows Unsloth's Qwen4 guide and keeps the 11.5 GB table out of host RAM.
+- `ctx-size` went from 245760 to 122880 to free KV and indexer VRAM for the expert cache, which then grew from 3000 to 7500 MiB.
+- `mmproj` moved to the CPU to raise the expert cache from 7500 to 8300 MiB.
+- probabilistic draft sampling raises MTP acceptance at `temp = 1.0`.
+- MTP against a DFlash2 draft head, A/B on nixbox with `cpu-moe`: MTP 58.0 t/s at 19.7 GiB VRAM, DFlash2 35.3 t/s at 20.4 GiB with 8-17% acceptance. the DFlash2 preset was dropped.
 
-all runs except the last row: `ctx-size = 163840`, `parallel = 2`, MTP n-max 2, `q8_0` KV, `mmproj` on GPU. peak VRAM includes a 3840×2160 image request. decode is the mean of three 768-token answers at temp 1.0; run-to-run noise is about ±5%.
-
-| config                                   | peak VRAM | decode t/s | prompt t/s | process RAM |
-| ---------------------------------------- | --------: | ---------: | ---------: | ----------: |
-| IQ4_XS, no MTP, no offload (old default) | 20518 MiB |       99.4 |       2154 |           - |
-| Q4_K_XL `n-cpu-moe 4`                    |       OOM |          - |          - |           - |
-| Q4_K_XL `n-cpu-moe 6`, ubatch 512        | 23462 MiB |       97.4 |       1290 |           - |
-| Q4_K_XL `n-cpu-moe 8`, ubatch 512        | 22536 MiB |       92.1 |       1147 |           - |
-| Q4_K_XL `n-cpu-moe 12`, ubatch 512       | 20680 MiB |       81.3 |        944 |           - |
-| Q4_K_XL `n-cpu-moe 8`, ubatch 2048       | 23278 MiB |       87.1 |       2046 |     5.8 GiB |
-| Q4_K_XL fit (9 layers), ubatch 2048      | 23182 MiB |       86.2 |       1887 |     5.9 GiB |
-| Q6_K `n-cpu-moe 16`, ubatch 2048         | 23780 MiB |       61.8 |       1484 |    12.2 GiB |
-| Q6_K fit (18 layers), ubatch 2048        | 23068 MiB |       60.8 |       1318 |    12.8 GiB |
-| Q4_K_XL fit (12 layers), ctx 245760      | 23136 MiB |       82.6 |       1736 |     7.5 GiB |
-
-other findings:
-
-- `ubatch-size` 512 → 2048 raised prompt speed 68% for ~730 MiB VRAM. with offloaded experts, llama.cpp copies those weights over PCIe once per ubatch; larger ubatches mean fewer copies. decode is unaffected.
-- MTP on the MoE model: +23% decode fully on GPU (unsloth reports 1.15–1.25x for MoE). with 4 offloaded layers it still recovered the offload cost (106 vs 87 t/s without MTP). n-max 3 was slower than 2.
-- MTP on the dense 27B: 22.9 → 41.4 t/s (+81%), draft acceptance ~84%.
-- `load-mode none` vs mmap: same speed within noise.
-- `--fit` picks the same offload as manual tuning and adapts when `ctx-size` changes. it only adjusts options that are not set, so a global `n-gpu-layers` disables it.
-- KV cache costs ~15 MiB per 1k tokens of `ctx-size`.
-- with `parallel` set, KV is not unified: each slot gets `ctx-size / parallel`, and `/v1/models` reports the per-slot `n_ctx`, which hermes uses for its window. unified KV (`parallel` auto) shares one pool; VRAM is the same either way.
-- `--cache-ram` (default 8192 MiB) saves slot state to RAM and restores matching prefixes: a 13k-token prompt evicted from both slots came back in 0.1 s instead of 11.4 s. three conversations on two slots all kept their cache.
-- `mmproj` on CPU frees ~1.5 GB VRAM but a 4k image takes ~106 s to encode instead of ~10 s. rejected.
+the Qwen3.6 `UD-Q6_K` preset and the dense 27B presets are gone.
 
 ## accepted tradeoffs
 
-- at `ctx-size = 245760`, prompt speed is ~20% below the old IQ4_XS default and decode ~17% below. 163840 would recover ~5% decode and ~10% prompt speed but caps each slot at 81920.
-- VRAM headroom during an image request is ~1.3 GiB; fit keeps the margin when context changes.
-- offloaded experts use ~7.5 GiB of system RAM.
-- Q6_K would cost ~30% decode and ~27% prompt speed; its quality gain shows mostly in exact long outputs, which the assistant workload rarely needs.
-- hermes sends `reasoning_effort: medium`, which llama-server ignores (only `none` is handled), so thinking length is left to the model. observed requests generate 57–1067 tokens including the answer, so a reasoning budget was not worth adding.
+- context per request is capped by the shared 122880-token pool, half of the Qwen3.6 setup.
+- image encoding runs on the CPU. on Qwen3.6 this was measured at ~106 s for a 4k image against ~10 s on the GPU and was rejected then. it was not measured again for Qwen4.
+- all experts live in system RAM. nixbox caps the ZFS ARC at 8 GiB (`zfs.arcMaxBytes`) to leave room for them.
+- no like-for-like decode benchmark between the Qwen3.6 and Qwen4 setups exists in the repo.

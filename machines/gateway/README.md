@@ -1,6 +1,6 @@
 # gateway security architecture
 
-hetzner cloud VPS and public edge for `fosskar.eu`. runs traefik ingress, netbird control plane/proxy, crowdsec remediation, and netbird endpoints. backend services either bind locally or arrive over netbird tunnels from internal machines.
+hetzner cloud VPS and public edge for `fosskar.eu`. runs traefik ingress, netbird control plane/proxy, crowdsec remediation, iroh-relay, and netbird endpoints. backend services either bind locally or arrive over netbird tunnels from internal machines.
 
 three defense layers protect inbound traffic before requests reach services.
 
@@ -144,7 +144,8 @@ the opt-in `nixfiles.features.traefik-geoblock` feature.)
      │  └→ 127.0.0.1:8081 (netbird-server, h2c/gRPC)
      │
      ├─ Host(nb.fosskar.eu) catch-all
-     │  └→ 127.0.0.1:8080 (nginx, netbird dashboard)
+     │  └→ 127.0.0.1:8098 (anubis, bot check)
+     │     └→ 127.0.0.1:8080 (nginx, netbird dashboard)
      │
      └─ HostSNI(*) TCP passthrough
         └→ 127.0.0.1:8443 (netbird-proxy, tunnel endpoints)
@@ -152,7 +153,8 @@ the opt-in `nixfiles.features.traefik-geoblock` feature.)
 
 most backend services bind to localhost. these bind all interfaces (upstream
 limitation: the combined netbird-server ignores the host part of its listen
-address); none of their ports is opened on `enp1s0`, so they are reachable only
+address). iroh-relay binds `0.0.0.0:3340` so netbird-proxy can reach it over
+`wt0`. none of their ports is opened on `enp1s0`, so they are reachable only
 locally or over `wt0` (subject to netbird ACLs):
 
 | service        | address   | purpose                                   |
@@ -161,6 +163,7 @@ locally or over `wt0` (subject to netbird ACLs):
 | netbird-server | `*:9090`  | prometheus metrics                        |
 | netbird-server | `*:33073` | legacy management gRPC port (old clients) |
 | netbird-proxy  | `*:8443`  | tunnel endpoints, via traefik passthrough |
+| iroh-relay     | `*:3340`  | iroh relay, published via netbird-proxy   |
 
 internal-only services never exposed:
 
@@ -173,6 +176,7 @@ internal-only services never exposed:
 | anubis           | 127.0.0.1:8098 | dashboard bot check (+8099 metrics) |
 | netbird-server   | 127.0.0.1:9000 | healthcheck                         |
 | netbird-proxy    | 127.0.0.1:8444 | healthcheck                         |
+| iroh-relay       | 127.0.0.1:9095 | prometheus metrics                  |
 
 services bound to all interfaces but opened only on `ygg` (clan yggdrasil
 peers): beszel-agent `:18876` and telegraf `:9273`.
@@ -192,10 +196,11 @@ p2p-ssh-iroh (tor onion SSH is disabled on gateway).
 
 ephemeral root (btrfs, rolled back every boot). only these paths survive:
 
-| path                      | contents                                  |
-| ------------------------- | ----------------------------------------- |
-| `/var/lib/crowdsec`       | engine DB, CAPI credentials, bouncer keys |
-| `/var/lib/traefik`        | ACME TLS certificates                     |
-| `/var/lib/netbird-server` | management DB, proxy token                |
-| `/var/lib/netbird-proxy`  | proxy state, TLS certs                    |
-| `/var/lib/netbird`        | netbird client identity                   |
+| path                                 | contents                                  |
+| ------------------------------------ | ----------------------------------------- |
+| `/var/lib/crowdsec`                  | engine DB, CAPI credentials, bouncer keys |
+| `/var/lib/traefik`                   | ACME TLS certificates                     |
+| `/var/lib/netbird-server`            | management DB                             |
+| `/var/lib/netbird-proxy`             | proxy state, TLS certs                    |
+| `/var/lib/netbird-proxy-credentials` | `proxy-token`                             |
+| `/var/lib/netbird`                   | netbird client identity                   |
