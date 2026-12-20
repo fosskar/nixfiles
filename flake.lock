@@ -1323,11 +1323,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797561024,
-        "narHash": "sha256-TxJDM72tkEI0ZZboxM9X3RCSbSnAoPyLPPA4gQSaT4w=",
+        "lastModified": 1797753967,
+        "narHash": "sha256-dnzd55GZCZN3/hmpeUX9MPmYFW1PaztZeh51DYu7Me8=",
         "owner": "fosskar",
         "repo": "sand",
-        "rev": "2a19b67c688224eaa7c4873097ad1469e9158827",
+        "rev": "c64697f42756a86119007238d7abed8844e8d758",
         "type": "github"
       },
       "original": {
