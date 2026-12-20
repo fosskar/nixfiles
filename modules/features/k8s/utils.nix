@@ -1,6 +1,5 @@
 _: {
   nixfiles.features.k8s.includes.k8s = {
-    k9s = true;
     sofka = true;
     utils = true;
   };
