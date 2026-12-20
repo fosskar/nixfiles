@@ -83,7 +83,7 @@
 
         onSchedule.renovate = {
           when = {
-            hour = 20;
+            hour = 19;
             minute = 0;
           };
           outputs.effects.renovate = renovate;
@@ -91,7 +91,7 @@
 
         onSchedule.update-pkgs = {
           when = {
-            hour = 2;
+            hour = 6;
             minute = 0;
           };
           outputs.effects.update-pkgs = mkRepoEffect "update-pkgs" ''

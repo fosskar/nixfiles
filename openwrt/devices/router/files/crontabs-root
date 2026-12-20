@@ -1,2 +1,2 @@
-# Reconnect WAN (PPPoE) nightly, before 02:00 nixbot schedules
-55 01 * * * /sbin/ifup wan
+# Reconnect WAN (PPPoE) nightly in the 02:55-03:55 UTC quiet window (04:55 CET/CEST)
+55 04 * * * /sbin/ifup wan
