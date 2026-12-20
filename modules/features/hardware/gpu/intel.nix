@@ -1,5 +1,5 @@
 {
-  nixfiles.features.intel-gpu.nixos =
+  nixfiles.features.gpu.intel.nixos =
     {
       config,
       lib,

@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.llm.homeManager =
+  nixfiles.features.llm.codex.homeManager =
     {
       config,
       lib,

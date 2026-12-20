@@ -1,5 +1,17 @@
-{ self, nixfiles, ... }:
+{ inputs, nixfiles, ... }:
 {
+  nixfiles.exports.grafana = [
+    {
+      dashboards = [
+        {
+          name = "niks3";
+          folder = "Nix";
+          options.path = inputs.niks3.dashboards.niks3;
+        }
+      ];
+    }
+  ];
+
   flake.clan.modules.niks3 =
     { clanLib, lib, ... }:
     let
@@ -38,7 +50,7 @@
               ...
             }:
             let
-              niks3Pkgs = self.inputs.niks3.packages.${pkgs.stdenv.hostPlatform.system};
+              niks3Pkgs = inputs.niks3.packages.${pkgs.stdenv.hostPlatform.system};
               # provisioned by garage clan-service (key in garage-buckets)
               bucketName = "niks3-cache";
               niks3Port = 5751;
@@ -49,8 +61,8 @@
             {
               imports = [
                 (niks3Vars pkgs)
-                self.inputs.niks3.nixosModules.niks3
-                self.inputs.niks3.nixosModules.niks3-auto-upload
+                inputs.niks3.nixosModules.niks3
+                inputs.niks3.nixosModules.niks3-auto-upload
               ];
 
               clan.core.vars.generators."niks3-private" = {

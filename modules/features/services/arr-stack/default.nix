@@ -1,5 +1,14 @@
 { nixfiles, ... }:
 {
+  nixfiles.features.arr-stack.includes.arr-stack = {
+    audiobookshelf = true;
+    droppedneedle = true;
+    readmeabook = true;
+    scryer = true;
+    shelfmark = true;
+    weaver = true;
+  };
+
   nixfiles.features.arr-stack.nixos =
     {
       config,

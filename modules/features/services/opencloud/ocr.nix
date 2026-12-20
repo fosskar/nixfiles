@@ -1,6 +1,6 @@
 { inputs, ... }:
 {
-  nixfiles.features.opencloud.nixos =
+  nixfiles.features.opencloud.ocr.nixos =
     {
       config,
       pkgs,

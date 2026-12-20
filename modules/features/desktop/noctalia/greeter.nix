@@ -1,5 +1,5 @@
 {
-  nixfiles.features.noctalia-greeter.nixos =
+  nixfiles.features.noctalia.greeter.nixos =
     {
       config,
       lib,

@@ -6,7 +6,7 @@
       element = true;
       ghostty = true;
       gtk = true;
-      herdr-app = true;
+      herdr.app = true;
       hex = true;
       mpv = true;
       nix-index = true;
@@ -16,7 +16,7 @@
       tuios = true;
       udiskie = true;
       wezterm = true;
-      workspace-client = true;
+      workspace.client = true;
       zathura = true;
       zed = true;
       zen = true;

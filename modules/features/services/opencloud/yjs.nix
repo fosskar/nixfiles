@@ -1,5 +1,5 @@
 {
-  nixfiles.features.opencloud.nixos =
+  nixfiles.features.opencloud.yjs.nixos =
     {
       config,
       lib,

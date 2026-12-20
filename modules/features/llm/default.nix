@@ -7,6 +7,17 @@ let
     );
 in
 {
+  nixfiles.features.llm.includes.llm = {
+    amp = true;
+    antigravity = true;
+    claude-code = true;
+    codex = true;
+    omp = true;
+    opencode = true;
+    pi = true;
+    rtk = true;
+  };
+
   nixfiles.features.llm.meta = {
     skills = skillsFrom ./skills // skillsFrom (inputs.pi-pack + "/skills");
 

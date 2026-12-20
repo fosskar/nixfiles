@@ -1,5 +1,5 @@
 {
-  nixfiles.features.yubikey-lock-on-remove = {
+  nixfiles.features.yubikey.lock-on-remove = {
     includes.yubikey = true;
 
     nixos =

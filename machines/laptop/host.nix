@@ -9,13 +9,17 @@
       bcachefs = true;
       preservation = true;
       lanzaboote = true;
-      amd-cpu = true;
-      amd-gpu = true;
+      cpu.amd = true;
+      gpu.amd = true;
       usbguard = true;
-      noctalia = true;
-      noctalia-greeter = true;
-      yubikey-gpg-ssh = true;
-      yubikey-u2f = true;
+      noctalia = {
+        enable = true;
+        greeter = true;
+      };
+      yubikey = {
+        gpg-ssh = true;
+        u2f = true;
+      };
       displays = {
         profile = "internal";
         outputs = [
@@ -48,7 +52,7 @@
 
     users.simon = {
       profile = "workstation";
-      features.herdr-core.machines = [ "workspace" ];
+      features.herdr.core.machines = [ "workspace" ];
 
       homeManager = {
         programs.noctalia.settings.idle.behavior = {

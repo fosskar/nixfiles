@@ -8,18 +8,22 @@
       btrfs = true;
       preservation = true;
       systemd-boot = true;
-      amd-cpu = true;
-      amd-gpu = true;
+      cpu.amd = true;
+      gpu.amd = true;
       tuned = "ppd";
       deep-sleep = true;
       podman = true;
       betaflight = true;
       wooting = true;
       gaming = true;
-      noctalia = true;
-      noctalia-greeter = true;
-      yubikey-gpg-ssh = true;
-      yubikey-u2f = true;
+      noctalia = {
+        enable = true;
+        greeter = true;
+      };
+      yubikey = {
+        gpg-ssh = true;
+        u2f = true;
+      };
       displays = {
         profile = "desktop";
         umbriel = true;
@@ -64,7 +68,7 @@
       profile = "workstation";
       features = {
         voice-assistant = true;
-        herdr-core.machines = [ "workspace" ];
+        herdr.core.machines = [ "workspace" ];
       };
 
       homeManager =

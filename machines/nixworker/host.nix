@@ -1,4 +1,3 @@
-{ inputs, ... }:
 {
   nixfiles.hosts.nixworker = {
     lan = "192.168.20.210";
@@ -9,32 +8,18 @@
     features = {
       btrfs = true;
       systemd-boot = true;
-      intel-gpu = true;
+      gpu.intel = true;
       tuned = "server-powersave";
       nix-access-tokens = true;
-      immich-ml = true;
-      llama-cpp-rpc-server = true;
-      silo-transcode-node = true;
+      immich.ml = true;
+      llama-cpp.rpc-server = true;
+      silo.transcode-node = true;
       nixbot = true;
       radicle-mirror = true;
-      tangled-knot = true;
-      tangled-mirror = true;
+      tangled = true;
       postgresql = true;
       sand-server = true;
     };
-
-    # clan-services/niks3 server role runs on nixworker
-    exports.grafana = [
-      {
-        dashboards = [
-          {
-            name = "niks3";
-            folder = "Nix";
-            options.path = inputs.niks3.dashboards.niks3;
-          }
-        ];
-      }
-    ];
 
     nixos =
       { inputs, ... }:

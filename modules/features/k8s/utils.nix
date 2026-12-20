@@ -1,4 +1,6 @@
 _: {
+  nixfiles.features.k8s.includes.k8s.k9s = true;
+
   nixfiles.features.k8s.homeManager =
     { pkgs, ... }:
     {

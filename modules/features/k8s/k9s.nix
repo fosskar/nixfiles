@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.k8s.homeManager = _: {
+  nixfiles.features.k8s.k9s.homeManager = _: {
     programs.k9s = {
       enable = true;
 

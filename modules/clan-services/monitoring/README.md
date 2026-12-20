@@ -36,8 +36,6 @@ Server role:
 
 Other dashboards and alert rules come from the feature that produces the data. The standard cross-host path is `exports.grafana`: `modules/clan-services/monitoring/_collector.nix` collects the exports from all hosts into `services.grafana.provision` on the Grafana host. `nixfiles.features.router-monitoring` (router data from `extraTelegrafTargets`) and `nixfiles.features.postgresql` use this path.
 
-The `ups` `primary` role sets `services.grafana.provision` directly for its UPS dashboard and alert rules, so it must run on the monitoring server.
-
 Client role:
 
 - imports the Telegraf module

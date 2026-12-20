@@ -8,7 +8,12 @@ let
   oidcDiscoveryUrl = "https://auth.${nixfiles.domains.public}";
 in
 {
-  nixfiles.features.matrix = {
+  nixfiles.features.matrix.includes.matrix = {
+    continuwuity = true;
+    element-web = true;
+  };
+
+  nixfiles.features.matrix.continuwuity = {
     exports.homepage = [
       {
         "admin" = [

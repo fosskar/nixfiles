@@ -1,5 +1,5 @@
 {
-  nixfiles.features.amd-cpu.nixos = {
+  nixfiles.features.cpu.amd.nixos = {
     hardware.enableRedistributableFirmware = true;
 
     systemd.services."user@".serviceConfig.Delegate = "cpu cpuset io memory pids";

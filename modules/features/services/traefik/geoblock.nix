@@ -1,5 +1,5 @@
 {
-  nixfiles.features.traefik-geoblock.nixos =
+  nixfiles.features.traefik.geoblock.nixos =
     { pkgs, ... }:
     let
       moduleName = "github.com/PascalMinder/geoblock";

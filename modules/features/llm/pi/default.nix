@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.llm.homeManager =
+  nixfiles.features.llm.pi.homeManager =
     { inputs, pkgs, ... }:
     let
       piPackage = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.pi;

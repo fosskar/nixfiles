@@ -1,5 +1,5 @@
 {
-  nixfiles.features.herdr-app.homeManager =
+  nixfiles.features.herdr.app.homeManager =
     {
       inputs,
       lib,

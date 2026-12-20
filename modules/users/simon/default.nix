@@ -9,7 +9,7 @@
       fish = true;
       fzf = true;
       git = true;
-      herdr-core = true;
+      herdr.core = true;
       hunk = true;
       jujutsu = true;
       k8s = true;

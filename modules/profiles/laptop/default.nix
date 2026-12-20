@@ -6,7 +6,7 @@
       logind = true;
       tuned = "ppd";
       upower = true;
-      yubikey-lock-on-remove = true;
+      yubikey.lock-on-remove = true;
     };
   };
 }

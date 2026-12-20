@@ -280,7 +280,7 @@ in
   };
 
   # exposes the arc gpu to the nixbox llama-cpp router over ggml rpc
-  nixfiles.features.llama-cpp-rpc-server.nixos =
+  nixfiles.features.llama-cpp.rpc-server.nixos =
     {
       config,
       pkgs,

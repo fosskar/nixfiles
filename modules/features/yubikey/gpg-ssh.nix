@@ -1,5 +1,5 @@
 {
-  nixfiles.features.yubikey-gpg-ssh = {
+  nixfiles.features.yubikey.gpg-ssh = {
     includes.yubikey = true;
 
     nixos =

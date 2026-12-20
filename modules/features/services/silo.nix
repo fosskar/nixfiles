@@ -833,7 +833,7 @@ in
       };
   };
 
-  nixfiles.features.silo-transcode-node.nixos =
+  nixfiles.features.silo.transcode-node.nixos =
     {
       config,
       lib,

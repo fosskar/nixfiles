@@ -1,6 +1,6 @@
 # local llama.cpp model selection
 
-nixbox runs the `llama.cpp` router (`nixfiles.features.llama-cpp`, `modules/features/services/llama-cpp.nix`) on an NVIDIA RTX PRO 4000 Blackwell SFF Edition (24467 MiB VRAM), a Ryzen 7 5700X (8 cores, PCIe 4.0) and 64 GB RAM. the GPU is shared with resident `stt-server` and `tts-server`. nixworker exposes its Intel Arc Pro B50 to the router over `ggml` RPC (`nixfiles.features.llama-cpp-rpc-server`, `ggml-rpc-server` on Vulkan, port 50052, reachable only from nixbox).
+nixbox runs the `llama.cpp` router (`nixfiles.features.llama-cpp`, `modules/features/services/llama-cpp.nix`) on an NVIDIA RTX PRO 4000 Blackwell SFF Edition (24467 MiB VRAM), a Ryzen 7 5700X (8 cores, PCIe 4.0) and 64 GB RAM. the GPU is shared with resident `stt-server` and `tts-server`. nixworker exposes its Intel Arc Pro B50 to the router over `ggml` RPC (`nixfiles.features.llama-cpp.rpc-server`, `ggml-rpc-server` on Vulkan, port 50052, reachable only from nixbox).
 
 ## workload
 

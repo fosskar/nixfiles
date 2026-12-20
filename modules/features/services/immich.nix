@@ -252,7 +252,7 @@ in
   };
 
   # remote immich machine-learning worker running OpenVINO on nixworker's Intel Arc Pro B50
-  nixfiles.features.immich-ml = {
+  nixfiles.features.immich.ml = {
     exports.gatus = host: [
       {
         name = "Immich ML";

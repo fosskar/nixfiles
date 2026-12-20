@@ -1,5 +1,5 @@
 {
-  nixfiles.features.gaming.nixos =
+  nixfiles.features.gaming.gamemode.nixos =
     {
       config,
       lib,

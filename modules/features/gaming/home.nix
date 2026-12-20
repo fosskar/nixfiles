@@ -1,6 +1,9 @@
 { inputs, ... }:
 {
-  nixfiles.features.gaming.includes.gaming.steam = true;
+  nixfiles.features.gaming.includes.gaming = {
+    gamemode = true;
+    steam = true;
+  };
 
   nixfiles.features.gaming.homeManager =
     {

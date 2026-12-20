@@ -10,15 +10,18 @@
       zfs.arcMaxBytes = 8 * 1024 * 1024 * 1024;
       preservation = true;
       grub = true;
-      amd-cpu = true;
-      nvidia-gpu = true;
+      cpu.amd = true;
+      gpu.nvidia = true;
       tuned = "server-powersave";
       hd-idle = true;
       podman = true;
       talos-vm = true;
-      mcp.opencloudAccounts = {
-        hermes = "simon";
-        hermina = "hermina";
+      mcp = {
+        grafana = true;
+        opencloud.accounts = {
+          hermes = "simon";
+          hermina = "hermina";
+        };
       };
       arr-stack = true;
       authelia = true;

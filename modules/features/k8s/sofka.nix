@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.sofka.homeManager =
+  nixfiles.features.k8s.sofka.homeManager =
     { inputs, ... }:
     {
       imports = [ inputs.sofka.homeManagerModules.sofka ];

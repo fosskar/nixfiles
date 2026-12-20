@@ -137,9 +137,9 @@ minisforum ms-a2 (ryzen 9 9955hx, intel arc pro b50, 96gb ddr5), btrfs root with
 - harmonia and niks3 binary caches, garage node
 - ggml rpc server on the arc for the llama.cpp router on nixbox
 - radicle mirror
-- tangled knot and mirror (`tangled-knot`, `tangled-mirror`)
+- tangled knot and mirror (`tangled.knot`, `tangled.mirror`)
 - sand-server
-- immich-ml and silo-transcode-node workers for nixbox
+- immich.ml and silo.transcode-node workers for nixbox
 - postgresql
 - borgbackup of service state to the hetzner storage box
 - headless dev host: workspace user, `nix-ld`

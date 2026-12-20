@@ -1,5 +1,5 @@
 {
-  nixfiles.features.opencloud = {
+  nixfiles.features.opencloud.radicale = {
     # tcp probe only: http check would create phantom X-Remote-User principal
     exports.gatus = [
       {

@@ -1,5 +1,5 @@
 {
-  nixfiles.features.herdr-core.configure =
+  nixfiles.features.herdr.core.configure =
     {
       # ssh targets the local core adds as machines of the same name; removing one does not remove it from the core
       machines ? [ ],
@@ -40,7 +40,7 @@
         };
     };
 
-  nixfiles.features.herdr-core.homeManager =
+  nixfiles.features.herdr.core.homeManager =
     { inputs, pkgs, ... }:
     let
       herdr-core = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.herdr-core;

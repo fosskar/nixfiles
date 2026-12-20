@@ -4,7 +4,12 @@ let
   publicHost = "${serviceName}.${nixfiles.domains.public}";
 in
 {
-  nixfiles.features.tangled-knot = {
+  nixfiles.features.tangled.includes.tangled = {
+    knot = true;
+    mirror = true;
+  };
+
+  nixfiles.features.tangled.knot = {
     exports.gatus = [
       {
         name = "Tangled Knot";

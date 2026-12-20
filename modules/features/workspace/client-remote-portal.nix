@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.workspace-client.homeManager =
+  nixfiles.features.workspace.client.homeManager =
     {
       config,
       pkgs,

@@ -1,6 +1,6 @@
 # Multiplex per-client %t/fwd/<host>.<name> forwards behind fixed consumer sockets.
 _: {
-  nixfiles.features.workspace-host.homeManager =
+  nixfiles.features.workspace.host.homeManager =
     { pkgs, lib, ... }:
     let
       relays = {

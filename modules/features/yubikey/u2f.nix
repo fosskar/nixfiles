@@ -1,5 +1,5 @@
 {
-  nixfiles.features.yubikey-u2f = {
+  nixfiles.features.yubikey.u2f = {
     includes.yubikey = true;
 
     nixos =

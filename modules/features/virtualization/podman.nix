@@ -8,6 +8,14 @@
     }:
     {
       users.groups.podman.members = lib.mkAfter config.users.groups.wheel.members;
+      virtualisation.containers = {
+        enable = true;
+        registries.settings.unqualified-search-registries = [
+          "docker.io"
+          "ghcr.io"
+          "quay.io"
+        ];
+      };
       virtualisation.podman = {
         enable = true;
         defaultNetwork.settings.dns_enabled = true;

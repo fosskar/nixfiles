@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.noctalia.nixos =
+  nixfiles.features.noctalia.storage-calendar.nixos =
     { pkgs, ... }:
     {
       # Noctalia private storage key: requires exactly 64 lowercase hex chars.
@@ -21,7 +21,7 @@ _: {
       };
     };
 
-  nixfiles.features.noctalia.homeManager =
+  nixfiles.features.noctalia.storage-calendar.homeManager =
     {
       lib,
       osConfig ? null,

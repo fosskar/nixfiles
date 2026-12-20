@@ -3,8 +3,8 @@
     features = {
       phonetpm = true;
       sand = true;
-      sofka = true;
-      workspace-host = true;
+      k8s.sofka = true;
+      workspace.host = true;
     };
 
     nixos = {

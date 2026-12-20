@@ -188,7 +188,7 @@ let
     options = mapAttrs (n: u: mkSelectionOption [ n ] u) cfg.features;
   };
 
-  # push priorities down to leaves so `herdr-core = true` (users) and `herdr-core.machines` (hosts) merge
+  # push priorities down to leaves so `herdr.core = true` (users) and `herdr.core.machines` (hosts) merge
   layerValue =
     ctx: prio: path: u: v:
     let

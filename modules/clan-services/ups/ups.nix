@@ -1,4 +1,18 @@
-_: {
+{ lib, ... }:
+{
+  nixfiles.exports.grafana = [
+    {
+      dashboards = [
+        {
+          name = "ups";
+          folder = "UPS";
+          options.path = ./ups.dashboard.json;
+        }
+      ];
+      alerts = lib.importJSON ./ups.alerts.json;
+    }
+  ];
+
   flake.clan.modules.ups =
     let
       secondaryUser = "upsmon-secondary";
@@ -163,17 +177,6 @@ _: {
                     alerts = [ { type = "matrix"; } ];
                   }
                 ];
-
-                services.grafana.provision = {
-                  dashboards.settings.providers = [
-                    {
-                      name = "ups";
-                      folder = "UPS";
-                      options.path = ./ups.dashboard.json;
-                    }
-                  ];
-                  alerting.rules.settings.groups = lib.importJSON ./ups.alerts.json;
-                };
 
                 systemd.services = {
                   upsdrv = {

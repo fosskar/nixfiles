@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.llm.homeManager =
+  nixfiles.features.llm.opencode.homeManager =
     { pkgs, inputs, ... }:
     {
       programs.git.ignores = [ ".opencode/" ];

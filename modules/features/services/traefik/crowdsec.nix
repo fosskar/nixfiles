@@ -1,5 +1,5 @@
 {
-  nixfiles.features.traefik.nixos =
+  nixfiles.features.traefik.crowdsec.nixos =
     {
       config,
       lib,

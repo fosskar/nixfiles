@@ -1,5 +1,7 @@
 { nixfiles, ... }:
 {
+  nixfiles.features.traefik.includes.traefik.crowdsec = true;
+
   nixfiles.features.traefik.optionPaths.nixos = [ "local.traefik" ];
 
   nixfiles.features.traefik.exports.grafana = [

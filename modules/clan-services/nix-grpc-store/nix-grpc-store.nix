@@ -1,4 +1,4 @@
-{ self, nixfiles, ... }:
+{ inputs, nixfiles, ... }:
 {
   flake.clan.modules.nix-grpc-store =
     { clanLib, ... }:
@@ -143,7 +143,7 @@
               in
               {
                 imports = [
-                  self.inputs.nix-grpc-store.nixosModules.server
+                  inputs.nix-grpc-store.nixosModules.server
                   (caVars pkgs)
                   (certVars {
                     inherit lib pkgs machineName;
@@ -236,7 +236,7 @@
               in
               {
                 imports = [
-                  self.inputs.nix-grpc-store.nixosModules.client
+                  inputs.nix-grpc-store.nixosModules.client
                 ]
                 ++ lib.optionals (!isBuilder) [
                   (caVars pkgs)

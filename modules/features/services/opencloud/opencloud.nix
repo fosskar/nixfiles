@@ -7,6 +7,13 @@ let
 in
 {
   nixfiles.features.opencloud = {
+    includes.opencloud = {
+      collabora = true;
+      ocr = true;
+      radicale = true;
+      yjs = true;
+    };
+
     exports.homepage = [
       {
         "apps" = [

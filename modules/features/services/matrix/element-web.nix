@@ -4,7 +4,7 @@ let
   localHost = "${serviceName}.${nixfiles.domains.local}";
 in
 {
-  nixfiles.features.matrix = {
+  nixfiles.features.matrix.element-web = {
     exports.homepage = [
       {
         "apps" = [

@@ -1,5 +1,7 @@
 { inputs, ... }:
 {
+  nixfiles.features.noctalia.includes.noctalia.storage-calendar = true;
+
   nixfiles.features.noctalia.homeManager =
     {
       nixfiles,
