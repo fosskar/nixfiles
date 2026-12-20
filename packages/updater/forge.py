@@ -154,10 +154,18 @@ class Forge:
     def enable_automerge(self, index: int, *, node_id: str | None = None) -> None:
         raise NotImplementedError
 
+    def open_queue_pulls(self, base: str) -> list[dict[str, Any]]:
+        raise NotImplementedError
+
+    def update_branch(self, index: int, *, expected_head_sha: str) -> bool:
+        raise NotImplementedError
+
 
 class Github(Forge):
     def __init__(self, owner: str, repo: str, token: str) -> None:
         super().__init__(token)
+        self.owner = owner
+        self.repo = repo
         self.api = f"https://api.github.com/repos/{owner}/{repo}"
 
     def _headers(self) -> dict[str, str]:
@@ -246,3 +254,65 @@ class Github(Forge):
                 print(f":: automerge request queued or pending: {errors[0]['message']}")
         except ForgeError as e:
             print(f":: automerge request queued or pending: {e}")
+
+    _QUEUE_PULLS_QUERY = """
+    query($owner: String!, $repo: String!, $base: String!) {
+      repository(owner: $owner, name: $repo) {
+        pullRequests(states: OPEN, baseRefName: $base, first: 100) {
+          nodes {
+            number
+            isDraft
+            headRefName
+            headRefOid
+            headRepository { nameWithOwner }
+            autoMergeRequest { mergeMethod }
+            mergeStateStatus
+            commits(last: 1) {
+              nodes {
+                commit {
+                  statusCheckRollup {
+                    contexts(last: 100) {
+                      nodes {
+                        __typename
+                        ... on CheckRun { name status conclusion databaseId }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    """
+
+    def open_queue_pulls(self, base: str) -> list[dict[str, Any]]:
+        result = self._request(
+            "POST",
+            "https://api.github.com/graphql",
+            {
+                "query": self._QUEUE_PULLS_QUERY,
+                "variables": {"owner": self.owner, "repo": self.repo, "base": base},
+            },
+        )
+        errors = (result or {}).get("errors")
+        if errors:
+            raise ForgeError(f"GraphQL open_queue_pulls: {errors[0]['message']}")
+        repo_data = ((result or {}).get("data") or {}).get("repository") or {}
+        return (repo_data.get("pullRequests") or {}).get("nodes") or []
+
+    def update_branch(self, index: int, *, expected_head_sha: str) -> bool:
+        try:
+            self._request(
+                "PUT",
+                f"{self.api}/pulls/{index}/update-branch",
+                {"expected_head_sha": expected_head_sha},
+            )
+            return True
+        except ForgeError as e:
+            # 409 (head moved) and 422 (merge conflict / validation) are expected races.
+            if e.status in (409, 422):
+                print(f":: PR #{index} - update-branch skipped ({e.status}): {e}")
+                return False
+            raise

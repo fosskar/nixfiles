@@ -10,22 +10,30 @@ from pathlib import Path
 
 import update_flake_inputs
 import update_packages
+import update_queue
 from pipeline import run
 
 UPDATERS = {
     "packages": update_packages.main,
     "flake-inputs": update_flake_inputs.main,
+    "queue": update_queue.main,
 }
+
+NEEDS_CHECKOUT = frozenset({"packages", "flake-inputs"})
 
 BOT_NAME = "fosskar[bot]"
 BOT_EMAIL = "300917551+fosskar[bot]@users.noreply.github.com"
 
 
-def setup(repo: Path) -> None:
+def setup_env() -> str:
     secrets = json.loads(Path(os.environ["HERCULES_CI_SECRETS_JSON"]).read_text())
     token = secrets["git"]["data"]["token"]
     os.environ["FORGE_TOKEN"] = token
     os.environ["GITHUB_TOKEN"] = token
+    return token
+
+
+def setup_checkout(repo: Path, token: str) -> None:
     extra_nix_config = f"experimental-features = nix-command flakes\naccess-tokens = github.com={token}"
     existing_nix_config = os.environ.get("NIX_CONFIG", "").strip()
     os.environ["NIX_CONFIG"] = (
@@ -47,7 +55,9 @@ def main() -> int:
     if len(sys.argv) < 2 or sys.argv[1] not in UPDATERS:
         sys.exit(f"usage: updater-effect {'|'.join(UPDATERS)} [updater args...]")
     name = sys.argv[1]
-    setup(Path.cwd())
+    token = setup_env()
+    if name in NEEDS_CHECKOUT:
+        setup_checkout(Path.cwd(), token)
     sys.argv = [f"updater-{name}", *sys.argv[2:]]
     return UPDATERS[name]()
 

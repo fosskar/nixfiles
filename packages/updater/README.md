@@ -9,6 +9,7 @@ Two entrypoints share one pipeline
 | ---------------------- | ------------------- | --------------------------- | ---------------------- |
 | `updater-packages`     | package directory   | `update-package-<group>`    | nix-update generated   |
 | `updater-flake-inputs` | `flake.lock` inputs | `update-flake-input-<name>` | `flake: update <name>` |
+| `updater-queue`        | open auto-merge PRs | existing PR branch          | GitHub `update-branch` |
 
 ## Usage
 
@@ -102,6 +103,7 @@ package updates whose `Diff:` URL names a tag.
 | ------------------------ | --------------------------------------------- |
 | `update_packages.py`     | entrypoint: packages/                         |
 | `update_flake_inputs.py` | entrypoint: flake.lock inputs                 |
+| `update_queue.py`        | entrypoint: serial merge queue for behind PRs |
 | `update_effect.py`       | entrypoint: nixbot effect setup, then updater |
 | `pipeline.py`            | shared: token, dirty guard, push/PR/automerge |
 | `packages.py`            | package discovery + nix-update/update.sh runs |

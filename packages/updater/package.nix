@@ -44,10 +44,10 @@ stdenvNoCC.mkDerivation {
 
     mkdir -p $out/lib/updater $out/bin
     cp changelog.py forge.py packages.py pipeline.py \
-      update_packages.py update_flake_inputs.py update_effect.py \
+      update_packages.py update_flake_inputs.py update_queue.py update_effect.py \
       $out/lib/updater/
 
-    for entry in update_packages update_flake_inputs update_effect; do
+    for entry in update_packages update_flake_inputs update_queue update_effect; do
       bin="updater-''${entry#update_}"
       bin="''${bin//_/-}"
       makeWrapper ${python3}/bin/python3 $out/bin/$bin \

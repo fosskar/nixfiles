@@ -29,6 +29,22 @@
             '';
           };
 
+        mkQueueEffect =
+          extra:
+          mkEffect (
+            {
+              name = "effect-merge-queue";
+              lock = "merge-queue";
+              inputs = [ config.packages.updater ];
+              secretsMap.git.type = "GitToken";
+              effectScript = ''
+                set -euo pipefail
+                updater-effect queue --repo ${repo}
+              '';
+            }
+            // extra
+          );
+
         # Renovate clones the repo itself; pin go/nix on PATH (binarySource=global) instead of nix shell.
         renovate = mkEffect {
           name = "effect-renovate";
@@ -59,6 +75,12 @@
         };
       in
       {
+        onPush.default.outputs.effects.merge-queue = mkQueueEffect { };
+
+        onEvent.pull_request.merge-queue = mkQueueEffect {
+          when.branches = [ "main" ];
+        };
+
         onSchedule.renovate = {
           when = {
             hour = 20;

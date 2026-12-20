@@ -11,7 +11,8 @@ from pathlib import Path
 from unittest import mock
 
 import pipeline
-from forge import Github
+import update_queue
+from forge import ForgeError, Github
 
 
 class TestMergeGate(unittest.TestCase):
@@ -160,6 +161,140 @@ class TestCheckout(unittest.TestCase):
             self.git(self.work, "rev-parse", "HEAD"),
             self.git(self.origin, "rev-parse", "main"),
         )
+
+
+def _make_pr(
+    number: int,
+    branch: str,
+    merge_state: str,
+    checks: tuple[tuple[str, str, str | None, int], ...]
+    | list[tuple[str, str, str | None, int]]
+    | None = None,
+    *,
+    automerge: bool = True,
+    draft: bool = False,
+    repo: str = "o/r",
+    sha: str | None = None,
+) -> dict:
+    nodes = [
+        {
+            "__typename": "CheckRun",
+            "name": name,
+            "status": status,
+            "conclusion": conclusion,
+            "databaseId": db_id,
+        }
+        for name, status, conclusion, db_id in (checks or [])
+    ]
+    return {
+        "number": number,
+        "isDraft": draft,
+        "headRefName": branch,
+        "headRefOid": sha or f"sha-{number}",
+        "headRepository": {"nameWithOwner": repo},
+        "autoMergeRequest": {"mergeMethod": "SQUASH"} if automerge else None,
+        "mergeStateStatus": merge_state,
+        "commits": {
+            "nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": nodes}}}}]
+        },
+    }
+
+
+class TestMergeQueue(unittest.TestCase):
+    """Serialize BEHIND green auto-merge PRs, putting nixpkgs last and respecting busy/failed states."""
+
+    GREEN = ((Github.REQUIRED_CHECK, "COMPLETED", "SUCCESS", 10),)
+    PENDING = ((Github.REQUIRED_CHECK, "IN_PROGRESS", None, 10),)
+    FAILED = ((Github.REQUIRED_CHECK, "COMPLETED", "FAILURE", 10),)
+
+    def test_prioritizes_non_nixpkgs_before_nixpkgs(self):
+        pulls = [
+            _make_pr(10, "update-flake-input-nixpkgs", "BEHIND", self.GREEN),
+            _make_pr(12, "update-flake-input-umbriel", "BEHIND", self.GREEN),
+            _make_pr(11, "update-flake-input-hex", "BEHIND", self.GREEN),
+        ]
+        action, candidates = update_queue.select_next(pulls)
+        self.assertEqual(action, "advance")
+        self.assertEqual([p["number"] for p in candidates], [11, 12, 10])
+
+    def test_uses_latest_check_run_after_restart(self):
+        restarted_green = [
+            (Github.REQUIRED_CHECK, "COMPLETED", "FAILURE", 10),
+            (Github.REQUIRED_CHECK, "COMPLETED", "SUCCESS", 20),
+        ]
+        pr = _make_pr(1, "update-flake-input-tangled", "BEHIND", restarted_green)
+        self.assertEqual(update_queue.check_state(pr), "green")
+
+    def test_busy_when_up_to_date_pr_is_building_or_clean(self):
+        for state, checks in (("BLOCKED", self.PENDING), ("CLEAN", self.GREEN)):
+            pulls = [
+                _make_pr(1, "update-flake-input-hex", state, checks),
+                _make_pr(2, "update-flake-input-umbriel", "BEHIND", self.GREEN),
+            ]
+            action, candidates = update_queue.select_next(pulls)
+            self.assertTrue(action.startswith("busy:#1"))
+            self.assertEqual(candidates, [])
+
+    def test_failed_up_to_date_pr_does_not_block_healthy_behind_pr(self):
+        pulls = [
+            _make_pr(1, "update-flake-input-broken", "BLOCKED", self.FAILED),
+            _make_pr(2, "update-flake-input-hex", "BEHIND", self.GREEN),
+        ]
+        action, candidates = update_queue.select_next(pulls)
+        self.assertEqual(action, "advance")
+        self.assertEqual([p["number"] for p in candidates], [2])
+
+    def test_skips_failed_pending_dirty_draft_fork_and_non_automerge(self):
+        forge = mock.Mock()
+        forge.open_queue_pulls.return_value = [
+            _make_pr(1, "update-flake-input-a", "BEHIND", self.FAILED),
+            _make_pr(2, "update-flake-input-b", "BEHIND", self.PENDING),
+            _make_pr(3, "update-flake-input-c", "DIRTY", self.GREEN),
+            _make_pr(4, "update-flake-input-d", "BEHIND", self.GREEN, draft=True),
+            _make_pr(5, "update-flake-input-e", "BEHIND", self.GREEN, automerge=False),
+            _make_pr(6, "update-flake-input-f", "BEHIND", self.GREEN, repo="other/r"),
+        ]
+        with contextlib.redirect_stdout(io.StringIO()):
+            updated = update_queue.advance_queue(
+                forge, full_name="o/r", base="main", retry_delay=0
+            )
+        self.assertIsNone(updated)
+        forge.update_branch.assert_not_called()
+
+    def test_retries_unknown_merge_state_and_falls_through_on_conflict(self):
+        forge = mock.Mock()
+        forge.open_queue_pulls.side_effect = [
+            [_make_pr(1, "update-flake-input-hex", "UNKNOWN", self.GREEN)],
+            [
+                _make_pr(1, "update-flake-input-hex", "BEHIND", self.GREEN),
+                _make_pr(2, "update-flake-input-umbriel", "BEHIND", self.GREEN),
+            ],
+        ]
+        forge.update_branch.side_effect = [False, True]
+        with contextlib.redirect_stdout(io.StringIO()):
+            updated = update_queue.advance_queue(
+                forge, full_name="o/r", base="main", retry_delay=0
+            )
+        self.assertEqual(updated, 2)
+        self.assertEqual(
+            forge.update_branch.call_args_list,
+            [
+                mock.call(1, expected_head_sha="sha-1"),
+                mock.call(2, expected_head_sha="sha-2"),
+            ],
+        )
+
+    def test_github_update_branch_handles_races(self):
+        gh = Github("o", "r", "tok")
+        gh._request = mock.Mock(return_value={"message": "Updating"})
+        self.assertTrue(gh.update_branch(5, expected_head_sha="abc"))
+        for code in (409, 422):
+            gh._request = mock.Mock(side_effect=ForgeError("race", status=code))
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertFalse(gh.update_branch(5, expected_head_sha="abc"))
+        gh._request = mock.Mock(side_effect=ForgeError("boom", status=500))
+        with self.assertRaises(ForgeError):
+            gh.update_branch(5, expected_head_sha="abc")
 
 
 if __name__ == "__main__":
