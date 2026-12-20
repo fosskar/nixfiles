@@ -20,6 +20,7 @@
       tangled = true;
       postgresql = true;
       sand.server = true;
+      tern.server = true;
     };
 
     nixos =

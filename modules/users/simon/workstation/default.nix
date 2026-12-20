@@ -1,3 +1,4 @@
+{ nixfiles, ... }:
 {
   nixfiles.users.simon.workstation = {
     features = {
@@ -16,6 +17,12 @@
       qt = true;
       radicle.client.lazy = true;
       rbw = true;
+      tern.client.hosts = [
+        {
+          spec = "simon@nixworker.nb.${nixfiles.domains.public}";
+          name = "nixworker";
+        }
+      ];
       udiskie = true;
       workspace.client = true;
       zathura = true;
