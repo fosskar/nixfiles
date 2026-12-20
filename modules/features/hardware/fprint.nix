@@ -20,8 +20,8 @@
     homeManager =
       { pkgs, ... }:
       {
-        home.packages = [ pkgs.glib ]; # gdbus for mic92/fprint-notify
-        programs.noctalia.settings.plugins.enabled = [ "mic92/fprint-notify" ];
+        home.packages = [ pkgs.glib ]; # gdbus for fosskar/fprint-notify
+        programs.noctalia.settings.plugins.enabled = [ "fosskar/fprint-notify" ];
       };
   };
 }

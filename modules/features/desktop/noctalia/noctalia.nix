@@ -264,11 +264,6 @@
                 name = "nixfiles";
                 location = ./plugins;
               }
-              {
-                kind = "path";
-                name = "mic92";
-                location = inputs.mic92-noctalia-plugins;
-              }
             ];
           };
 

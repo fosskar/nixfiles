@@ -126,10 +126,6 @@
       url = "github:noctalia-dev/luciole";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    mic92-noctalia-plugins = {
-      url = "github:Mic92/noctalia-plugins";
-      flake = false;
-    };
 
     nix-gaming = {
       url = "github:fufexan/nix-gaming";

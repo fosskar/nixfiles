@@ -1,0 +1,52 @@
+id = "fosskar/fprint-notify"
+name = "Fingerprint Notify"
+version = "1.0.0"
+plugin_api = 32
+author = "fosskar"
+license = "MIT"
+icon = "fingerprint"
+description = "Shows a non-focusing overlay while fprintd waits for a fingerprint."
+tags = ["System", "Security"]
+dependencies = ["fprintd", "gdbus (glib)"]
+
+[[setting]]
+key = "show_success"
+type = "bool"
+label_key = "settings.show_success.label"
+description_key = "settings.show_success.description"
+default = true
+
+[[setting]]
+key = "stale_timeout"
+type = "int"
+label_key = "settings.stale_timeout.label"
+description_key = "settings.stale_timeout.description"
+default = 30
+min = 5
+max = 600
+
+[[setting]]
+key = "result_duration"
+type = "int"
+label_key = "settings.result_duration.label"
+description_key = "settings.result_duration.description"
+default = 2
+min = 1
+max = 10
+
+[[service]]
+id = "service"
+entry = "service.luau"
+
+# Persistent so other panels don't dismiss it; never takes keyboard focus
+# so the terminal running sudo/polkit keeps input.
+[[panel]]
+id = "cue"
+entry = "cue.luau"
+width = 380
+height = 80
+position = "top_center"
+layer = "overlay"
+persistent = true
+keyboard_focus = "none"
+dismiss_on_outside_click = false

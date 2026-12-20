@@ -725,22 +725,6 @@
         "type": "github"
       }
     },
-    "mic92-noctalia-plugins": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1797688044,
-        "narHash": "sha256-K04bHarUgkGCKWwI5Gr6tw+CcdZFwnuuv8E2IhXFHME=",
-        "owner": "Mic92",
-        "repo": "noctalia-plugins",
-        "rev": "151bced038800512ad3d397ac92a0039c5e488d4",
-        "type": "github"
-      },
-      "original": {
-        "owner": "Mic92",
-        "repo": "noctalia-plugins",
-        "type": "github"
-      }
-    },
     "microvm": {
       "inputs": {
         "nixpkgs": [
@@ -1264,7 +1248,6 @@
         "lanzaboote": "lanzaboote",
         "llm-agents": "llm-agents",
         "luciole": "luciole",
-        "mic92-noctalia-plugins": "mic92-noctalia-plugins",
         "microvm": "microvm",
         "mics-skills": "mics-skills",
         "niks3": "niks3",

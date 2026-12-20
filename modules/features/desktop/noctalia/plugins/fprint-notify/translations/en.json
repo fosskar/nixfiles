@@ -1,0 +1,27 @@
+{
+  "touch-sensor": "Touch fingerprint sensor",
+  "try-again": "Try again",
+  "authenticated": "Authenticated",
+  "not-recognized": "Fingerprint not recognized",
+  "attempt": "Try {n}",
+  "status": {
+    "retry-scan": "Scan failed",
+    "swipe-too-short": "Swipe was too short",
+    "not-centered": "Finger not centered",
+    "remove-and-retry": "Remove finger and try again"
+  },
+  "settings": {
+    "show_success": {
+      "label": "Show success message",
+      "description": "Briefly confirm when a fingerprint matches. Disable for quieter operation."
+    },
+    "stale_timeout": {
+      "label": "Stale timeout (seconds)",
+      "description": "Hide the prompt if fprintd never reports a result (guards against a crashed PAM client)."
+    },
+    "result_duration": {
+      "label": "Result duration (seconds)",
+      "description": "How long to show success or failure feedback before hiding the overlay."
+    }
+  }
+}
