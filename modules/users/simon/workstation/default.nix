@@ -6,6 +6,7 @@
       element = true;
       ghostty = true;
       gtk = true;
+      hcloud = true;
       herdr.app = true;
       hex = true;
       mpv = true;
@@ -13,7 +14,6 @@
       qt = true;
       rbw = true;
       tmux = true;
-      tuios = true;
       udiskie = true;
       wezterm = true;
       workspace.client = true;

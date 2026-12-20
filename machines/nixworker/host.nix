@@ -22,7 +22,7 @@
     };
 
     nixos =
-      { inputs, ... }:
+      { inputs, pkgs, ... }:
       {
         # raise i40e rx ring (512->2048) to prevent rx_missed_errors; repeat 99-default.link policies
         systemd.network.links."10-enp5s0f0np0" = {
@@ -37,17 +37,24 @@
 
         srvos.boot.consoles = [ "tty0" ];
 
-        nix.settings = {
-          nix-path = [ "nixpkgs=${inputs.nixpkgs}" ];
-          # shared builder for nixbox (cuda) and desktop (gaming)
-          substituters = [
-            "https://nix-gaming.cachix.org"
-            "https://cache.nixos-cuda.org"
-          ];
-          trusted-public-keys = [
-            "nix-gaming.cachix.org-1:nbjlureqMbRAxR1gJ/f3hxemL9svXaZF/Ees8vCUUs4="
-            "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
-          ];
+        nix = {
+          # nix 2.36 enables cpu/memory/io/pids in cgroup.subtree_control for use-cgroups fairness
+          package = pkgs.nixVersions.nix_2_36;
+
+          settings = {
+            # cap per-build threads to threads/4 (8x8=64 max vs 8x32=256) so concurrent builds don't starve single-threaded LTO
+            cores = 8;
+            nix-path = [ "nixpkgs=${inputs.nixpkgs}" ];
+            # shared builder for nixbox (cuda) and desktop (gaming)
+            substituters = [
+              "https://nix-gaming.cachix.org"
+              "https://cache.nixos-cuda.org"
+            ];
+            trusted-public-keys = [
+              "nix-gaming.cachix.org-1:nbjlureqMbRAxR1gJ/f3hxemL9svXaZF/Ees8vCUUs4="
+              "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
+            ];
+          };
         };
 
         # reap dead SSH clients in 90s so stale RemoteForward sockets don't hang relays

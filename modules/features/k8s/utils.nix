@@ -1,7 +1,11 @@
 _: {
-  nixfiles.features.k8s.includes.k8s.k9s = true;
+  nixfiles.features.k8s.includes.k8s = {
+    k9s = true;
+    sofka = true;
+    utils = true;
+  };
 
-  nixfiles.features.k8s.homeManager =
+  nixfiles.features.k8s.utils.homeManager =
     { pkgs, ... }:
     {
       home.packages = [
@@ -18,6 +22,7 @@ _: {
         pkgs.kubeseal
         pkgs.talosctl
         pkgs.clusterctl
+        pkgs.fluxcd
 
         pkgs.stern
         pkgs.kubectl-tree

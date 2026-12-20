@@ -15,7 +15,11 @@
       podman = true;
       betaflight = true;
       wooting = true;
-      gaming = true;
+      gaming = {
+        enable = true;
+        prismlauncher = true;
+        star-citizen = true;
+      };
       noctalia = {
         enable = true;
         greeter = true;

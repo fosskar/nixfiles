@@ -3,7 +3,6 @@
     features = {
       phonetpm = true;
       sand = true;
-      k8s.sofka = true;
       workspace.host = true;
     };
 
@@ -71,8 +70,6 @@
             pkgs.nil
             pkgs.nixd
             pkgs.nixfmt
-
-            pkgs.fluxcd
           ];
           sessionVariables.EDITOR = "${lib.getExe pkgs.micro}";
         };
