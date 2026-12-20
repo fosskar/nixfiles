@@ -10,11 +10,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797556402,
-        "narHash": "sha256-aFN9Piji0JsEtkQEyV7MGzRYXVOPuIqpYkgXog9DB0Y=",
+        "lastModified": 1797753972,
+        "narHash": "sha256-dqn2AnxhRf+F+7t7MMewtq8qbGfHp2OBPoRNNjGNAkA=",
         "owner": "fosskar",
         "repo": "ai-tells-lint",
-        "rev": "3a51579bf64d872d4bd546b1f18384109b14f98a",
+        "rev": "b6efcb1532cf496ef5c28f5285c55598de2b6770",
         "type": "github"
       },
       "original": {
@@ -62,11 +62,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797649613,
-        "narHash": "sha256-2DPi06E2XYXZnC7Ff0GIbs63wc2rduVaHkNnqvy5yKI=",
+        "lastModified": 1797800911,
+        "narHash": "sha256-1ZvjHu20YsF0GOFDc3zNgU3I5yv87awUmL7mhUCK/Wo=",
         "owner": "fosskar",
         "repo": "buzz-flake",
-        "rev": "44f19216ccd9776142ad287592fd39fdf48c6e03",
+        "rev": "8ebe05fb9f511a1de1ab0e22459b26cb20c2db65",
         "type": "github"
       },
       "original": {
