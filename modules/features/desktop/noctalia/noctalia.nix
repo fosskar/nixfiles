@@ -410,9 +410,9 @@
             blur_ignore_alpha = 0.5;
             blur_popups = true;
           }
-          # panels open over windows, so they blur live content instead of the cached wallpaper
+          # floating panels/overlays blur live content; attached panels keep cached wallpaper blur to match the bar
           {
-            match.namespace = "^noctalia-(notification|dock|panel|attached-panel|osd)$";
+            match.namespace = "^noctalia-(notification|dock|panel|osd)$";
             blur_optimized = false;
           }
         ];
