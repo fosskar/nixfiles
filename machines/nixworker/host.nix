@@ -38,8 +38,8 @@
         srvos.boot.consoles = [ "tty0" ];
 
         nix = {
-          # nix 2.36 enables cpu/memory/io/pids in cgroup.subtree_control for use-cgroups fairness
-          package = pkgs.nixVersions.nix_2_36;
+          # nix >= 2.36 enables cpu/memory/io/pids in cgroup.subtree_control for use-cgroups fairness
+          package = pkgs.nixVersions.latest;
 
           settings = {
             # cap per-build threads to threads/4 (8x8=64 max vs 8x32=256) so concurrent builds don't starve single-threaded LTO
