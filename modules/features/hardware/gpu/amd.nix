@@ -1,36 +1,27 @@
 {
-  nixfiles.features.gpu.amd.nixos =
-    {
-      config,
-      lib,
-      pkgs,
-      ...
-    }:
-    {
-      hardware = {
-        graphics = {
-          enable = true;
-          enable32Bit = true;
+  nixfiles.features.gpu.amd = {
+    includes.gpu = true;
+
+    nixos =
+      { pkgs, ... }:
+      {
+        hardware = {
+          graphics.enable32Bit = true;
+
+          amdgpu = {
+            initrd.enable = true;
+            opencl.enable = true;
+          };
         };
 
-        amdgpu = {
-          initrd.enable = true;
-          opencl.enable = true;
-        };
+        environment.systemPackages = [
+          pkgs.mesa-demos
+          pkgs.radeontop
+        ];
+
+        services.xserver.videoDrivers = [ "modesetting" ];
       };
-
-      environment.systemPackages = [
-        pkgs.clinfo
-        pkgs.vulkan-tools
-        pkgs.mesa-demos
-        pkgs.libva-utils
-        pkgs.radeontop
-      ];
-
-      users.groups.video.members = lib.mkAfter config.users.groups.wheel.members;
-
-      services.xserver.videoDrivers = [ "modesetting" ];
-    };
+  };
 
   nixfiles.features.gpu.amd.overclock.nixos = {
     hardware.amdgpu.overdrive.enable = true;

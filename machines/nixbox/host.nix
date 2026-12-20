@@ -12,7 +12,7 @@
       grub = true;
       cpu.amd = true;
       gpu.nvidia = true;
-      tuned = "server-powersave";
+      power.tuned = "server-powersave";
       hd-idle = true;
       podman = true;
       talos-vm = true;

@@ -14,7 +14,7 @@
       nix-index = true;
       proton = true;
       qt = true;
-      radicle.lazy = true;
+      radicle.client.lazy = true;
       rbw = true;
       udiskie = true;
       workspace.client = true;

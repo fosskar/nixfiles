@@ -45,6 +45,7 @@ let
   );
 
   reservedUnitAttrs = {
+    __hasContent = true;
     __kind = true;
     __name = true;
     _module = true;
@@ -719,9 +720,36 @@ let
     };
 
   mkUnitOptions =
-    kind: name:
+    kind: name: config: options:
     osSliceOptions kind
     // {
+      __hasContent = mkOption {
+        type = types.bool;
+        internal = true;
+        readOnly = true;
+        default =
+          any (k: options.${k}.highestPrio < 1500) [
+            "nixos"
+            "darwin"
+            "wsl"
+            "systemManager"
+            "homeManager"
+            "hjem"
+          ]
+          || config.includes != { }
+          || config.features != { }
+          || config.exports != { }
+          || config.meta != { }
+          || config.configure != null
+          || any (c: config.optionPaths.${c} != [ ]) [
+            "nixos"
+            "darwin"
+            "systemManager"
+            "homeManager"
+            "hjem"
+          ];
+      };
+
       __kind = mkOption {
         type = types.str;
         internal = true;
@@ -783,17 +811,22 @@ let
       configure = mkOption {
         type = types.nullOr (types.functionTo types.attrs);
         default = null;
-        description = "Optional function receiving the selection argument (`tuned = \"ppd\"` or `zfs.arcMaxBytes = ...`), returning an inline slice record (`nixos`, `homeManager`, `hjem`, `exports`, `includes`, `ports`, ...).";
+        description = "Optional function receiving the selection argument (`power.tuned = \"ppd\"` or `zfs.arcMaxBytes = ...`), returning an inline slice record (`nixos`, `homeManager`, `hjem`, `exports`, `includes`, ...).";
       };
     };
 
   mkUnitType =
     kind:
     types.submodule (
-      { name, ... }:
+      {
+        name,
+        config,
+        options,
+        ...
+      }:
       {
         freeformType = types.attrsOf (mkUnitType "${kind}:${name}");
-        options = mkUnitOptions kind name;
+        options = mkUnitOptions kind name config options;
       }
     );
 

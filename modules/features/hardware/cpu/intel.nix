@@ -1,11 +1,11 @@
 {
-  nixfiles.features.cpu.intel.nixos = {
-    hardware.enableRedistributableFirmware = true;
+  nixfiles.features.cpu.intel = {
+    includes.cpu = true;
 
-    systemd.services."user@".serviceConfig.Delegate = "cpu cpuset io memory pids";
+    nixos = {
+      hardware.cpu.intel.updateMicrocode = true;
 
-    hardware.cpu.intel.updateMicrocode = true;
-
-    services.thermald.enable = true;
+      services.thermald.enable = true;
+    };
   };
 }

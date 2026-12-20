@@ -1,7 +1,7 @@
 _: {
-  nixfiles.features.sand.configure =
+  nixfiles.features.sand.client.configure =
     {
-      # remote or loopback sand serve URL; null uses the local sand-server if enabled, else a local SQLite file
+      # remote or loopback sand serve URL; null uses the local sand.server if enabled, else a local SQLite file
       url ? null,
       # file containing the bearer token for SAND_URL
       tokenFile ? null,
@@ -22,7 +22,7 @@ _: {
             if url != null then
               url
             else if osConfig != null && (osConfig.systemd.services.sand.enable or false) then
-              nixfiles.features.sand-server.meta.url
+              nixfiles.features.sand.server.meta.url
             else
               null;
           sand = inputs.sand.packages.${pkgs.stdenv.hostPlatform.system}.sand;

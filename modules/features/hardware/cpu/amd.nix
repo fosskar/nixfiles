@@ -1,12 +1,12 @@
 {
-  nixfiles.features.cpu.amd.nixos = {
-    hardware.enableRedistributableFirmware = true;
+  nixfiles.features.cpu.amd = {
+    includes.cpu = true;
 
-    systemd.services."user@".serviceConfig.Delegate = "cpu cpuset io memory pids";
+    nixos = {
+      hardware.cpu.amd.updateMicrocode = true;
+      hardware.cpu.amd.ryzen-smu.enable = true;
 
-    hardware.cpu.amd.updateMicrocode = true;
-    hardware.cpu.amd.ryzen-smu.enable = true;
-
-    boot.kernelParams = [ "amd_pstate=active" ];
+      boot.kernelParams = [ "amd_pstate=active" ];
+    };
   };
 }

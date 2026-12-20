@@ -13,8 +13,10 @@
         enable = true;
         overclock = true;
       };
-      tuned = "ppd";
-      power.deep-sleep = true;
+      power = {
+        tuned = "ppd";
+        deep-sleep = true;
+      };
       podman = true;
       betaflight = true;
       wooting = true;
@@ -74,7 +76,6 @@
     users.simon = {
       profile = "workstation";
       features = {
-        voice-assistant = true;
         proton.mail-bridge = true;
       };
 

@@ -1,6 +1,16 @@
 {
   nixfiles.profiles.base.nixos =
-    { lib, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      isBareMetal =
+        (config.hardware.facter.report.virtualisation or "none") == "none"
+        && !config.services.qemuGuest.enable;
+    in
     {
       environment = {
         defaultPackages = lib.mkForce [ ];
@@ -14,6 +24,8 @@
           pkgs.ripgrep
           pkgs.rsync
           pkgs.yq-go
+        ]
+        ++ lib.optionals isBareMetal [
           pkgs.pciutils
           pkgs.nvme-cli
           pkgs.smartmontools

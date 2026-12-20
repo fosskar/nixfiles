@@ -1,6 +1,6 @@
 { lib, ... }:
 {
-  nixfiles.features.tuned.nixos =
+  nixfiles.features.power.tuned.nixos =
     {
       config,
       lib,
@@ -40,7 +40,7 @@
       services.tlp.enable = lib.mkForce false;
     };
 
-  nixfiles.features.tuned.configure =
+  nixfiles.features.power.tuned.configure =
     profile:
     if profile == "ppd" then
       {

@@ -3,7 +3,7 @@ let
   publicHost = "radicle.${nixfiles.domains.public}";
 in
 {
-  nixfiles.features.radicle-mirror = {
+  nixfiles.features.radicle.mirror = {
     exports.homepage = [
       {
         management = [

@@ -4,7 +4,7 @@ let
   publicHost = "${serviceName}.${nixfiles.domains.public}";
 in
 {
-  nixfiles.features.radicle-seed = {
+  nixfiles.features.radicle.seed = {
     exports.homepage = [
       {
         "management" = [

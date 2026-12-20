@@ -4,6 +4,7 @@
     features = {
       audio = true;
       bluetooth = true;
+      dev-host = true;
       fonts = true;
       i2c = true;
       keyring = true;

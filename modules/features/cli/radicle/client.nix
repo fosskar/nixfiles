@@ -1,5 +1,5 @@
 _: {
-  nixfiles.features.radicle.configure =
+  nixfiles.features.radicle.client.configure =
     {
       lazy ? false,
     }:
@@ -14,7 +14,7 @@ _: {
           };
     };
 
-  nixfiles.features.radicle.homeManager =
+  nixfiles.features.radicle.client.homeManager =
     { pkgs, ... }:
     {
       programs.radicle = {

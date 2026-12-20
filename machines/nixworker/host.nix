@@ -9,20 +9,21 @@
       btrfs = true;
       systemd-boot = true;
       gpu.intel = true;
-      tuned = "server-powersave";
+      power.tuned = "server-powersave";
+      dev-host = true;
       nix-access-tokens = true;
       immich.ml = true;
       llama-cpp.rpc-server = true;
       silo.transcode-node = true;
       nixbot = true;
-      radicle-mirror = true;
+      radicle.mirror = true;
       tangled = true;
       postgresql = true;
-      sand-server = true;
+      sand.server = true;
     };
 
     nixos =
-      { inputs, pkgs, ... }:
+      { pkgs, ... }:
       {
         # raise i40e rx ring (512->2048) to prevent rx_missed_errors; repeat 99-default.link policies
         systemd.network.links."10-enp5s0f0np0" = {
@@ -44,7 +45,6 @@
           settings = {
             # cap per-build threads to threads/4 (8x8=64 max vs 8x32=256) so concurrent builds don't starve single-threaded LTO
             cores = 8;
-            nix-path = [ "nixpkgs=${inputs.nixpkgs}" ];
             # shared builder for nixbox (cuda) and desktop (gaming)
             substituters = [
               "https://nix-gaming.cachix.org"
@@ -56,10 +56,6 @@
             ];
           };
         };
-
-        programs.nix-ld.enable = true;
-
-        boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
       };
 
     users.simon.profile = "workspace";

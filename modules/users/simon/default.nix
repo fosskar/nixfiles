@@ -14,7 +14,7 @@
       jujutsu = true;
       k8s = true;
       llm = true;
-      radicle = true;
+      radicle.client = true;
       ripgrep = true;
       shell-aliases = true;
       ssh = true;

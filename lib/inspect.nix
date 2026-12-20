@@ -46,10 +46,10 @@ let
 
   # `feature:gaming` -> `feature`
   unitRole = u: head (splitString ":" u.__kind);
-  isFeatureUnit = u: unitRole u == "feature";
+  isFeatureUnit = u: unitRole u == "feature" && (u.__hasContent or true);
 
   # features keep their dotted label; profiles and users get a prefix so they stay distinct
-  unitName = u: if isFeatureUnit u then unitLabel u else "${unitRole u}:${unitLabel u}";
+  unitName = u: if unitRole u == "feature" then unitLabel u else "${unitRole u}:${unitLabel u}";
 
   featureNames = units: sortStrings (unique (map unitLabel (filter isFeatureUnit units)));
 
@@ -64,7 +64,7 @@ let
   activeUnits = mapAttrs (_: activeFeaturesForHost) osHosts;
   activeNames = mapAttrs (_: featureNames) activeUnits;
 
-  featureUnits = concatMap subUnitsOf (attrValues cfg.features);
+  featureUnits = filter (u: u.__hasContent) (concatMap subUnitsOf (attrValues cfg.features));
   allFeatureNames = map unitLabel featureUnits;
 
   # raw selections (`features` of profiles and user units, `includes`)

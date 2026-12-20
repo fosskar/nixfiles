@@ -120,7 +120,7 @@ home server (ryzen 7 5700x, 64gb, nvidia rtx pro 4000 blackwell sff, zfs)
 
 **media:** silo, immich, audiobookshelf, droppedneedle, scryer, weaver, shelfmark, and readmeabook
 
-**apps:** opencloud with collabora and radicale, vaultwarden, matrix (continuwuity), buzz relay, miniflux, searxng, kiwix, dawarich, protomaps, and smaller tools
+**apps:** opencloud with collabora and radicale, vaultwarden, matrix (continuwuity and gomuks-web), buzz relay, miniflux, searxng, kiwix, dawarich, protomaps, and smaller tools
 
 **other:** talos vm for kubernetes experiments
 
@@ -136,9 +136,9 @@ minisforum ms-a2 (ryzen 9 9955hx, intel arc pro b50, 96gb ddr5), btrfs root with
 - nix-grpc-store builder; other machines offload builds here
 - harmonia and niks3 binary caches, garage node
 - ggml rpc server on the arc for the llama.cpp router on nixbox
-- radicle mirror
+- radicle mirror (`radicle.mirror`)
 - tangled knot and mirror (`tangled.knot`, `tangled.mirror`)
-- sand-server
+- sand.server
 - immich.ml and silo.transcode-node workers for nixbox
 - postgresql
 - borgbackup of service state to the hetzner storage box

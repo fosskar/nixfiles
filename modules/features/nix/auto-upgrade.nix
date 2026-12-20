@@ -15,7 +15,7 @@
           ...
         }:
         let
-          # nixfiles on radicle, seeded by radicle-mirror on nixworker
+          # nixfiles on radicle, seeded by radicle.mirror on nixworker
           rid = "z4X1gDvBMpZLyzkQEj7dCMpurwqkV";
           seedNode = "z6Mkfs9BG9u9P6mzwH1ioSQiS6TbpXGUHiAWrmVjYtLnzP9G";
           seedAddress = "${seedNode}@seed.${nixfiles.domains.public}:8776";

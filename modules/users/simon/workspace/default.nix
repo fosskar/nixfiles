@@ -2,7 +2,7 @@
   nixfiles.users.simon.workspace = {
     features = {
       phonetpm = true;
-      sand = true;
+      sand.client = true;
       workspace.host = true;
     };
 

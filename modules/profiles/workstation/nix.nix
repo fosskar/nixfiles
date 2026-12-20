@@ -3,7 +3,6 @@
     {
       lib,
       config,
-      inputs,
       ...
     }:
     {
@@ -14,15 +13,8 @@
         }
       ];
 
-      boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
-
-      programs.nix-ld.enable = true;
-
-      nix.settings = {
-        nix-path = [ "nixpkgs=${inputs.nixpkgs}" ];
-        # direnv gc roots: keep build-time deps of dev shells alive
-        keep-outputs = lib.mkDefault true;
-      };
+      # direnv gc roots: keep build-time deps of dev shells alive
+      nix.settings.keep-outputs = lib.mkDefault true;
 
       services.envfs.enable = lib.mkDefault true;
 

@@ -10,7 +10,7 @@
       btrfs = true;
       preservation = true;
       grub = true;
-      tuned = "virtual-guest";
+      power.tuned = "virtual-guest";
       iroh-relay = true;
       traefik = true;
       crowdsec = true;

@@ -342,7 +342,8 @@
                       message = "hermes (${instanceName}): matrix.userId must be set when matrix.enable is true.";
                     }
                   ];
-
+                }
+                // lib.optionalAttrs (options ? fencr) {
                   networking.hosts.${sandbox.ip} = [ sandboxHost ];
                   fencr.sandboxes.${instanceName} = {
                     services = [
