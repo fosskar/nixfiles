@@ -90,11 +90,11 @@
             workspace = [
               {
                 name = "main";
-                output = "DP-1";
+                home_output = "DP-1";
               }
               {
                 name = "chat";
-                output = "HDMI-A-2";
+                home_output = "HDMI-A-2";
               }
             ];
 
