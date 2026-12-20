@@ -1,18 +1,27 @@
 {
-  nixfiles.features.fprint.nixos =
-    { config, pkgs, ... }:
-    {
-      services.fprintd.enable = true;
+  nixfiles.features.fprint = {
+    nixos =
+      { config, pkgs, ... }:
+      {
+        services.fprintd.enable = true;
 
-      # flow: yubikey -> password -> fprint (greetd substacks login)
-      security.pam.services.login = {
-        fprintAuth = true;
-        rules.auth.fprintd = {
-          # relative to unix because autoOrderRules shifts built-in orders
-          order = config.security.pam.services.login.rules.auth.unix.order + 10;
-          control = "sufficient";
-          modulePath = "${pkgs.fprintd}/lib/security/pam_fprintd.so";
+        # flow: yubikey -> password -> fprint (greetd substacks login)
+        security.pam.services.login = {
+          fprintAuth = true;
+          rules.auth.fprintd = {
+            # relative to unix because autoOrderRules shifts built-in orders
+            order = config.security.pam.services.login.rules.auth.unix.order + 10;
+            control = "sufficient";
+            modulePath = "${pkgs.fprintd}/lib/security/pam_fprintd.so";
+          };
         };
       };
-    };
+
+    homeManager =
+      { pkgs, ... }:
+      {
+        home.packages = [ pkgs.glib ]; # gdbus for mic92/fprint-notify
+        programs.noctalia.settings.plugins.enabled = [ "mic92/fprint-notify" ];
+      };
+  };
 }

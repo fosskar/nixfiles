@@ -1,5 +1,6 @@
 { inputs, ... }:
 {
+  nixfiles.features.noctalia.optionPaths.homeManager = [ "programs.noctalia" ];
   nixfiles.features.noctalia.includes.noctalia.storage-calendar = true;
 
   nixfiles.features.noctalia.homeManager =
@@ -262,6 +263,11 @@
                 kind = "path";
                 name = "nixfiles";
                 location = ./plugins;
+              }
+              {
+                kind = "path";
+                name = "mic92";
+                location = inputs.mic92-noctalia-plugins;
               }
             ];
           };

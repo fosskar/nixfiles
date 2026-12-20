@@ -1,115 +1,109 @@
---!nonstrict
+--!strict
+-- Bar indicator with lit output count, revert countdown, hotplug flash, and
+-- mirror status. Left click toggles the panel; right click confirms a pending
+-- revert or refreshes; middle click stops an active mirror.
 
-local outputsState = { count = 0, enabled = 0, state = "loading", error = "" }
-local revertState = { pending = false, secondsLeft = 0 }
-local kanshiState = { active = "" }
-local mirrorState = { active = false, source = "", destination = "" }
+local types = require("./types.luau")
+type Snap = types.Snap
 
-local pulseTicksLeft = 0
-local cmdNonce = math.random(1, 1000000)
+local HOTPLUG_FLASH_MS = 4000
 
-local function sendCommand(cmd)
-  cmdNonce += 1
-  cmd.nonce = cmdNonce
-  noctalia.state.set("command", cmd)
+local snap: Snap? = nil
+
+local function send(op: string, arg: any?)
+  noctalia.state.set("cmd", { op = op, arg = arg, seq = noctalia.nowMs() })
 end
 
 local function render()
-  if mirrorState.active then
-    barWidget.setGlyph("screen-share")
-  else
-    barWidget.setGlyph("device-desktop")
+  local s = snap
+  if s == nil then
+    barWidget.setGlyph("loader")
+    return
   end
 
-  if revertState.pending then
-    barWidget.setText(revertState.secondsLeft .. "s")
-    barWidget.setGlyphColor("tertiary")
-  else
-    barWidget.setText("")
-    if pulseTicksLeft > 0 then
-      barWidget.setGlyphColor("primary")
-    elseif outputsState.state == "error" then
-      barWidget.setGlyphColor("error")
+  local lit = 0
+  local rows = {}
+  for _, o in s.outputs do
+    if o.enabled then
+      lit += 1
+      local val = `{o.mode} ×{o.scale}`
+      table.insert(rows, { key = o.name, value = val })
     else
-      barWidget.setGlyphColor("on_surface")
+      table.insert(rows, { key = o.name, value = noctalia.tr("panel.off") })
     end
   end
+  if s.kanshi.enabled and s.kanshi.active ~= "" then
+    table.insert(rows, { key = noctalia.tr("panel.kanshi"), value = s.kanshi.active })
+  end
+  if s.mirror.active then
+    table.insert(rows, { key = noctalia.tr("panel.mirror"), value = `{s.mirror.source} → {s.mirror.destination}` })
+  end
+  if s.revertLeft > 0 then
+    table.insert(rows, { key = noctalia.tr("panel.pending"), value = noctalia.tr("panel.revert-in", { n = s.revertLeft } :: any) })
+  end
 
-  local rows = {}
-  if outputsState.state == "error" then
-    table.insert(rows, { key = "Outputs", value = outputsState.error })
+  local color = noctalia.getConfig("icon_color")
+  if type(color) ~= "string" or color == "" then
+    color = "primary"
+  end
+  local flashing = noctalia.nowMs() - s.hotplugMs < HOTPLUG_FLASH_MS
+
+  if s.state == "error" then
+    barWidget.setGlyph("device-desktop-exclamation")
+    color = "error"
+    barWidget.setTooltip(s.error)
+  elseif s.mirror.active then
+    barWidget.setGlyph("screen-share")
+    barWidget.setTooltip(rows)
   else
-    table.insert(rows, { key = "Outputs", value = outputsState.enabled .. "/" .. outputsState.count .. " enabled" })
+    barWidget.setGlyph(if lit > 1 then "devices-pc" else "device-desktop")
+    barWidget.setTooltip(rows)
   end
-  if kanshiState.active ~= nil and kanshiState.active ~= "" then
-    table.insert(rows, { key = "Profile", value = kanshiState.active })
+
+  if s.revertLeft > 0 then
+    color = "error"
+    barWidget.setText(`{s.revertLeft}s`)
+  else
+    if flashing then
+      color = "tertiary"
+    end
+    barWidget.setText(if lit > 1 then tostring(lit) else "")
   end
-  if mirrorState.active then
-    table.insert(rows, { key = "Mirror", value = mirrorState.source .. " → " .. mirrorState.destination })
-  end
-  if revertState.pending then
-    table.insert(rows, { key = "Pending", value = "reverting in " .. revertState.secondsLeft .. "s" })
-  end
-  barWidget.setTooltip(rows)
+
+  barWidget.setGlyphColor(color)
+  barWidget.setColor(color)
 end
 
-function update()
-  if pulseTicksLeft > 0 then
-    pulseTicksLeft -= 1
-    if pulseTicksLeft == 0 then
-      noctalia.setUpdateInterval(3600000)
-    end
+noctalia.state.watch("snap", function(v: any)
+  if type(v) == "table" then
+    snap = v
     render()
   end
-end
+end)
 
 function onClick()
-  noctalia.togglePanel("fosskar/displays:panel")
+  send("toggle")
 end
 
 function onRightClick()
-  sendCommand({ action = "refresh" })
+  if snap ~= nil and snap.revertLeft > 0 then
+    send("keep")
+  else
+    send("refresh")
+  end
 end
 
 function onMiddleClick()
-  if mirrorState.active then
-    sendCommand({ action = "mirrorStop" })
+  if snap ~= nil and snap.mirror.active then
+    send("mirrorStop")
   end
 end
 
-noctalia.state.watch("outputs", function(value)
-  if type(value) == "table" then
-    outputsState = value
-    render()
-  end
-end)
-
-noctalia.state.watch("revert", function(value)
-  if type(value) == "table" then
-    revertState = value
-    render()
-  end
-end)
-
-noctalia.state.watch("kanshi", function(value)
-  if type(value) == "table" then
-    kanshiState = value
-    render()
-  end
-end)
-
-noctalia.state.watch("mirror", function(value)
-  if type(value) == "table" then
-    mirrorState = value
-    render()
-  end
-end)
-
-noctalia.state.watch("hotplug", function(_)
-  pulseTicksLeft = 6
-  noctalia.setUpdateInterval(500)
+-- Ends the hotplug flash without waiting for the next snapshot.
+function update()
   render()
-end)
+end
 
-noctalia.setUpdateInterval(3600000)
+noctalia.setUpdateInterval(1000)
+snap = noctalia.state.get("snap")
 render()

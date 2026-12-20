@@ -1,13 +1,18 @@
 id = "fosskar/displays"
 name = "Displays"
-version = "1.0.0"
-plugin_api = 3
+version = "2.0.0"
+plugin_api = 32
 author = "fosskar"
 license = "MIT"
 tags = ["display", "monitor", "kanshi", "mirror"]
 icon = "device-desktop"
-description = "Monitor power, mode, scale, layout, kanshi profiles, and screen mirroring."
-dependencies = ["wlr-randr", "kanshi", "wl-mirror", "wdisplays"]
+description = "Monitor power, mode, scale, rotation, adaptive sync, layout, kanshi profiles, game mode, and screen mirroring."
+dependencies = [
+  "wlr-randr",
+  "kanshi (optional)",
+  "wl-mirror (optional)",
+  "wdisplays (optional)",
+]
 
 [[setting]]
 key = "poll_interval"
@@ -19,6 +24,15 @@ min = 5
 max = 300
 
 [[setting]]
+key = "revert_seconds"
+type = "int"
+label_key = "settings.revert_seconds.label"
+description_key = "settings.revert_seconds.description"
+default = 12
+min = 5
+max = 60
+
+[[setting]]
 key = "kanshi_enabled"
 type = "bool"
 label_key = "settings.kanshi_enabled.label"
@@ -26,9 +40,11 @@ default = true
 
 [[setting]]
 key = "kanshi_config_dir"
-type = "string"
+type = "folder"
 label_key = "settings.kanshi_config_dir.label"
 default = ""
+advanced = true
+visible_when = { key = "kanshi_enabled", values = ["true"] }
 
 [[setting]]
 key = "gamemode_output"
@@ -56,12 +72,24 @@ entry = "service.luau"
 [[panel]]
 id = "panel"
 entry = "panel.luau"
-width = 560
-height = 720
-# Luau togglePanel has no click anchor; center avoids top-right toasts.
-placement = "floating"
-position = "center"
+width = 500
+height = 700
+placement = "attached"
+position = "auto"
+open_near_click = true
 
 [[widget]]
 id = "indicator"
 entry = "widget.luau"
+
+[[widget.setting]]
+key = "icon_color"
+type = "select"
+label_key = "settings.icon_color.label"
+default = "primary"
+options = [
+  { value = "primary", label_key = "settings.icon_color.primary" },
+  { value = "secondary", label_key = "settings.icon_color.secondary" },
+  { value = "tertiary", label_key = "settings.icon_color.tertiary" },
+  { value = "on_surface", label_key = "settings.icon_color.on_surface" },
+]

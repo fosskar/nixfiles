@@ -4,6 +4,10 @@
       "label": "Reconcile interval (seconds)",
       "description": "Periodic kanshi/wl-mirror state reconcile. Output changes are event-driven and do not depend on this."
     },
+    "revert_seconds": {
+      "label": "Revert timeout (seconds)",
+      "description": "Seconds to wait for confirmation before reverting a display change."
+    },
     "kanshi_enabled": {
       "label": "Kanshi integration"
     },
@@ -19,6 +23,85 @@
     },
     "gamemode_umbriel_file": {
       "label": "Umbriel game mode include file"
+    },
+    "icon_color": {
+      "label": "Bar icon color",
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "tertiary": "Tertiary",
+      "on_surface": "On surface"
     }
+  },
+  "panel": {
+    "title": "Displays",
+    "loading": "Querying outputs…",
+    "query-failed": "Output query failed",
+    "outputs-enabled": "{lit}/{total} outputs enabled",
+    "mode": "Mode",
+    "scale": "Scale",
+    "rotation": "Rotation",
+    "adaptive-sync": "Adaptive sync (VRR)",
+    "position": "Position: {x}, {y}",
+    "off": "off",
+    "gamemode": "Game mode",
+    "arrange": "Arrange",
+    "many-monitors": "With {n} monitors, arrange them in wdisplays and save the result as a kanshi profile.",
+    "open-wdisplays": "Open wdisplays",
+    "kanshi": "Kanshi profiles",
+    "kanshi-reload": "Reload kanshi",
+    "kanshi-down": "kanshictl unavailable",
+    "kanshi-include": "Add `include ~/.config/kanshi/noctalia.conf` to your kanshi config.",
+    "kanshi-empty": "No profiles yet — save the current layout below.",
+    "profile-name": "New profile name…",
+    "profile-tooltip": "Click to switch · Right-click for update/delete",
+    "save": "Save",
+    "mirror": "Mirror",
+    "mirror-missing": "wl-mirror is not installed",
+    "mirror-need-two": "Mirroring needs at least 2 enabled outputs.",
+    "mirror-same": "Source and destination must differ.",
+    "start": "Start",
+    "stop": "Stop",
+    "pending": "Pending",
+    "revert-in": "Reverting in {n}s",
+    "revert": "Revert",
+    "keep": "Keep",
+    "refresh": "Refresh",
+    "settings": "Settings",
+    "close": "Close"
+  },
+  "arrange": {
+    "extend-right": "Extend right",
+    "extend-left": "Extend left",
+    "stack-above": "External above",
+    "stack-below": "External below",
+    "external-only": "External only",
+    "internal-only": "Laptop only"
+  },
+  "transform": {
+    "normal": "Normal",
+    "90": "90°",
+    "180": "180°",
+    "270": "270°",
+    "flipped": "Flipped",
+    "flipped-90": "Flipped 90°",
+    "flipped-180": "Flipped 180°",
+    "flipped-270": "Flipped 270°"
+  },
+  "menu": {
+    "switch": "Switch",
+    "update": "Update from current",
+    "delete": "Delete"
+  },
+  "toast": {
+    "displays": "Displays",
+    "kanshi": "Kanshi",
+    "changed": "Display changed",
+    "changed-body": "Reverting in {n}s unless confirmed from the panel or right-clicking the bar icon",
+    "reverted": "Display reverted",
+    "reverted-body": "Change was not confirmed",
+    "saved": "Saved profile '{name}'",
+    "invalid-name": "Invalid profile name (use letters, digits, . _ + -)",
+    "apply-failed": "Failed to apply display change",
+    "arrange-two": "Arrangements need exactly 2 outputs"
   }
 }
