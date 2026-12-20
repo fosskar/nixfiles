@@ -14,15 +14,6 @@
       # graphical-desktop.nix defaults speechd on (1.3 GB of espeak-ng/mbrola voices)
       services.speechd.enable = false;
 
-      environment = {
-        systemPackages = [
-          pkgs.brightnessctl
-          pkgs.pdfcraft
-          pkgs.photocraft
-          pkgs.proton-pass-cli
-          pkgs.vectorcraft
-        ];
-        sessionVariables.PROTON_PASS_LINUX_KEYRING = "dbus";
-      };
+      environment.systemPackages = [ pkgs.brightnessctl ];
     };
 }

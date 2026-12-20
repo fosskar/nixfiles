@@ -54,21 +54,7 @@
       xdg = {
         enable = true;
 
-        userDirs = {
-          enable = true;
-          setSessionVariables = true;
-          createDirectories = true;
-
-          videos = null;
-          desktop = null;
-          publicShare = null;
-          music = null;
-          templates = null;
-
-          extraConfig = {
-            SCREENSHOTS = "${config.xdg.userDirs.pictures}/screenshots";
-          };
-        };
+        userDirs.extraConfig.SCREENSHOTS = "${config.xdg.userDirs.pictures}/screenshots";
 
         mimeApps = {
           enable = true;

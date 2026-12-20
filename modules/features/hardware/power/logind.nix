@@ -1,5 +1,5 @@
 {
-  nixfiles.features.logind.nixos = {
+  nixfiles.features.power.logind.nixos = {
     services.logind.settings.Login = {
       HandleHibernateKey = "suspend";
       HandleLidSwitch = "suspend";

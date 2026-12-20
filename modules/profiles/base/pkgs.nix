@@ -5,13 +5,9 @@
       environment = {
         defaultPackages = lib.mkForce [ ];
         systemPackages = [
-          pkgs.curl
-          pkgs.dnsutils
           pkgs.fd
           pkgs.lsof
-          pkgs.jq
           pkgs.openssl
-          pkgs.tcpdump
           pkgs.nmap
           pkgs.wget
           pkgs.unzip

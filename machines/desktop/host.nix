@@ -9,9 +9,12 @@
       preservation = true;
       systemd-boot = true;
       cpu.amd = true;
-      gpu.amd = true;
+      gpu.amd = {
+        enable = true;
+        overclock = true;
+      };
       tuned = "ppd";
-      deep-sleep = true;
+      power.deep-sleep = true;
       podman = true;
       betaflight = true;
       wooting = true;
@@ -72,14 +75,13 @@
       profile = "workstation";
       features = {
         voice-assistant = true;
-        herdr.core.machines = [ "workspace" ];
+        proton.mail-bridge = true;
       };
 
       homeManager =
         { pkgs, ... }:
         {
           home.packages = [
-            pkgs.protonmail-bridge
             pkgs.teamspeak6-client
           ];
 

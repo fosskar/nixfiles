@@ -3,9 +3,8 @@
     profile = "workstation";
     features = {
       fprint = true;
-      logind = true;
+      power.logind = true;
       tuned = "ppd";
-      upower = true;
       yubikey.lock-on-remove = true;
     };
   };

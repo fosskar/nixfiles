@@ -2,6 +2,11 @@ _: {
   nixfiles.features.workspace.host.nixos = {
     # Let reconnecting clients replace stale %t/fwd sockets.
     services.openssh.settings.StreamLocalBindUnlink = true;
+    # reap dead SSH clients in 90s so stale RemoteForward sockets don't hang relays
+    services.openssh.settings = {
+      ClientAliveInterval = 30;
+      ClientAliveCountMax = 3;
+    };
     # sshd gates unix RemoteForwards on AllowTcpForwarding, so "local" would deny them.
     services.openssh.extraConfig = ''
       Match User simon

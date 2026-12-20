@@ -39,8 +39,10 @@
       larapaper = true;
       llama-cpp = true;
       lldap = true;
-      matrix = true;
-      matrix-alert-hook = true;
+      matrix = {
+        enable = true;
+        alert-hook = true;
+      };
       meilisearch = true;
       microbin = true;
       miniflux = true;

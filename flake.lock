@@ -1079,29 +1079,6 @@
         "type": "github"
       }
     },
-    "pathshare": {
-      "inputs": {
-        "nixbot": [
-          "nixbot"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797214529,
-        "narHash": "sha256-ZIJMOZtENi/rMbJa0n16j40XUQ4Q8CC1XuCwD2u6uDc=",
-        "owner": "fosskar",
-        "repo": "pathshare",
-        "rev": "7cf3b0d3191788f2238d173aada71f1f6682e7e4",
-        "type": "github"
-      },
-      "original": {
-        "owner": "fosskar",
-        "repo": "pathshare",
-        "type": "github"
-      }
-    },
     "pi-pack": {
       "inputs": {
         "home-manager": [
@@ -1283,7 +1260,6 @@
         "nixpkgs-small": "nixpkgs-small",
         "nixpkgs-stable": "nixpkgs-stable",
         "opencloud-ocr": "opencloud-ocr",
-        "pathshare": "pathshare",
         "pi-pack": "pi-pack",
         "pkgs-by-name-for-flake-parts": "pkgs-by-name-for-flake-parts",
         "preservation": "preservation",

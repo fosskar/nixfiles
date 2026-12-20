@@ -193,7 +193,7 @@
             source = lib.mkDefault "custom";
             custom_palette = lib.mkDefault "grey-teal";
             templates = {
-              # Exclude gtk/btop/wezterm: themed in Nix, templates would overwrite HM files.
+              # Exclude gtk/btop: themed in Nix, templates would overwrite HM files.
               builtin_ids = [
                 "qt"
                 "kcolorscheme"

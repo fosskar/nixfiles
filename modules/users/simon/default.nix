@@ -38,6 +38,17 @@
           stateVersion = "25.11";
           sessionVariables.SHELL = "${lib.getExe pkgs.fish}";
         };
+        xdg.userDirs = {
+          enable = true;
+          createDirectories = true;
+          # hm default flipped to false; keep exporting XDG_*_DIR like before
+          setSessionVariables = true;
+          desktop = null;
+          music = null;
+          publicShare = null;
+          templates = null;
+          videos = null;
+        };
         systemd.user.startServices = "sd-switch";
         nix.channels = { };
       };

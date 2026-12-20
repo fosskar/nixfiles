@@ -1,3 +1,4 @@
+{ lib, ... }:
 {
   nixfiles.features.tuned.nixos =
     {
@@ -43,17 +44,21 @@
     profile:
     if profile == "ppd" then
       {
-        nixos.services.tuned = {
-          ppdSupport = true;
-          settings.dynamic_tuning = true;
-          ppdSettings = {
-            battery.balanced = "laptop-battery-powersave";
-            profiles = {
-              power-saver = "powersave";
-              balanced = "balanced";
-              performance = "latency-performance";
+        nixos = {
+          services.tuned = {
+            ppdSupport = true;
+            settings.dynamic_tuning = true;
+            ppdSettings = {
+              battery.balanced = "laptop-battery-powersave";
+              profiles = {
+                power-saver = "powersave";
+                balanced = "balanced";
+                performance = "latency-performance";
+              };
             };
           };
+          # default HybridSleep fails with protectKernelImage (nohibernate)
+          services.upower.criticalPowerAction = lib.mkDefault "PowerOff";
         };
       }
     else

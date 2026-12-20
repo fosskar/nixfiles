@@ -12,7 +12,6 @@ _: {
 
       home.packages = [
         inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.ccstatusline
-        pkgs.gh
       ];
 
       programs.git.ignores = [ ".claude/" ];
@@ -27,7 +26,6 @@ _: {
           includeCoAuthoredBy = false;
           autoUpdates = false;
           enableAllProjectMcpServers = true;
-          teammateMode = "tmux";
           env = {
             CLAUDE_CODE_ENABLE_TELEMETRY = "0";
             CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = "1";

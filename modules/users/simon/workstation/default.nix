@@ -8,14 +8,15 @@
       gtk = true;
       hcloud = true;
       herdr.app = true;
+      herdr.core.machines = [ "workspace" ];
       hex = true;
       mpv = true;
       nix-index = true;
+      proton = true;
       qt = true;
+      radicle.lazy = true;
       rbw = true;
-      tmux = true;
       udiskie = true;
-      wezterm = true;
       workspace.client = true;
       zathura = true;
       zed = true;

@@ -57,21 +57,9 @@
           };
         };
 
-        # reap dead SSH clients in 90s so stale RemoteForward sockets don't hang relays
-        services.openssh.settings = {
-          ClientAliveInterval = 30;
-          ClientAliveCountMax = 3;
-        };
-
         programs.nix-ld.enable = true;
 
         boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
-
-        # prioritize interactive SSH sessions over nixbot/remote builds under contention
-        systemd.slices.user.sliceConfig = {
-          CPUWeight = 1000;
-          IOWeight = 1000;
-        };
       };
 
     users.simon.profile = "workspace";

@@ -34,7 +34,7 @@
     };
 
     nixos =
-      { inputs, lib, ... }:
+      { inputs, ... }:
       {
         imports = [
           inputs.nixos-hardware.nixosModules.framework-amd-ai-300-series
@@ -42,17 +42,11 @@
 
         hardware.fw-fanctrl.enable = true;
 
-        services.lact.enable = lib.mkForce false;
-
-        # overdrive clears PP_GFXOFF_MASK, breaking s0i3 hw sleep on strix point
-        hardware.amdgpu.overdrive.enable = lib.mkForce false;
-
         clan.core.deployment.requireExplicitUpdate = true;
       };
 
     users.simon = {
       profile = "workstation";
-      features.herdr.core.machines = [ "workspace" ];
 
       homeManager = {
         programs.noctalia.settings.idle.behavior = {

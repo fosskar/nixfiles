@@ -15,7 +15,6 @@
 
         amdgpu = {
           initrd.enable = true;
-          overdrive.enable = true;
           opencl.enable = true;
         };
       };
@@ -31,11 +30,11 @@
       users.groups.video.members = lib.mkAfter config.users.groups.wheel.members;
 
       services.xserver.videoDrivers = [ "modesetting" ];
-
-      services.lact.enable = true;
-
-      preservation.preserveAt."/persist".directories = lib.mkIf config.services.lact.enable [
-        "/etc/lact"
-      ];
     };
+
+  nixfiles.features.gpu.amd.overclock.nixos = {
+    hardware.amdgpu.overdrive.enable = true;
+    services.lact.enable = true;
+    preservation.preserveAt."/persist".directories = [ "/etc/lact" ];
+  };
 }

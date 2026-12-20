@@ -155,11 +155,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.nixbot.follows = "nixbot";
     };
-    pathshare = {
-      url = "github:fosskar/pathshare";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.nixbot.follows = "nixbot";
-    };
     cua = {
       url = "github:trycua/cua";
       inputs.nixpkgs.follows = "nixpkgs";

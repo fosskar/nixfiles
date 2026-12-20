@@ -1,11 +1,8 @@
 {
-  nixfiles.features.clamav.nixos =
-    { pkgs, ... }:
-    {
-      environment.systemPackages = [ pkgs.clamav ];
-      services.clamav = {
-        daemon.enable = true;
-        updater.enable = true;
-      };
+  nixfiles.features.clamav.nixos = {
+    services.clamav = {
+      daemon.enable = true;
+      updater.enable = true;
     };
+  };
 }

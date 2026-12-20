@@ -2,7 +2,7 @@
   nixfiles.profiles.base.nixos =
     { lib, pkgs, ... }:
     {
-      # disables hibernation as side effect (hibernate-swapfile overrides this)
+      # disables hibernation as side effect (power.hibernate overrides this)
       security.protectKernelImage = lib.mkDefault true;
 
       boot = {

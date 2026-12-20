@@ -17,6 +17,9 @@
       systemd.slices."user".sliceConfig = {
         MemoryMin = "16G";
         MemoryLow = "32G";
+        # prioritize interactive SSH sessions over nixbot/remote builds under contention
+        CPUWeight = 1000;
+        IOWeight = 1000;
       };
       systemd.slices."user-1000".sliceConfig = {
         MemoryMin = "16G";

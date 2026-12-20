@@ -1,4 +1,19 @@
 _: {
+  nixfiles.features.radicle.configure =
+    {
+      lazy ? false,
+    }:
+    {
+      homeManager =
+        if lazy then
+          { services.radicle.node.lazy.enable = true; }
+        else
+          {
+            # Upstream radicle-node unit has no [Install] without lazy sockets.
+            systemd.user.services.radicle-node.Install.WantedBy = [ "default.target" ];
+          };
+    };
+
   nixfiles.features.radicle.homeManager =
     { pkgs, ... }:
     {
@@ -50,6 +65,29 @@ _: {
             rad id update --repo "$rid" --title "add device" "''${missing[@]}"
             rad sync --announce "$rid"
           done
+        '')
+        # one-shot identity fetch from proton-pass on new machine; needs prior `pass-cli login`
+        (pkgs.writeShellScriptBin "radicle-fetch-key" ''
+          set -euo pipefail
+          mkdir -p "$HOME/.radicle/keys"
+          chmod 700 "$HOME/.radicle/keys"
+
+          ${pkgs.proton-pass-cli}/bin/pass-cli item view \
+            --vault-name Personal \
+            --item-title "Radicle fosskar" \
+            --field "Private Key" \
+            --output human \
+            > "$HOME/.radicle/keys/radicle"
+          chmod 600 "$HOME/.radicle/keys/radicle"
+
+          ${pkgs.proton-pass-cli}/bin/pass-cli item view \
+            --vault-name Personal \
+            --item-title "Radicle fosskar" \
+            --field "Public Key" \
+            --output human \
+            > "$HOME/.radicle/keys/radicle.pub"
+
+          echo "✓ radicle keys fetched into ~/.radicle/keys"
         '')
       ];
     };

@@ -6,8 +6,6 @@
         # small channel: signal hard-expires old clients; stay ahead of the cutoff
         pkgs.small.signal-desktop
 
-        pkgs.cinny-desktop
-
         pkgs.spotify
         pkgs.imv
 
@@ -23,6 +21,10 @@
         pkgs.obsidian
 
         pkgs.ausweisapp
+
+        pkgs.pdfcraft
+        pkgs.photocraft
+        pkgs.vectorcraft
       ];
     };
 }
