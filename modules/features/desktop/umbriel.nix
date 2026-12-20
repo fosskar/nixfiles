@@ -205,8 +205,8 @@
 
               "Mod+R" = "window-cycle-primary-extent";
               "Mod+Shift+R" = "window-cycle-secondary-extent";
-              "Mod+F" = noRepeat "window-toggle-fullscreen";
-              "Mod+Shift+F" = noRepeat "window-toggle-maximize";
+              "Mod+F" = noRepeat "window-toggle-maximize";
+              "Mod+Shift+F" = noRepeat "window-toggle-fullscreen";
               "Mod+Minus" = "window-modify-primary-extent -0.1";
               "Mod+Plus" = "window-modify-primary-extent 0.1";
               "Mod+Shift+Minus" = "window-modify-secondary-extent -0.1";
@@ -231,10 +231,10 @@
               "Mod+Shift+P" = noRepeat "dpms-off";
             }
             // lib.genAttrs' (lib.range 1 9) (
-              n: lib.nameValuePair "Mod+${toString n}" "workspace-switch ${toString n}"
+              n: lib.nameValuePair "Mod+${toString n}" "workspace-switch --index ${toString n}"
             )
             // lib.genAttrs' (lib.range 1 9) (
-              n: lib.nameValuePair "Mod+Ctrl+${toString n}" "column-move-to-workspace ${toString n}"
+              n: lib.nameValuePair "Mod+Ctrl+${toString n}" "window-move-to-workspace --index ${toString n}"
             );
           };
         };
