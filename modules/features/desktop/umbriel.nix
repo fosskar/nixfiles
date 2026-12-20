@@ -234,7 +234,7 @@
               n: lib.nameValuePair "Mod+${toString n}" "workspace-switch --index ${toString n}"
             )
             // lib.genAttrs' (lib.range 1 9) (
-              n: lib.nameValuePair "Mod+Ctrl+${toString n}" "window-move-to-workspace --index ${toString n}"
+              n: lib.nameValuePair "Mod+Shift+${toString n}" "window-move-to-workspace --index ${toString n}"
             );
           };
         };
