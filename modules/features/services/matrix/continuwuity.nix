@@ -11,6 +11,7 @@ in
   nixfiles.features.matrix.includes.matrix = {
     continuwuity = true;
     element-web = true;
+    gomuks = true;
   };
 
   nixfiles.features.matrix.continuwuity = {

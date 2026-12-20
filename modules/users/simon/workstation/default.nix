@@ -3,8 +3,8 @@
     features = {
       cursor = true;
       editorconfig = true;
-      element = true;
       ghostty = true;
+      gomuks = true;
       gtk = true;
       hcloud = true;
       herdr.app = true;

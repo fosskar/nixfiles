@@ -100,7 +100,7 @@
             window_rule = [
               {
                 match.app_id = [
-                  "^element-desktop$"
+                  "^gomuks-desktop$"
                   "^steam$"
                 ];
                 default_workspace = "chat";
