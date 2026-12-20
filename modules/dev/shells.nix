@@ -15,6 +15,7 @@
       # iets-builder: CLAN_IETS_BUILDER makes `clan machines update` build via `iets build --builder`
       # copy-substitute: let targets fetch closures from their binary caches before uploading over ssh
       # vars-view: `clan vars view` execs secret-bunker-tui
+      # dumbpipe-path: prefer PATH dumbpipe (overlaid >= 0.40.4) over unpatched runtime_deps_flake
       clan-cli-patched = inputs'.clan-core.packages.clan-cli.overridePythonAttrs (old: {
         patches = (old.patches or [ ]) ++ [
           ./_clan-cli-select-cache-lock.patch
@@ -23,6 +24,7 @@
           ./_clan-cli-iets-builder.patch
           ./_clan-cli-copy-substitute.patch
           ./_clan-cli-vars-view.patch
+          ./_clan-cli-dumbpipe-path.patch
         ];
         # Put iets on PATH for nix_eval/CLAN_IETS_BUILDER without shadowing nix.
         makeWrapperArgs = (old.makeWrapperArgs or [ ]) ++ [
@@ -37,6 +39,7 @@
             inputs'.iets.packages.default
             inputs'.secret-bunker-iroh.packages.secret-bunker-iroh
             bunkerTui
+            pkgs.dumbpipe
           ])
         ];
       });

@@ -1,0 +1,48 @@
+--- a/lib/controller.ts
++++ b/lib/controller.ts
+@@ -361,7 +361,13 @@ export class Controller {
+ 
+         // Wrap-up
+         this.state.stop();
+-        await this.mqtt.disconnect();
++
++        try {
++            await this.mqtt.disconnect();
++        } catch (error) {
++            logger.error(`Failed to disconnect MQTT (${(error as Error).stack})`);
++            localCode = 1;
++        }
+ 
+         try {
+             await this.zigbee.stop();
+--- a/lib/mqtt.ts
++++ b/lib/mqtt.ts
+@@ -144,7 +144,7 @@ export default class Mqtt {
+             if (!this.isConnected()) {
+                 logger.error("Not connected to MQTT server!");
+             }
+-        }, utils.seconds(10));
++        }, utils.seconds(10)).unref();
+     }
+ 
+     async disconnect(): Promise<void> {
+@@ -154,13 +154,16 @@ export default class Mqtt {
+         const stateData: Zigbee2MQTTAPI["bridge/state"] = {state: "offline"};
+ 
+         // prevent undesirable error when receiving SIGTERM/SIGINT during startup
+-        if (this.client) {
+-            await this.publish("bridge/state", JSON.stringify(stateData), {clientOptions: {retain: true}});
++        if (this.client && this.isConnected()) {
++            await Promise.race([
++                this.publish("bridge/state", JSON.stringify(stateData), {clientOptions: {retain: true}}),
++                new Promise<void>((resolve) => setTimeout(resolve, utils.seconds(2)).unref()),
++            ]);
+         }
+ 
+         this.eventBus.removeListeners(this);
+         logger.info("Disconnecting from MQTT server");
+-        await this.client?.endAsync();
++        await this.client?.endAsync(!this.isConnected());
+     }
+ 
+     async subscribe(topic: string): Promise<void> {

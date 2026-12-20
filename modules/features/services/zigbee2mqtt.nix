@@ -57,6 +57,11 @@ in
 
         services.zigbee2mqtt = {
           enable = true;
+          # do not hang 90s on SIGTERM if mosquitto closed the socket mid-shutdown
+          # https://redirect.github.com/Koenkk/zigbee2mqtt/issues/33873
+          package = pkgs.zigbee2mqtt.overrideAttrs (old: {
+            patches = (old.patches or [ ]) ++ [ ./zigbee2mqtt-mqtt-disconnect.patch ];
+          });
           settings = {
             # without it zigbee2mqtt migrates the regenerated file on every start
             version = 5;
@@ -80,12 +85,14 @@ in
         };
 
         # wait for usb serial device before DeviceAllow; TRVs read local time from TZ
+        # partOf ensures systemd stops zigbee2mqtt before mosquitto (including during switch-to-configuration)
         systemd.services.zigbee2mqtt = {
           after =
             lib.optional (serialDeviceUnit != null) serialDeviceUnit
             ++ lib.optional config.services.mosquitto.enable "mosquitto.service";
           requires = lib.optional (serialDeviceUnit != null) serialDeviceUnit;
           wants = lib.optional config.services.mosquitto.enable "mosquitto.service";
+          partOf = lib.optional config.services.mosquitto.enable "mosquitto.service";
           environment.TZ = "Europe/Berlin";
         };
 
