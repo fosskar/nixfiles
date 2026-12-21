@@ -121,6 +121,7 @@ in
 
         local.pocket-id.clients.continuwuity = {
           name = "Continuwuity";
+          logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/continuwuity.svg";
           allowedGroups = [
             "user"
             "admin"

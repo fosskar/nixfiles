@@ -207,6 +207,7 @@ in
     local.pocket-id.clients.garage-ui = {
       name = "Garage";
       launchURL = "https://${localHost}";
+      logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/garage.svg";
       # garage-ui does not send PKCE
       pkceEnabled = false;
       allowedGroups = [ "admin" ];

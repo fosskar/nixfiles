@@ -79,6 +79,7 @@ in
         local.pocket-id.clients.home-assistant = {
           name = "Home Assistant";
           launchURL = "https://${publicHost}";
+          logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/home-assistant.svg";
           isPublic = true;
           allowedGroups = [
             "user"

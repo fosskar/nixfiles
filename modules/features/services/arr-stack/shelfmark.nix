@@ -112,6 +112,7 @@ in
           local.pocket-id.clients.${serviceName} = {
             name = "Shelfmark";
             launchURL = "https://${localHost}";
+            logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/shelfmark.svg";
             allowedGroups = [
               "user"
               "admin"

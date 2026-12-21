@@ -93,6 +93,7 @@ in
           local.pocket-id.clients.${serviceName} = {
             name = "DroppedNeedle";
             launchURL = "https://${localHost}";
+            logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/droppedneedle.png";
             allowedGroups = [
               "user"
               "admin"

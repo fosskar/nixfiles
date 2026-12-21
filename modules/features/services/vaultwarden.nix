@@ -86,6 +86,8 @@ in
         local.pocket-id.clients.vaultwarden = {
           name = "Vaultwarden";
           launchURL = "https://${localHost}";
+          logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/vaultwarden.svg";
+          darkLogoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/vaultwarden-light.svg";
           allowedGroups = [
             "user"
             "admin"

@@ -204,6 +204,7 @@ in
             OpenCloudWeb = {
               name = "OpenCloud Web";
               launchURL = "https://${localHost}";
+              logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/opencloud.svg";
               isPublic = true;
               allowedGroups = [
                 "user"
@@ -219,6 +220,7 @@ in
             };
             OpenCloudDesktop = {
               name = "OpenCloud Desktop";
+              logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/opencloud.svg";
               isPublic = true;
               allowedGroups = [
                 "user"
@@ -232,6 +234,7 @@ in
             };
             OpenCloudAndroid = {
               name = "OpenCloud Android";
+              logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/opencloud.svg";
               isPublic = true;
               allowedGroups = [
                 "user"
@@ -242,6 +245,7 @@ in
             };
             OpenCloudIOS = {
               name = "OpenCloud iOS";
+              logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/opencloud.svg";
               isPublic = true;
               allowedGroups = [
                 "user"

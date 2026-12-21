@@ -470,6 +470,7 @@
                     ${oidcClientId} = {
                       name = "Hermes ${instanceName}";
                       launchURL = "https://${webHost}";
+                      logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/hermes-agent.svg";
                       isPublic = true;
                       allowedGroups = [ instanceName ];
                       callbackURLs = [ "https://${webHost}/auth/callback" ];

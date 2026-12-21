@@ -93,6 +93,7 @@ in
           local.pocket-id.clients.${serviceName} = {
             name = "Audiobookshelf";
             launchURL = "https://${localHost}/audiobookshelf";
+            logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/audiobookshelf.svg";
             allowedGroups = [
               "media"
               "user"

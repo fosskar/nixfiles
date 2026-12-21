@@ -106,6 +106,7 @@ in
         local.pocket-id.clients.netbird = {
           name = "NetBird";
           launchURL = "https://${nbDomain}";
+          logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/netbird.svg";
           allowedGroups = [
             "user"
             "admin"

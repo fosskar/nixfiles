@@ -270,6 +270,7 @@ in
           local.pocket-id.clients.${serviceName} = {
             name = "ReadMeABook";
             launchURL = "https://${localHost}";
+            logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/readmeabook.svg";
             allowedGroups = [
               "user"
               "admin"

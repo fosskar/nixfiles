@@ -61,6 +61,8 @@ in
               allowedGroups
               accessTokenDurationMinutes
               refreshTokenDurationMinutes
+              logoUrl
+              darkLogoUrl
               secretEnvKey
               ;
             secretCredential = if c.isPublic then null else "secret-${id}";
@@ -302,6 +304,35 @@ in
                           )
                           print(f"updated allowed groups for client {cid}")
 
+                      entry = dict(state.get(cid)) if isinstance(state.get(cid), dict) else {}
+                      desired_logo = cspec.get("logoUrl")
+                      desired_dark_logo = cspec.get("darkLogoUrl")
+                      need_logo = desired_logo is not None and (
+                          not current.get("hasLogo") or entry.get("logoUrl") != desired_logo
+                      )
+                      need_dark_logo = desired_dark_logo is not None and (
+                          not current.get("hasDarkLogo")
+                          or entry.get("darkLogoUrl") != desired_dark_logo
+                      )
+                      if need_logo or need_dark_logo:
+                          logo_patch = {}
+                          if need_logo:
+                              logo_patch["logoUrl"] = desired_logo
+                          if need_dark_logo:
+                              logo_patch["darkLogoUrl"] = desired_dark_logo
+                          api_request(
+                              "PATCH",
+                              f"/api/admin/clients/{quoted_cid}",
+                              logo_patch,
+                          )
+                          if need_logo:
+                              entry["logoUrl"] = desired_logo
+                          if need_dark_logo:
+                              entry["darkLogoUrl"] = desired_dark_logo
+                          state[cid] = entry
+                          state_dirty = True
+                          print(f"updated logo for client {cid}")
+
                       if not cspec["isPublic"]:
                           secret_path = os.path.join(cred_dir, cspec["secretCredential"])
                           secret = read_secret_file(secret_path, cspec.get("secretEnvKey"))
@@ -342,7 +373,8 @@ in
                                           "DELETE",
                                           f"/api/admin/clients/{quoted_cid}/secrets/{s['id']}",
                                       )
-                              state[cid] = {"secretId": new_id, "sha256": desired_sha}
+                              entry.update({"secretId": new_id, "sha256": desired_sha})
+                              state[cid] = entry
                               state_dirty = True
                               print(f"reconciled secret for client {cid}")
 
@@ -398,6 +430,14 @@ in
                       default = [ ];
                     };
                     launchURL = lib.mkOption {
+                      type = lib.types.nullOr lib.types.str;
+                      default = null;
+                    };
+                    logoUrl = lib.mkOption {
+                      type = lib.types.nullOr lib.types.str;
+                      default = null;
+                    };
+                    darkLogoUrl = lib.mkOption {
                       type = lib.types.nullOr lib.types.str;
                       default = null;
                     };

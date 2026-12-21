@@ -93,6 +93,7 @@ in
           local.pocket-id.clients.nixbot = {
             name = "Nixbot";
             launchURL = "https://${publicHost}";
+            logoUrl = "https://raw.githubusercontent.com/Mic92/nixbot/main/nixbot/nixbot/web/static/favicon.svg";
             # nixbot sends no PKCE (auth.py has no code_challenge)
             pkceEnabled = false;
             allowedGroups = [

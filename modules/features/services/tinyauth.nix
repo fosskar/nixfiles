@@ -77,6 +77,7 @@ in
         local.pocket-id.clients.tinyauth = {
           name = "Tinyauth";
           launchURL = "https://${localHost}";
+          logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/tinyauth.png";
           allowedGroups = [
             "user"
             "admin"

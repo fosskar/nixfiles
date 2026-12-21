@@ -458,6 +458,7 @@ in
           local.pocket-id.clients.silo = {
             name = "Silo";
             launchURL = "https://${localHost}";
+            logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/silo-media-server.svg";
             allowedGroups = [
               "media"
               "user"

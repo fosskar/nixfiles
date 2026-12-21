@@ -93,6 +93,8 @@ in
         local.pocket-id.clients.miniflux = {
           name = "Miniflux";
           launchURL = "https://${localHost}";
+          logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/miniflux.svg";
+          darkLogoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/miniflux-light.svg";
           allowedGroups = [
             "user"
             "admin"

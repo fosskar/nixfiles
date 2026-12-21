@@ -90,6 +90,7 @@ in
         local.pocket-id.clients.dawarich = {
           name = "Dawarich";
           launchURL = "https://${localHost}";
+          logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/dawarich.svg";
           allowedGroups = [
             "user"
             "admin"

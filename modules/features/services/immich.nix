@@ -116,6 +116,7 @@ in
         local.pocket-id.clients.immich = {
           name = "Immich";
           launchURL = "https://${publicHost}";
+          logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/immich.svg";
           allowedGroups = [
             "user"
             "admin"

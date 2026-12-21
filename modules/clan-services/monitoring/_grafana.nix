@@ -101,6 +101,7 @@ in
     local.pocket-id.clients.grafana = {
       name = "Grafana";
       launchURL = "https://${localHost}";
+      logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/grafana.svg";
       allowedGroups = [ "admin" ];
       callbackURLs = [ "https://${localHost}/login/generic_oauth" ];
       secretFile = config.clan.core.vars.generators.grafana.files."oauth-client-secret".path;
