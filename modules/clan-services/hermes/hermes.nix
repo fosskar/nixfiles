@@ -462,6 +462,21 @@
                         }
                       ];
 
+                  local.pocket-id.groups = lib.mkIf settings.webapp.enable {
+                    ${instanceName}.friendlyName = "Hermes ${instanceName}";
+                  };
+
+                  local.pocket-id.clients = lib.mkIf settings.webapp.enable {
+                    ${oidcClientId} = {
+                      name = "Hermes ${instanceName}";
+                      launchURL = "https://${webHost}";
+                      isPublic = true;
+                      allowedGroups = [ instanceName ];
+                      callbackURLs = [ "https://${webHost}/auth/callback" ];
+                      refreshTokenDurationMinutes = 10080; # 1w
+                    };
+                  };
+
                   services.homepage-dashboard.services = lib.mkIf settings.webapp.enable [
                     {
                       "admin" = [

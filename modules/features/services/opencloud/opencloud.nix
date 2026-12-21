@@ -200,6 +200,58 @@ in
             )
           ];
 
+          local.pocket-id.clients = {
+            OpenCloudWeb = {
+              name = "OpenCloud Web";
+              launchURL = "https://${localHost}";
+              isPublic = true;
+              allowedGroups = [
+                "user"
+                "admin"
+              ];
+              refreshTokenDurationMinutes = 525600;
+              callbackURLs = [
+                "https://${localHost}/"
+                "https://${localHost}/oidc-callback.html"
+                "https://${localHost}/oidc-silent-redirect.html"
+                "https://${localHost}/web-oidc-callback"
+              ];
+            };
+            OpenCloudDesktop = {
+              name = "OpenCloud Desktop";
+              isPublic = true;
+              allowedGroups = [
+                "user"
+                "admin"
+              ];
+              refreshTokenDurationMinutes = 525600;
+              callbackURLs = [
+                "http://127.0.0.1"
+                "http://localhost"
+              ];
+            };
+            OpenCloudAndroid = {
+              name = "OpenCloud Android";
+              isPublic = true;
+              allowedGroups = [
+                "user"
+                "admin"
+              ];
+              refreshTokenDurationMinutes = 525600;
+              callbackURLs = [ "oc://android.opencloud.eu" ];
+            };
+            OpenCloudIOS = {
+              name = "OpenCloud iOS";
+              isPublic = true;
+              allowedGroups = [
+                "user"
+                "admin"
+              ];
+              refreshTokenDurationMinutes = 525600;
+              callbackURLs = [ "oc://ios.opencloud.eu" ];
+            };
+          };
+
           services.tika = {
             enable = true;
             enableOcr = true;

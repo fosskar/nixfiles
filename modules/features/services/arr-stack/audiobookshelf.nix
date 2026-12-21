@@ -52,8 +52,8 @@ in
               group = "authelia-main";
               restartUnits = [ "authelia-main.service" ];
             };
-            # pasted into web UI (stored in db); retrieve via `clan vars get`
-            files."oauth-client-secret".deploy = false;
+            # also pasted into web UI (stored in db); deployed for pocket-id-provision
+            files."oauth-client-secret".restartUnits = [ "pocket-id-provision.service" ];
             runtimeInputs = [
               pkgs.pwgen
               pkgs.authelia
@@ -89,6 +89,22 @@ in
               ];
             }
           ];
+
+          local.pocket-id.clients.${serviceName} = {
+            name = "Audiobookshelf";
+            launchURL = "https://${localHost}/audiobookshelf";
+            allowedGroups = [
+              "media"
+              "user"
+              "admin"
+            ];
+            callbackURLs = [
+              "https://${localHost}/audiobookshelf/auth/openid/callback"
+              "https://${localHost}/audiobookshelf/auth/openid/mobile-redirect"
+              "audiobookshelf://oauth"
+            ];
+            secretFile = config.clan.core.vars.generators.audiobookshelf.files."oauth-client-secret".path;
+          };
 
           services.audiobookshelf = {
             enable = true;

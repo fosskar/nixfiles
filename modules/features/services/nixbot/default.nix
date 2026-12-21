@@ -82,6 +82,30 @@ in
       )
     ];
 
+    exports.pocket-id = _host: [
+      (
+        { config, ... }:
+        {
+          clan.core.vars.generators.nixbot-oidc.files."oauth-client-secret".restartUnits = [
+            "pocket-id-provision.service"
+          ];
+
+          local.pocket-id.clients.nixbot = {
+            name = "Nixbot";
+            launchURL = "https://${publicHost}";
+            # nixbot sends no PKCE (auth.py has no code_challenge)
+            pkceEnabled = false;
+            allowedGroups = [
+              "user"
+              "admin"
+            ];
+            callbackURLs = [ "https://${publicHost}/auth/oidc/callback" ];
+            secretFile = config.clan.core.vars.generators.nixbot-oidc.files."oauth-client-secret".path;
+          };
+        }
+      )
+    ];
+
     nixos =
       {
         config,

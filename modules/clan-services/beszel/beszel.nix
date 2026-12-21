@@ -383,7 +383,7 @@
               in
               {
                 clan.core.vars.generators.beszel-oidc = {
-                  files."oauth-client-secret" = { };
+                  files."oauth-client-secret".restartUnits = [ "pocket-id-provision.service" ];
                   files."oauth-client-secret-hash" = {
                     owner = "authelia-main";
                     group = "authelia-main";
@@ -451,6 +451,14 @@
                     ];
                   }
                 ];
+
+                local.pocket-id.clients.beszel = {
+                  name = "Beszel";
+                  launchURL = "https://${beszelDomain}";
+                  allowedGroups = [ "admin" ];
+                  callbackURLs = [ "https://${beszelDomain}/api/oauth2-redirect" ];
+                  secretFile = config.clan.core.vars.generators.beszel-oidc.files."oauth-client-secret".path;
+                };
 
                 services.beszel.hub = {
                   enable = true;

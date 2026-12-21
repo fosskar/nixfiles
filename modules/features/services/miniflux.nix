@@ -49,7 +49,7 @@ in
               restartUnits = [ "authelia-main.service" ];
             };
             "oauth-client-secret".deploy = false;
-            "credentials" = { };
+            "credentials".restartUnits = [ "pocket-id-provision.service" ];
           };
 
           runtimeInputs = [
@@ -89,6 +89,18 @@ in
             ];
           }
         ];
+
+        local.pocket-id.clients.miniflux = {
+          name = "Miniflux";
+          launchURL = "https://${localHost}";
+          allowedGroups = [
+            "user"
+            "admin"
+          ];
+          callbackURLs = [ "https://${localHost}/oauth2/oidc/callback" ];
+          secretFile = config.clan.core.vars.generators.miniflux.files."credentials".path;
+          secretEnvKey = "OAUTH2_CLIENT_SECRET";
+        };
 
         services.miniflux = {
           enable = true;

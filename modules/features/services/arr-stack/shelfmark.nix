@@ -54,7 +54,10 @@ in
               group = "authelia-main";
               restartUnits = [ "authelia-main.service" ];
             };
-            files."oauth-client-secret".restartUnits = [ "shelfmark.service" ];
+            files."oauth-client-secret".restartUnits = [
+              "shelfmark.service"
+              "pocket-id-provision.service"
+            ];
             runtimeInputs = [
               pkgs.pwgen
               pkgs.authelia
@@ -105,6 +108,17 @@ in
               claims_policy = "groups_in_id_token";
             }
           ];
+
+          local.pocket-id.clients.${serviceName} = {
+            name = "Shelfmark";
+            launchURL = "https://${localHost}";
+            allowedGroups = [
+              "user"
+              "admin"
+            ];
+            callbackURLs = [ "https://${localHost}/api/auth/oidc/callback" ];
+            secretFile = generator.files."oauth-client-secret".path;
+          };
 
           services.shelfmark = {
             enable = true;

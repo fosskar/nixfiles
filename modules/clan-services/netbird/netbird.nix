@@ -95,6 +95,29 @@ in
     )
   ];
 
+  nixfiles.exports.pocket-id = [
+    (
+      { config, ... }:
+      {
+        clan.core.vars.generators.netbird-oidc.files."client-secret".restartUnits = [
+          "pocket-id-provision.service"
+        ];
+
+        local.pocket-id.clients.netbird = {
+          name = "NetBird";
+          launchURL = "https://${nbDomain}";
+          allowedGroups = [
+            "user"
+            "admin"
+          ];
+          callbackURLs = [ "https://${nbDomain}/oauth2/callback" ];
+          logoutCallbackURLs = [ "https://${nbDomain}/oauth2/logout/callback" ];
+          secretFile = config.clan.core.vars.generators.netbird-oidc.files."client-secret".path;
+        };
+      }
+    )
+  ];
+
   flake.clan.modules.netbird =
     {
       clanLib,
