@@ -15,6 +15,7 @@ let
   listenAddress = "127.0.0.1";
   listenPort = 3909;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
+  icon = "sh-garage";
 
   uiVars = config.clan.core.vars.generators.garage-ui;
 in
@@ -161,7 +162,7 @@ in
           {
             "Garage" = {
               href = "https://${localHost}";
-              icon = "sh-garage";
+              inherit icon;
               description = "s3 object storage";
               siteMonitor = listenUrl;
             };
@@ -207,7 +208,7 @@ in
     local.pocket-id.clients.garage-ui = {
       name = "Garage";
       launchURL = "https://${localHost}";
-      logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/garage.svg";
+      inherit icon;
       # garage-ui does not send PKCE
       pkceEnabled = false;
       allowedGroups = [ "admin" ];

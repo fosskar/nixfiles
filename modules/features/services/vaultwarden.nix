@@ -5,6 +5,7 @@ let
   listenAddress = "127.0.0.1";
   listenPort = 8222;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
+  icon = "sh-vaultwarden-light";
 in
 {
   nixfiles.features.vaultwarden = {
@@ -14,7 +15,7 @@ in
           {
             "Vaultwarden" = {
               href = "https://${localHost}";
-              icon = "sh-vaultwarden-light";
+              inherit icon;
               description = "passwords, bitwarden";
               siteMonitor = "${listenUrl}/alive";
             };
@@ -86,8 +87,7 @@ in
         local.pocket-id.clients.vaultwarden = {
           name = "Vaultwarden";
           launchURL = "https://${localHost}";
-          logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/vaultwarden.svg";
-          darkLogoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/vaultwarden-light.svg";
+          inherit icon;
           allowedGroups = [
             "user"
             "admin"

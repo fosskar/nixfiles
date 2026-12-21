@@ -470,7 +470,7 @@
                     ${oidcClientId} = {
                       name = "Hermes ${instanceName}";
                       launchURL = "https://${webHost}";
-                      logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/hermes-agent.svg";
+                      icon = "sh-hermes-agent";
                       isPublic = true;
                       allowedGroups = [ instanceName ];
                       callbackURLs = [ "https://${webHost}/auth/callback" ];
@@ -484,7 +484,7 @@
                         {
                           "Hermes ${instanceName}" = {
                             href = "https://${webHost}";
-                            icon = "mdi-robot-outline";
+                            icon = "sh-hermes-agent";
                             description = "ai agent, assistant";
                             siteMonitor = "https://${webHost}/api/health";
                           };

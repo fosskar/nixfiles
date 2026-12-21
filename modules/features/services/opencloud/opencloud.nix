@@ -4,6 +4,7 @@ let
   listenAddress = "127.0.0.1";
   listenPort = 9200;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
+  icon = "sh-opencloud";
 in
 {
   nixfiles.features.opencloud = {
@@ -18,7 +19,7 @@ in
           {
             "OpenCloud" = {
               href = "https://${localHost}";
-              icon = "https://${localHost}/themes/opencloud/assets/favicon.svg";
+              inherit icon;
               description = "files, cloud storage";
               siteMonitor = "${listenUrl}/status.php";
             };
@@ -204,7 +205,7 @@ in
             OpenCloudWeb = {
               name = "OpenCloud Web";
               launchURL = "https://${localHost}";
-              logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/opencloud.svg";
+              inherit icon;
               isPublic = true;
               allowedGroups = [
                 "user"
@@ -220,7 +221,7 @@ in
             };
             OpenCloudDesktop = {
               name = "OpenCloud Desktop";
-              logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/opencloud.svg";
+              inherit icon;
               isPublic = true;
               allowedGroups = [
                 "user"
@@ -234,7 +235,7 @@ in
             };
             OpenCloudAndroid = {
               name = "OpenCloud Android";
-              logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/opencloud.svg";
+              inherit icon;
               isPublic = true;
               allowedGroups = [
                 "user"
@@ -245,7 +246,7 @@ in
             };
             OpenCloudIOS = {
               name = "OpenCloud iOS";
-              logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/opencloud.svg";
+              inherit icon;
               isPublic = true;
               allowedGroups = [
                 "user"

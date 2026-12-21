@@ -5,6 +5,7 @@ let
   listenAddress = "127.0.0.1";
   listenPort = 8787;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
+  icon = "sh-miniflux-light";
 in
 {
   nixfiles.features.miniflux = {
@@ -14,7 +15,7 @@ in
           {
             "Miniflux" = {
               href = "https://${localHost}";
-              icon = "sh-miniflux-light";
+              inherit icon;
               description = "rss, feeds, news";
               siteMonitor = listenUrl;
             };
@@ -93,8 +94,7 @@ in
         local.pocket-id.clients.miniflux = {
           name = "Miniflux";
           launchURL = "https://${localHost}";
-          logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/miniflux.svg";
-          darkLogoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/miniflux-light.svg";
+          inherit icon;
           allowedGroups = [
             "user"
             "admin"

@@ -3,6 +3,7 @@ let
   port = 8123;
   localHost = "ha.${nixfiles.domains.local}";
   publicHost = "ha.${nixfiles.domains.public}";
+  icon = "sh-home-assistant";
 in
 {
   nixfiles.features.home-assistant = {
@@ -12,7 +13,7 @@ in
           {
             "Home Assistant" = {
               href = "https://${localHost}";
-              icon = "sh-home-assistant";
+              inherit icon;
               description = "smart home";
               siteMonitor = "https://${localHost}";
             };
@@ -79,7 +80,7 @@ in
         local.pocket-id.clients.home-assistant = {
           name = "Home Assistant";
           launchURL = "https://${publicHost}";
-          logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/home-assistant.svg";
+          inherit icon;
           isPublic = true;
           allowedGroups = [
             "user"

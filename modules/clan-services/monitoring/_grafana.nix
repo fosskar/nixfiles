@@ -11,6 +11,7 @@ let
   listenAddress = "127.0.0.1";
   listenPort = 3100;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
+  icon = "sh-grafana";
   smtpEnabled = config.clan.core.vars.generators ? smtp;
 
 in
@@ -101,7 +102,7 @@ in
     local.pocket-id.clients.grafana = {
       name = "Grafana";
       launchURL = "https://${localHost}";
-      logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/grafana.svg";
+      inherit icon;
       allowedGroups = [ "admin" ];
       callbackURLs = [ "https://${localHost}/login/generic_oauth" ];
       secretFile = config.clan.core.vars.generators.grafana.files."oauth-client-secret".path;
@@ -277,7 +278,7 @@ in
           {
             "Grafana" = {
               href = "https://${localHost}";
-              icon = "sh-grafana";
+              inherit icon;
               description = "dashboards, metrics";
               siteMonitor = listenUrl;
             };

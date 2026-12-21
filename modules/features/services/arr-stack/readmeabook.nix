@@ -5,6 +5,7 @@ let
   listenAddress = "127.0.0.1";
   listenPort = 3030;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
+  icon = "sh-readmeabook";
 in
 {
   nixfiles.features.arr-stack.readmeabook = {
@@ -14,7 +15,7 @@ in
           {
             "ReadMeABook" = {
               href = "https://${localHost}";
-              icon = "sh-audiobookshelf";
+              inherit icon;
               description = "audiobook requests (audible)";
               siteMonitor = listenUrl;
             };
@@ -270,7 +271,7 @@ in
           local.pocket-id.clients.${serviceName} = {
             name = "ReadMeABook";
             launchURL = "https://${localHost}";
-            logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/readmeabook.svg";
+            inherit icon;
             allowedGroups = [
               "user"
               "admin"

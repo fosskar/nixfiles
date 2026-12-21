@@ -455,7 +455,7 @@
                 local.pocket-id.clients.beszel = {
                   name = "Beszel";
                   launchURL = "https://${beszelDomain}";
-                  logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/beszel.svg";
+                  icon = "sh-beszel";
                   allowedGroups = [ "admin" ];
                   callbackURLs = [ "https://${beszelDomain}/api/oauth2-redirect" ];
                   secretFile = config.clan.core.vars.generators.beszel-oidc.files."oauth-client-secret".path;

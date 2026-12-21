@@ -1,6 +1,7 @@
 { nixfiles, ... }:
 let
   nbDomain = "nb.${nixfiles.domains.public}";
+  icon = "sh-netbird";
 in
 {
   nixfiles.exports.homepage = [
@@ -9,7 +10,7 @@ in
         {
           "NetBird" = {
             href = "https://${nbDomain}";
-            icon = "sh-netbird";
+            inherit icon;
             description = "vpn, mesh";
             siteMonitor = "https://${nbDomain}";
           };
@@ -106,7 +107,7 @@ in
         local.pocket-id.clients.netbird = {
           name = "NetBird";
           launchURL = "https://${nbDomain}";
-          logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/netbird.svg";
+          inherit icon;
           allowedGroups = [
             "user"
             "admin"

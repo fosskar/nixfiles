@@ -5,6 +5,7 @@ let
   listenAddress = "127.0.0.1";
   listenPort = 13378;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
+  icon = "sh-audiobookshelf";
 in
 {
   nixfiles.features.arr-stack.audiobookshelf = {
@@ -14,7 +15,7 @@ in
           {
             "Audiobookshelf" = {
               href = "https://${localHost}";
-              icon = "sh-audiobookshelf";
+              inherit icon;
               description = "audiobooks, podcasts";
               siteMonitor = listenUrl;
             };
@@ -93,7 +94,7 @@ in
           local.pocket-id.clients.${serviceName} = {
             name = "Audiobookshelf";
             launchURL = "https://${localHost}/audiobookshelf";
-            logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/audiobookshelf.svg";
+            inherit icon;
             allowedGroups = [
               "media"
               "user"

@@ -5,6 +5,7 @@ let
   listenAddress = "127.0.0.1";
   listenPort = 17190;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
+  icon = "sh-dawarich";
 in
 {
   nixfiles.features.dawarich = {
@@ -14,7 +15,7 @@ in
           {
             "Dawarich" = {
               href = "https://${localHost}";
-              icon = "sh-dawarich";
+              inherit icon;
               description = "location history, gps";
               siteMonitor = listenUrl;
             };
@@ -90,7 +91,7 @@ in
         local.pocket-id.clients.dawarich = {
           name = "Dawarich";
           launchURL = "https://${localHost}";
-          logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/dawarich.svg";
+          inherit icon;
           allowedGroups = [
             "user"
             "admin"

@@ -5,6 +5,7 @@ let
   listenAddress = "127.0.0.1";
   listenPort = 8688;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
+  icon = "sh-droppedneedle.png";
 in
 {
   nixfiles.features.arr-stack.droppedneedle = {
@@ -14,7 +15,7 @@ in
           {
             "DroppedNeedle" = {
               href = "https://${localHost}";
-              icon = "https://${localHost}/logo_icon.png";
+              inherit icon;
               description = "music";
               siteMonitor = listenUrl;
             };
@@ -93,7 +94,7 @@ in
           local.pocket-id.clients.${serviceName} = {
             name = "DroppedNeedle";
             launchURL = "https://${localHost}";
-            logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/droppedneedle.png";
+            inherit icon;
             allowedGroups = [
               "user"
               "admin"

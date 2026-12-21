@@ -3,6 +3,7 @@ let
   localHost = "media.${nixfiles.domains.local}";
   listenPort = 8190;
   listenUrl = "http://127.0.0.1:${toString listenPort}";
+  icon = "sh-silo-media-server";
   transcodePort = 8190;
   transcodeNodeName = "nixworker";
   # libass needs fontconfig + noto fonts for subtitle burn-in
@@ -35,7 +36,7 @@ in
           {
             "Silo" = {
               href = "https://${localHost}";
-              icon = "https://${localHost}/web-app-icon-192.png";
+              inherit icon;
               description = "movies, series, media";
               siteMonitor = "${listenUrl}/api/v1/ready";
             };
@@ -458,7 +459,7 @@ in
           local.pocket-id.clients.silo = {
             name = "Silo";
             launchURL = "https://${localHost}";
-            logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/silo-media-server.svg";
+            inherit icon;
             allowedGroups = [
               "media"
               "user"

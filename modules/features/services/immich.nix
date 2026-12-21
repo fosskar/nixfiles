@@ -5,6 +5,7 @@ let
   localHost = "${serviceName}.${nixfiles.domains.local}";
   listenPort = 2283;
   listenUrl = "http://127.0.0.1:${toString listenPort}";
+  icon = "sh-immich";
 in
 {
   nixfiles.features.immich = {
@@ -14,7 +15,7 @@ in
           {
             "Immich" = {
               href = "https://${localHost}";
-              icon = "sh-immich";
+              inherit icon;
               description = "photos, videos";
               siteMonitor = listenUrl;
             };
@@ -116,7 +117,7 @@ in
         local.pocket-id.clients.immich = {
           name = "Immich";
           launchURL = "https://${publicHost}";
-          logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/immich.svg";
+          inherit icon;
           allowedGroups = [
             "user"
             "admin"

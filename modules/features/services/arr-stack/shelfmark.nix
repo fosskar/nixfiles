@@ -5,6 +5,7 @@ let
   listenAddress = "127.0.0.1";
   listenPort = 8084;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
+  icon = "sh-shelfmark";
 in
 {
   nixfiles.features.arr-stack.shelfmark = {
@@ -14,7 +15,7 @@ in
           {
             "Shelfmark" = {
               href = "https://${localHost}";
-              icon = "sh-shelfmark";
+              inherit icon;
               description = "book and audiobook requests";
               siteMonitor = listenUrl;
             };
@@ -112,7 +113,7 @@ in
           local.pocket-id.clients.${serviceName} = {
             name = "Shelfmark";
             launchURL = "https://${localHost}";
-            logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/shelfmark.svg";
+            inherit icon;
             allowedGroups = [
               "user"
               "admin"

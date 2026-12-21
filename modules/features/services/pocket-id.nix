@@ -44,29 +44,61 @@ in
         smtpEnabled = config.clan.core.vars.generators ? smtp;
         confidentialClients = lib.filterAttrs (_: c: !c.isPublic) cfg.clients;
 
+        resolveIcon =
+          icon:
+          if icon == null then
+            {
+              logoUrl = null;
+              darkLogoUrl = null;
+            }
+          else if lib.hasPrefix "sh-" icon then
+            let
+              raw = lib.removePrefix "sh-" icon;
+              ext = if lib.hasSuffix ".png" raw then "png" else "svg";
+              stem = lib.removeSuffix ".${ext}" raw;
+              isLight = lib.hasSuffix "-light" stem;
+              base = lib.removeSuffix "-light" stem;
+              cdn = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/${ext}";
+            in
+            {
+              logoUrl = "${cdn}/${base}.${ext}";
+              darkLogoUrl = if isLight then "${cdn}/${stem}.${ext}" else null;
+            }
+          else
+            {
+              logoUrl = icon;
+              darkLogoUrl = null;
+            };
+
         spec = {
           baseUrl = "http://127.0.0.1:${toString listenPort}";
           groups = lib.mapAttrs (_: g: {
             inherit (g) friendlyName customClaims;
           }) cfg.groups;
-          clients = lib.mapAttrs (id: c: {
-            inherit (c)
-              name
-              callbackURLs
-              logoutCallbackURLs
-              launchURL
-              isPublic
-              pkceEnabled
-              skipConsent
-              allowedGroups
-              accessTokenDurationMinutes
-              refreshTokenDurationMinutes
-              logoUrl
-              darkLogoUrl
-              secretEnvKey
-              ;
-            secretCredential = if c.isPublic then null else "secret-${id}";
-          }) cfg.clients;
+          clients = lib.mapAttrs (
+            id: c:
+            let
+              resolved = resolveIcon c.icon;
+            in
+            {
+              inherit (c)
+                name
+                callbackURLs
+                logoutCallbackURLs
+                launchURL
+                isPublic
+                pkceEnabled
+                skipConsent
+                allowedGroups
+                accessTokenDurationMinutes
+                refreshTokenDurationMinutes
+                secretEnvKey
+                ;
+              logoUrl = if c.logoUrl != null then c.logoUrl else resolved.logoUrl;
+              darkLogoUrl = if c.darkLogoUrl != null then c.darkLogoUrl else resolved.darkLogoUrl;
+              secretCredential = if c.isPublic then null else "secret-${id}";
+            }
+          ) cfg.clients;
         };
 
         specFile = pkgs.writeText "pocket-id-provision.json" (builtins.toJSON spec);
@@ -432,6 +464,11 @@ in
                     launchURL = lib.mkOption {
                       type = lib.types.nullOr lib.types.str;
                       default = null;
+                    };
+                    icon = lib.mkOption {
+                      type = lib.types.nullOr lib.types.str;
+                      default = null;
+                      description = "Homepage-style icon (`sh-<slug>`, `sh-<slug>-light`, `sh-<slug>.png`, or `https://...`) resolved to logoUrl/darkLogoUrl.";
                     };
                     logoUrl = lib.mkOption {
                       type = lib.types.nullOr lib.types.str;

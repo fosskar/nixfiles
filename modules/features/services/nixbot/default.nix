@@ -2,6 +2,7 @@
 let
   serviceName = "nixbot";
   publicHost = "${serviceName}.${nixfiles.domains.public}";
+  icon = "https://raw.githubusercontent.com/Mic92/nixbot/main/nixbot/nixbot/web/static/favicon.svg";
 in
 {
   nixfiles.features.nixbot = {
@@ -11,7 +12,7 @@ in
           {
             "Nixbot" = {
               href = "https://${publicHost}";
-              icon = "https://raw.githubusercontent.com/Mic92/nixbot/main/nixbot/nixbot/web/static/favicon.svg";
+              inherit icon;
               description = "ci, nix builds";
               siteMonitor = "https://${publicHost}";
             };
@@ -93,7 +94,7 @@ in
           local.pocket-id.clients.nixbot = {
             name = "Nixbot";
             launchURL = "https://${publicHost}";
-            logoUrl = "https://raw.githubusercontent.com/Mic92/nixbot/main/nixbot/nixbot/web/static/favicon.svg";
+            inherit icon;
             # nixbot sends no PKCE (auth.py has no code_challenge)
             pkceEnabled = false;
             allowedGroups = [

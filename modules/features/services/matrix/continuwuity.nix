@@ -5,6 +5,7 @@ let
   publicHost = "${serviceName}.${nixfiles.domains.public}";
   listenPort = 6167;
   listenUrl = "http://127.0.0.1:${toString listenPort}";
+  icon = "sh-continuwuity";
   oidcDiscoveryUrl = "https://auth.${nixfiles.domains.public}";
 in
 {
@@ -20,7 +21,7 @@ in
           {
             "Continuwuity" = {
               href = "https://${publicHost}";
-              icon = "sh-continuwuity";
+              inherit icon;
               description = "matrix server";
               siteMonitor = listenUrl;
             };
@@ -121,7 +122,7 @@ in
 
         local.pocket-id.clients.continuwuity = {
           name = "Continuwuity";
-          logoUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/continuwuity.svg";
+          inherit icon;
           allowedGroups = [
             "user"
             "admin"
