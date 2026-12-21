@@ -175,7 +175,7 @@ in
 
         "auth.generic_oauth" = {
           enabled = true;
-          name = "Authelia";
+          name = "Pocket ID";
           use_refresh_token = false;
           icon = "signin";
           allow_sign_up = true;
@@ -184,10 +184,10 @@ in
             config.clan.core.vars.generators.grafana.files."oauth-client-secret".path
           }}";
           scopes = "openid profile email groups";
-          auth_url = "https://auth.${nixfiles.domains.public}/api/oidc/authorization";
+          auth_url = "https://auth.${nixfiles.domains.public}/authorize";
           token_url = "https://auth.${nixfiles.domains.public}/api/oidc/token";
           api_url = "https://auth.${nixfiles.domains.public}/api/oidc/userinfo";
-          signout_redirect_url = "https://auth.${nixfiles.domains.public}/logout";
+          signout_redirect_url = "https://auth.${nixfiles.domains.public}/api/oidc/end-session";
           auth_style = "InHeader";
           use_pkce = true;
           login_attribute_path = "preferred_username";

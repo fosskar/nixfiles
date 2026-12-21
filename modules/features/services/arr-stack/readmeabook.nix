@@ -141,7 +141,7 @@ in
               },
               "authMethod": "oidc",
               "oidc": {
-                  "provider_name": "Authelia",
+                  "provider_name": "Pocket ID",
                   "issuer_url": "https://auth.${nixfiles.domains.public}",
                   "client_id": "${serviceName}",
                   "client_secret": oidc_secret,
