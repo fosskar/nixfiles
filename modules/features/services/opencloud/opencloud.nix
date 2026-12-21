@@ -8,10 +8,8 @@ in
 {
   nixfiles.features.opencloud = {
     includes.opencloud = {
-      collabora = true;
       ocr = true;
       radicale = true;
-      yjs = true;
     };
 
     exports.homepage = [
@@ -101,7 +99,9 @@ in
               "'self'"
               "blob:"
             ];
-            frame-src = oidcOrigins ++ [ "https://collabora.${nixfiles.domains.local}" ];
+            frame-src =
+              oidcOrigins
+              ++ lib.optional config.services.collabora-online.enable "https://collabora.${nixfiles.domains.local}";
           };
         };
 
@@ -115,7 +115,6 @@ in
               "maps"
               "unzip"
               "pastebin"
-              "excalidraw"
             ]
         );
         mapsHost = "maps.${nixfiles.domains.local}";
@@ -280,9 +279,9 @@ in
               OC_EXCLUDE_RUN_SERVICES = "idp,ocm";
               OC_ADD_RUN_SERVICES = lib.concatStringsSep "," (
                 [
-                  "collaboration"
                   "audit"
                 ]
+                ++ lib.optional config.services.collabora-online.enable "collaboration"
                 ++ lib.optional config.services.clamav.daemon.enable "antivirus"
               );
               PROXY_AUTOPROVISION_ACCOUNTS = "true";

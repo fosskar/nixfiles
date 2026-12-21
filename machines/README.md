@@ -120,7 +120,7 @@ home server (ryzen 7 5700x, 64gb, nvidia rtx pro 4000 blackwell sff, zfs)
 
 **media:** silo, immich, audiobookshelf, droppedneedle, scryer, weaver, shelfmark, and readmeabook
 
-**apps:** opencloud with collabora and radicale, vaultwarden, matrix (continuwuity and gomuks-web), buzz relay, miniflux, searxng, kiwix, dawarich, protomaps, and smaller tools
+**apps:** opencloud with radicale, vaultwarden, matrix (continuwuity and gomuks-web), buzz relay, miniflux, searxng, kiwix, dawarich, protomaps, and smaller tools
 
 **other:** talos vm for kubernetes experiments
 
