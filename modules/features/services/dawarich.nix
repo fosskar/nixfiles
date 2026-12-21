@@ -51,6 +51,7 @@ in
           files."oidc-env".restartUnits = [
             "dawarich-web.service"
             "dawarich-sidekiq-all.service"
+            "pocket-id-provision.service"
           ];
           runtimeInputs = [
             pkgs.openssl
@@ -85,6 +86,18 @@ in
             ];
           }
         ];
+
+        local.pocket-id.clients.dawarich = {
+          name = "Dawarich";
+          launchURL = "https://${localHost}";
+          allowedGroups = [
+            "user"
+            "admin"
+          ];
+          callbackURLs = [ "https://${localHost}/users/auth/openid_connect/callback" ];
+          secretFile = config.clan.core.vars.generators.dawarich.files."oidc-env".path;
+          secretEnvKey = "OIDC_CLIENT_SECRET";
+        };
 
         clan.core.vars.generators.smtp.files."smtp-env".restartUnits = [
           "dawarich-web.service"

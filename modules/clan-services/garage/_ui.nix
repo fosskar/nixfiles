@@ -134,7 +134,7 @@ in
     };
 
     clan.core.vars.generators.garage-ui = {
-      files."oauth-client-secret" = { };
+      files."oauth-client-secret".restartUnits = [ "pocket-id-provision.service" ];
       files."oauth-client-secret-hash" = {
         owner = "authelia-main";
         group = "authelia-main";
@@ -203,5 +203,15 @@ in
         claims_policy = "groups_in_id_token";
       }
     ];
+
+    local.pocket-id.clients.garage-ui = {
+      name = "Garage";
+      launchURL = "https://${localHost}";
+      # garage-ui does not send PKCE
+      pkceEnabled = false;
+      allowedGroups = [ "admin" ];
+      callbackURLs = [ "https://${localHost}/auth/oidc/callback" ];
+      secretFile = uiVars.files."oauth-client-secret".path;
+    };
   };
 }

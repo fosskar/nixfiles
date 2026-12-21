@@ -209,7 +209,10 @@ in
                 group = "authelia-main";
                 restartUnits = [ "authelia-main.service" ];
               };
-              "oauth-client-secret".restartUnits = [ "readmeabook-sync.service" ];
+              "oauth-client-secret".restartUnits = [
+                "readmeabook-sync.service"
+                "pocket-id-provision.service"
+              ];
               "env" = {
                 owner = "readmeabook";
                 group = "readmeabook";
@@ -263,6 +266,17 @@ in
               claims_policy = "groups_in_id_token";
             }
           ];
+
+          local.pocket-id.clients.${serviceName} = {
+            name = "ReadMeABook";
+            launchURL = "https://${localHost}";
+            allowedGroups = [
+              "user"
+              "admin"
+            ];
+            callbackURLs = [ "https://${localHost}/api/auth/oidc/callback" ];
+            secretFile = generator.files."oauth-client-secret".path;
+          };
 
           users.users.readmeabook = {
             isSystemUser = true;

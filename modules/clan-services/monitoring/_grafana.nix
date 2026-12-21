@@ -42,7 +42,10 @@ in
       files."oauth-client-secret" = {
         owner = "grafana";
         group = "grafana";
-        restartUnits = [ "grafana.service" ];
+        restartUnits = [
+          "grafana.service"
+          "pocket-id-provision.service"
+        ];
       };
       files."secret-key" = {
         owner = "grafana";
@@ -94,6 +97,14 @@ in
         claims_policy = "groups_in_id_token";
       }
     ];
+
+    local.pocket-id.clients.grafana = {
+      name = "Grafana";
+      launchURL = "https://${localHost}";
+      allowedGroups = [ "admin" ];
+      callbackURLs = [ "https://${localHost}/login/generic_oauth" ];
+      secretFile = config.clan.core.vars.generators.grafana.files."oauth-client-secret".path;
+    };
 
     clan.core.vars.generators.smtp.files."smtp-env".restartUnits = lib.mkIf smtpEnabled [
       "grafana.service"

@@ -419,7 +419,10 @@ in
                 group = "authelia-main";
                 restartUnits = [ "authelia-main.service" ];
               };
-              "oauth-client-secret".restartUnits = [ "silo.service" ];
+              "oauth-client-secret".restartUnits = [
+                "silo.service"
+                "pocket-id-provision.service"
+              ];
             };
 
             runtimeInputs = [
@@ -451,6 +454,18 @@ in
               ];
             }
           ];
+
+          local.pocket-id.clients.silo = {
+            name = "Silo";
+            launchURL = "https://${localHost}";
+            allowedGroups = [
+              "media"
+              "user"
+              "admin"
+            ];
+            callbackURLs = [ "https://${localHost}/api/v2/auth/oauth/callback" ];
+            secretFile = generators.silo-oidc.files."oauth-client-secret".path;
+          };
 
           systemd.services.silo-sync = {
             description = "sync settings into silo";

@@ -74,6 +74,24 @@ in
       }
     ];
 
+    exports.pocket-id = [
+      {
+        local.pocket-id.clients.home-assistant = {
+          name = "Home Assistant";
+          launchURL = "https://${publicHost}";
+          isPublic = true;
+          allowedGroups = [
+            "user"
+            "admin"
+          ];
+          callbackURLs = [
+            "https://${localHost}/auth/oidc/callback"
+            "https://${publicHost}/auth/oidc/callback"
+          ];
+        };
+      }
+    ];
+
     nixos =
       {
         config,

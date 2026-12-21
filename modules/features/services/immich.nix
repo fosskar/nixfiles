@@ -59,6 +59,7 @@ in
             "oauth-client-secret" = {
               owner = "immich";
               group = "immich";
+              restartUnits = [ "pocket-id-provision.service" ];
             };
           };
 
@@ -105,6 +106,28 @@ in
               claims_policy = "immich_policy";
             }
           ];
+        };
+
+        local.pocket-id.groups = {
+          admin.customClaims.immich_role = "admin";
+          user.customClaims.immich_role = "user";
+        };
+
+        local.pocket-id.clients.immich = {
+          name = "Immich";
+          launchURL = "https://${publicHost}";
+          allowedGroups = [
+            "user"
+            "admin"
+          ];
+          callbackURLs = [
+            "https://${localHost}/auth/login"
+            "https://${localHost}/user-settings"
+            "https://${publicHost}/auth/login"
+            "https://${publicHost}/user-settings"
+            "app.immich:///oauth-callback"
+          ];
+          secretFile = config.clan.core.vars.generators.immich.files."oauth-client-secret".path;
         };
 
         # photos and videos are large, written once and read sequentially

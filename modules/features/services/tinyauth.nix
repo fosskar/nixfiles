@@ -33,7 +33,10 @@ in
       {
         clan.core.vars.generators.tinyauth = {
           files = {
-            "oauth-client-secret".restartUnits = [ "tinyauth.service" ];
+            "oauth-client-secret".restartUnits = [
+              "tinyauth.service"
+              "pocket-id-provision.service"
+            ];
             "oauth-client-secret-hash" = {
               owner = "authelia-main";
               group = "authelia-main";
@@ -70,6 +73,17 @@ in
             ];
           }
         ];
+
+        local.pocket-id.clients.tinyauth = {
+          name = "Tinyauth";
+          launchURL = "https://${localHost}";
+          allowedGroups = [
+            "user"
+            "admin"
+          ];
+          callbackURLs = [ "https://${localHost}/api/oauth/callback/authelia" ];
+          secretFile = vars.files."oauth-client-secret".path;
+        };
 
         services.tinyauth = {
           enable = true;

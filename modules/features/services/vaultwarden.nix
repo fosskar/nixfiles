@@ -83,6 +83,18 @@ in
           }
         ];
 
+        local.pocket-id.clients.vaultwarden = {
+          name = "Vaultwarden";
+          launchURL = "https://${localHost}";
+          allowedGroups = [
+            "user"
+            "admin"
+          ];
+          callbackURLs = [ "https://${localHost}/identity/connect/oidc-signin" ];
+          secretFile = config.clan.core.vars.generators.vaultwarden.files."sso.env".path;
+          secretEnvKey = "SSO_CLIENT_SECRET";
+        };
+
         clan.core.vars.generators.vaultwarden = {
           files = {
             "oauth-client-secret-hash" = {
@@ -91,7 +103,10 @@ in
               restartUnits = [ "authelia-main.service" ];
             };
             "admin-token".deploy = false;
-            "sso.env".restartUnits = [ "vaultwarden.service" ];
+            "sso.env".restartUnits = [
+              "vaultwarden.service"
+              "pocket-id-provision.service"
+            ];
           };
 
           runtimeInputs = [
