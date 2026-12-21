@@ -214,7 +214,7 @@ in
 
             oauth = {
               enabled = true;
-              buttonText = "Login with Authelia";
+              buttonText = "Login with Pocket ID";
               clientId = "immich";
               clientSecret._secret = config.clan.core.vars.generators.immich.files."oauth-client-secret".path;
               issuerUrl = "https://auth.${nixfiles.domains.public}/.well-known/openid-configuration";

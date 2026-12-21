@@ -56,7 +56,7 @@ in
       };
       auth.oidc = {
         enabled = lib.mkDefault true;
-        provider_name = lib.mkDefault "Authelia";
+        provider_name = lib.mkDefault "Pocket ID";
         client_id = lib.mkDefault "garage-ui";
         issuer_url = lib.mkDefault "https://auth.${nixfiles.domains.public}";
         scopes = lib.mkDefault [

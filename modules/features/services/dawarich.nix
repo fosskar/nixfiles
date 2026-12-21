@@ -143,7 +143,7 @@ in
             OIDC_ISSUER = "https://auth.${nixfiles.domains.public}";
             OIDC_REDIRECT_URI = "https://${localHost}/users/auth/openid_connect/callback";
             OIDC_PKCE_ENABLED = "true";
-            OIDC_PROVIDER_NAME = "Authelia";
+            OIDC_PROVIDER_NAME = "Pocket ID";
 
             OIDC_AUTO_REGISTER = "true";
             ALLOW_EMAIL_PASSWORD_LOGIN = "false";

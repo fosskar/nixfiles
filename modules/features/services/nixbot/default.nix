@@ -167,7 +167,7 @@ in
 
             admins = [
               "github:fosskar"
-              # authelia opaque sub for the simon account
+              # preserved OIDC sub UUID for the simon account
               "oidc:auth.${nixfiles.domains.public}:d5103b45-c922-48f0-98fe-b9e249e32885"
             ];
 
@@ -214,7 +214,7 @@ in
 
             oidc = {
               enable = true;
-              name = "Authelia";
+              name = "Pocket ID";
               discoveryUrl = "https://auth.${nixfiles.domains.public}/.well-known/openid-configuration";
               clientId = "nixbot";
               clientSecretFile = config.clan.core.vars.generators.nixbot-oidc.files."oauth-client-secret".path;

@@ -189,19 +189,19 @@ in
               discovery_url = oidcDiscoveryUrl;
               client_id = "continuwuity";
               client_secret_file = "/run/credentials/continuwuity.service/oauth-client-secret";
-              provider_name = "Authelia";
+              provider_name = "Pocket ID";
             };
           };
         };
 
-        # wait for authelia oidc over wt0; direct curl avoids pipe/pipe2 blocked by SystemCallFilter=~@ipc
+        # wait for pocket-id oidc over wt0; direct curl avoids pipe/pipe2 blocked by SystemCallFilter=~@ipc
         systemd.services.continuwuity = {
           after = [
-            "authelia-main.service"
+            "pocket-id.service"
             "netbird.service"
           ];
           wants = [
-            "authelia-main.service"
+            "pocket-id.service"
             "netbird.service"
           ];
           serviceConfig = {
