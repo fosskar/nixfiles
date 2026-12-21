@@ -1,0 +1,53 @@
+{
+  "build": "202612211633",
+  "nodeVersion": "v26.15.1",
+  "piEnvVersion": "1.10.0-build.202612211633",
+  "piRoam": {
+    "file": "pi-roam-202612211633.tar.gz",
+    "hash": "sha256-LN8s9G65ZpTsUUGflTSto0lDjqZJ7edu4JGp5X3THCI="
+  },
+  "node": {
+    "x86_64-linux": {
+      "file": "node-v26.15.1-esbuild-0.28.2-linux-x64-atomic-5d56a4356945d72d0279f4c3.tar.gz",
+      "hash": "sha256-XVakNWlF1y0CefTDY5EDo5PdfRl1C92wAzI54ppUyL8="
+    },
+    "aarch64-linux": {
+      "file": "node-v26.15.1-esbuild-0.28.2-linux-arm64-atomic-8af50749802af8f85daf9e88.tar.gz",
+      "hash": "sha256-ivUHSYAq+Phdr56I/b0OIZ5eoc6zQhzdrI65qMXAonc="
+    }
+  },
+  "piEnv": {
+    "android-arm64": {
+      "file": "pi-env-1.10.0-build.202612211633-android-arm64.tar.gz",
+      "hash": "sha256-gOWn1NCHd8p6R2fPVMEr/hDYxJwLFJYZmUEa1Wktq98="
+    },
+    "android-x64": {
+      "file": "pi-env-1.10.0-build.202612211633-android-x64.tar.gz",
+      "hash": "sha256-qcYQtHpBaVtziMWhHL+KXeqwWvq1E9lRtlI/C5IBoa0="
+    },
+    "darwin-arm64": {
+      "file": "pi-env-1.10.0-build.202612211633-darwin-arm64.tar.gz",
+      "hash": "sha256-aC6hHW55nTidcG7bR9M2Nv3IIPIzTMWTJH23tTP8hFg="
+    },
+    "darwin-x64": {
+      "file": "pi-env-1.10.0-build.202612211633-darwin-x64.tar.gz",
+      "hash": "sha256-WmfemWAipgj55uT9wsyDSOpGgtpq8aAOGLyIV/KdCR8="
+    },
+    "linux-arm64": {
+      "file": "pi-env-1.10.0-build.202612211633-linux-arm64.tar.gz",
+      "hash": "sha256-N2XqK4CchHJ7/aC+H/poifhHllNwY+1ImUCWqDu9WW0="
+    },
+    "linux-x64": {
+      "file": "pi-env-1.10.0-build.202612211633-linux-x64.tar.gz",
+      "hash": "sha256-4rAAGpxpMm/cYtz7v0G9gUeSgJEYUmO+HXSV2UV5G1s="
+    },
+    "windows-arm64": {
+      "file": "pi-env-1.10.0-build.202612211633-windows-arm64.tar.gz",
+      "hash": "sha256-Y5FGjq6qgIY/CHV4ZpcmRxt/392y4zsqHn/HTbkBmSI="
+    },
+    "windows-x64": {
+      "file": "pi-env-1.10.0-build.202612211633-windows-x64.tar.gz",
+      "hash": "sha256-HlgI1zpr+Zd1txW9ZDwnX25x6quXE+soVz0pcosU4/0="
+    }
+  }
+}
