@@ -28,7 +28,7 @@ in
         enabled = true;
         alerts = [ { type = "matrix"; } ];
         interval = "5m";
-        conditions = [ "[STATUS] == 200" ];
+        conditions = [ "[STATUS] == 204" ];
       }
     ];
 
@@ -112,10 +112,11 @@ in
                   for _ in range(attempts):
                       try:
                           with urllib.request.urlopen(url, timeout=5) as resp:
-                              if resp.status == 200:
+                              if 200 <= resp.status < 300:
                                   return
                       except Exception:
-                          time.sleep(1)
+                          pass
+                      time.sleep(1)
                   raise RuntimeError(f"Timed out waiting for {url}")
 
 
