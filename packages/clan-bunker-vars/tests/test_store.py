@@ -277,6 +277,60 @@ class SecretStoreTests(unittest.TestCase):
                 ["activation"],
             )
 
+    def test_fix_migrates_secret_on_deploy_toggle(self) -> None:
+        admin_id = "a" * 64
+        bunker_id = "1" * 64
+        backup_pub = "age1test"
+        clan_dir = self.root / "clan-migrate"
+        (clan_dir / "vars").mkdir(parents=True)
+        (clan_dir / "vars" / "secret-bunker.json").write_text(
+            f'{{"adminId": "{admin_id}", "backupPubkey": "{backup_pub}", "id": "{bunker_id}"}}\n'
+        )
+        clear_process_caches()
+        bunker = InMemoryBunker(admin_id)
+        store = SecretStore(
+            FakeFlake(clan_dir, admin_machines={}),
+            backend=bunker,  # type: ignore[arg-type]
+        )
+
+        gen_id = GeneratorId("svc", PerMachine("desktop"))
+        store._set(
+            gen_id,
+            "secret",
+            b"orig-value",
+            StoreRequest(PerMachine("desktop"), deploy=[], machines=["desktop"]),
+        )
+        self.assertIn("host@desktop@svc@secret", bunker.groups["clan-admin-vars"])
+
+        deployed_gens = [
+            FakeGenerator(gen_id, [FakeVar("secret", deploy=True)], ["desktop"])
+        ]
+        err = store.health_check("desktop", deployed_gens, file_name="secret")
+        self.assertIsNotNone(err)
+
+        store.fix("desktop", deployed_gens)
+        self.assertEqual(store.get(gen_id, "secret"), b"orig-value")
+        self.assertIn("svc--secret", bunker.groups["clan-host-desktop"])
+        self.assertNotIn("host@desktop@svc@secret", bunker.groups["clan-admin-vars"])
+        self.assertIn("r", bunker.acls["clan-host-desktop"].get("desktop", ""))
+        self.assertIsNone(
+            store.health_check("desktop", deployed_gens, file_name="secret")
+        )
+
+        undeployed_gens = [
+            FakeGenerator(gen_id, [FakeVar("secret", deploy=False)], ["desktop"])
+        ]
+        err = store.health_check("desktop", undeployed_gens, file_name="secret")
+        self.assertIsNotNone(err)
+
+        store.fix("desktop", undeployed_gens)
+        self.assertEqual(store.get(gen_id, "secret"), b"orig-value")
+        self.assertIn("host@desktop@svc@secret", bunker.groups["clan-admin-vars"])
+        self.assertNotIn("svc--secret", bunker.groups["clan-host-desktop"])
+        self.assertIsNone(
+            store.health_check("desktop", undeployed_gens, file_name="secret")
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

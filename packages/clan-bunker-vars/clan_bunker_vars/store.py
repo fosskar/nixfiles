@@ -555,7 +555,7 @@ class SecretStore(StoreBase):
         except ClanError as exc:
             return str(exc)
 
-        if file_name is None or not self._is_initialized():
+        if not self._is_initialized():
             return None
 
         cache = self._cache()
@@ -566,15 +566,33 @@ class SecretStore(StoreBase):
             for gen in generators:
                 kind, key = placement_parts(gen.key)
                 for file in gen.files:
-                    if file.name != file_name or not file.secret:
+                    if file_name is not None and file.name != file_name:
                         continue
-                    if not file.deploy or file.needed_for not in ("users", "services"):
+                    if not file.secret:
                         continue
-                    coord = deployed_coord(kind, key, gen.name, file.name)
-                    if coord.group in self._groups():
-                        acl = self._group_acl(coord.group)
-                        if "r" not in acl.get(machine, ""):
-                            return f"machine '{machine}' lacks read grant on group '{coord.group}'"
+                    dep = deployed_coord(kind, key, gen.name, file.name)
+                    undep = undeployed_coord(kind, key, gen.name, file.name)
+                    if file.deploy:
+                        if file.needed_for not in ("users", "services"):
+                            continue
+                        if dep.name not in self._group_secrets(
+                            dep.group
+                        ) and undep.name in self._group_secrets(undep.group):
+                            return (
+                                f"secret '{gen.name}/{file.name}' is in '{undep.group}' "
+                                f"instead of deployed group '{dep.group}'"
+                            )
+                        if dep.group in self._groups():
+                            acl = self._group_acl(dep.group)
+                            if "r" not in acl.get(machine, ""):
+                                return f"machine '{machine}' lacks read grant on group '{dep.group}'"
+                    elif kind == "per-machine" and dep.name in self._group_secrets(
+                        dep.group
+                    ):
+                        return (
+                            f"undeployed secret '{gen.name}/{file.name}' is still in "
+                            f"deployed group '{dep.group}'"
+                        )
         except ClanError as exc:
             if machine == server_host and "connecting to bunker" in str(exc):
                 cache.server_bootstrap_pending = True
@@ -612,19 +630,38 @@ class SecretStore(StoreBase):
         for gen in generators:
             kind, key = placement_parts(gen.key)
             for file in gen.files:
-                if file_name and file.name != file_name:
+                if (file_name and file.name != file_name) or not file.secret:
                     continue
-                if not file.secret or not file.deploy:
-                    continue
-                if file.needed_for not in ("users", "services"):
-                    continue
-                coord = deployed_coord(kind, key, gen.name, file.name)
-                if coord.group in self._groups():
-                    self._reconcile_group_readers(
-                        coord.group,
-                        [machine],
-                        revoke_unlisted_machines=False,
-                    )
+                dep = deployed_coord(kind, key, gen.name, file.name)
+                undep = undeployed_coord(kind, key, gen.name, file.name)
+                if file.deploy:
+                    if file.needed_for not in ("users", "services"):
+                        continue
+                    if dep.name not in self._group_secrets(
+                        dep.group
+                    ) and undep.name in self._group_secrets(undep.group):
+                        try:
+                            value = self.backend.get_secret(undep.group, undep.name)
+                        except BunkerCliError as exc:
+                            raise ClanError(str(exc)) from exc
+                        self._put_coord(dep, value)
+                        self._delete_coord_if_present(undep)
+                    if dep.group in self._groups():
+                        self._reconcile_group_readers(
+                            dep.group,
+                            [machine],
+                            revoke_unlisted_machines=False,
+                        )
+                elif kind == "per-machine" and dep.name in self._group_secrets(
+                    dep.group
+                ):
+                    if undep.name not in self._group_secrets(undep.group):
+                        try:
+                            value = self.backend.get_secret(dep.group, dep.name)
+                        except BunkerCliError as exc:
+                            raise ClanError(str(exc)) from exc
+                        self._put_coord(undep, value)
+                    self._delete_coord_if_present(dep)
 
     def _write_phase_files(
         self,
