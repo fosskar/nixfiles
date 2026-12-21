@@ -33,9 +33,13 @@ in
     nixos =
       {
         config,
+        lib,
         pkgs,
         ...
       }:
+      let
+        smtpEnabled = config.clan.core.vars.generators ? smtp;
+      in
       {
         clan.core.vars.generators.pocket-id = {
           files.encryption-key.restartUnits = [ "pocket-id.service" ];
@@ -50,6 +54,11 @@ in
           '';
         };
 
+        clan.core.vars.generators.smtp.files = lib.mkIf smtpEnabled {
+          username.restartUnits = [ "pocket-id.service" ];
+          password.restartUnits = [ "pocket-id.service" ];
+        };
+
         services.pocket-id = {
           enable = true;
           package = pkgs.local.pocket-id;
@@ -59,10 +68,21 @@ in
             # netbird-proxy dials nixbox:1411 directly over wt0
             HOST = "0.0.0.0";
             PORT = listenPort;
+          }
+          // lib.optionalAttrs smtpEnabled {
+            SMTP_ENABLED = true;
+            SMTP_HOST = nixfiles.features.smtp.meta.host;
+            SMTP_PORT = nixfiles.features.smtp.meta.port;
+            SMTP_FROM = nixfiles.features.smtp.meta.from;
+            SMTP_TLS = "starttls";
           };
           credentials = {
             ENCRYPTION_KEY = config.clan.core.vars.generators.pocket-id.files.encryption-key.path;
             STATIC_API_KEY = config.clan.core.vars.generators.pocket-id.files.api-key.path;
+          }
+          // lib.optionalAttrs smtpEnabled {
+            SMTP_USER = config.clan.core.vars.generators.smtp.files.username.path;
+            SMTP_PASSWORD = config.clan.core.vars.generators.smtp.files.password.path;
           };
         };
 
