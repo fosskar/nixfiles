@@ -45,7 +45,13 @@ in
     ];
 
     nixos =
-      { config, host, ... }:
+      {
+        config,
+        host,
+        lib,
+        pkgs,
+        ...
+      }:
       {
         # Pi Roam always binds to 127.0.0.1; forward from the host's LAN IP so Caddy on nixbox can reach it.
         systemd.sockets.pi-roam-proxy = {
@@ -74,16 +80,79 @@ in
         environment.etc."pi/pi.json".text = builtins.toJSON {
           plugins.deny = [ "pi.radius" ];
         };
+
+        # Post-quantum hybrid SSH key for Pi Roam / nixworker agent access to clan machines.
+        clan.core.vars.generators.pi-roam-ssh = {
+          files.id_mldsa44_ed25519 = {
+            owner = "simon";
+            mode = "0400";
+          };
+          files."id_mldsa44_ed25519.pub".secret = false;
+          runtimeInputs = [ pkgs.openssh ];
+          script = ''
+            ssh-keygen -q -t mldsa44-ed25519 -N "" -C "pi-roam@${config.networking.hostName}" -f "$out/id_mldsa44_ed25519"
+          '';
+        };
+
+        clan.core.state.pi-roam = {
+          folders = [
+            "/var/backup/pi-roam"
+            "/home/simon/.config/pi"
+          ];
+          preBackupScript = ''
+            export PATH=${
+              lib.makeBinPath [
+                pkgs.sqlite
+                pkgs.coreutils
+              ]
+            }
+            umask 077
+            dataDir="/home/simon/.local/share/pi/pis/default"
+            backupDir="/var/backup/pi-roam"
+            rm -rf "$backupDir"
+            install -d -m 0700 "$backupDir/server" "$backupDir/workers"
+            if [ -f "$dataDir/server/store.sqlite" ]; then
+              sqlite3 -nofollow "$dataDir/server/store.sqlite" ".timeout 60000" ".backup '$backupDir/server/store.sqlite'"
+            fi
+            if [ -f "$dataDir/backup-device.json" ]; then
+              cp -p "$dataDir/backup-device.json" "$backupDir/backup-device.json"
+            fi
+            if [ -d "$dataDir/ssh" ]; then
+              cp -a "$dataDir/ssh" "$backupDir/ssh"
+            fi
+            for db in "$dataDir"/workers/*/store.sqlite; do
+              [ -f "$db" ] || continue
+              wid=$(basename "$(dirname "$db")")
+              install -d -m 0700 "$backupDir/workers/$wid"
+              sqlite3 -nofollow "$db" ".timeout 60000" ".backup '$backupDir/workers/$wid/store.sqlite'"
+            done
+          '';
+        };
       };
 
     homeManager =
-      { lib, pkgs, ... }:
+      {
+        lib,
+        osConfig ? null,
+        pkgs,
+        ...
+      }:
       let
         piRoam = pkgs.local.pi-roam;
+        piRoamSshKey =
+          if osConfig != null && osConfig ? clan then
+            osConfig.clan.core.vars.generators.pi-roam-ssh.files.id_mldsa44_ed25519.path or null
+          else
+            null;
       in
       {
         home.packages = [ piRoam ];
 
+        programs.ssh.settings."*" = lib.mkIf (piRoamSshKey != null) {
+          IdentityFile = piRoamSshKey;
+        };
+
+        # Run under Pi Roam's supervisor (`start`) so in-UI Restart and agent restart tools work.
         systemd.user.services.pi-roam = {
           Unit = {
             Description = "Pi Roam agent server";
@@ -92,11 +161,13 @@ in
             Wants = [ "network-online.target" ];
           };
           Service = {
-            Type = "exec";
-            ExecStart = "${lib.getExe piRoam} server --port ${toString port}";
+            Type = "forking";
+            GuessMainPID = false;
+            ExecStart = "${lib.getExe piRoam} start --port ${toString port}";
+            ExecStop = "${lib.getExe piRoam} stop";
             Restart = "on-failure";
             RestartSec = 2;
-            TimeoutStopSec = 15;
+            TimeoutStopSec = 20;
           };
           Install = {
             WantedBy = [ "default.target" ];

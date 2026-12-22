@@ -1,7 +1,12 @@
 {
+  lib,
   nixfiles,
+  self,
   ...
 }:
+let
+  piRoamKeyPath = self + "/vars/per-machine/nixworker/pi-roam-ssh/id_mldsa44_ed25519.pub/value";
+in
 {
   flake.clan.inventory.instances = {
     emergency-access = {
@@ -24,6 +29,9 @@
             simon = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID3AsDe157avF+iFa1TavZHwjDpugyePDqJ6gaRNzGIA openpgp:0xDA6712BE";
             simon-piv = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBG7nahd/01skftk7ujmj2F2T8vzqUH/UWqQViSz7XEVaQbPIEYTwR6V/TpFx54wKlzJA75BDV+fHIBJsmhNzd3U=";
             simon-phone = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBA4qpyAJl0h2gsRP1vLiCjuo+SCXwJ24jEMviE6tMouu/pR+3lnuG+RRNqaZ3MpeiahOYnbZxDK7hsTY9VlA1Mk=";
+          }
+          // lib.optionalAttrs (builtins.pathExists piRoamKeyPath) {
+            pi-roam = lib.removeSuffix "\n" (builtins.readFile piRoamKeyPath);
           };
           certificate.searchDomains = [
             "lan"
