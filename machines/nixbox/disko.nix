@@ -188,20 +188,13 @@
           };
           "persist" = {
             type = "zfs_fs";
-            options.mountpoint = "legacy";
-            mountpoint = "/persist";
-            postMountHook = preservationDiskoPostMountHook;
-          };
-          "garage-meta" = {
-            type = "zfs_fs";
             options = {
               mountpoint = "legacy";
               recordsize = "16K";
-              compression = "lz4";
               atime = "off";
-              logbias = "throughput";
             };
-            mountpoint = "/var/lib/garage-meta";
+            mountpoint = "/persist";
+            postMountHook = preservationDiskoPostMountHook;
           };
           "reserved" = {
             type = "zfs_fs";

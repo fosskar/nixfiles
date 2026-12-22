@@ -38,7 +38,6 @@
         "nixbox".settings = {
           capacity = "1T";
           dataPath = "/tank/apps/garage";
-          metaPath = "/var/lib/garage-meta";
           ui.enable = true;
           rpcAddr = nixfiles.hosts.nixbox.lan;
         };

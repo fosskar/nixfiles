@@ -32,8 +32,6 @@ no clustering, layout, or web ui. This service keeps that baseline and adds:
     differ.
   - `dataPath`: filesystem path for this node's data blocks (default
     `/var/lib/garage/data`).
-  - `metaPath`: filesystem path for this node's metadata database (default
-    `/var/lib/garage/meta`).
   - `rpcAddr`: optional; address other nodes use for rpc. Defaults to the clan
     yggdrasil name `<machine>.<clan-domain>` (resolved via /etc/hosts on every
     machine), so it usually needs no value. Override with a LAN IP for raw-LAN rpc.

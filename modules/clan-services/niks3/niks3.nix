@@ -87,6 +87,14 @@
                 enable = true;
                 httpAddr = "0.0.0.0:${toString niks3Port}";
 
+                # keep S3 DeleteObjects batches well under minio-go's 10m ResponseHeaderTimeout on Garage RF2
+                serverPackage = niks3Pkgs.niks3-server.overrideAttrs (old: {
+                  postPatch = (old.postPatch or "") + ''
+                    substituteInPlace server/objects_model.go \
+                      --replace-fail 'DeletionBatchSize = 1000' 'DeletionBatchSize = 200'
+                  '';
+                });
+
                 database.createLocally = false;
                 database.connectionString = "postgres:///niks3?host=/run/postgresql";
 
