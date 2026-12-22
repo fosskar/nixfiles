@@ -1,6 +1,6 @@
 --- a/clan_lib/machines/update.py
 +++ b/clan_lib/machines/update.py
-@@ -3,9 +3,14 @@
+@@ -3,10 +3,14 @@
  import os
  import re
  import shlex
@@ -11,11 +11,12 @@
 +from pathlib import Path
 +from tempfile import TemporaryDirectory
  from typing import TYPE_CHECKING, Any, Literal, cast
-+from urllib.parse import urlsplit
+-from urllib.parse import urlencode
++from urllib.parse import urlencode, urlsplit
  
  from clan_cli.hyperlink import hyperlink_same_text_and_url
  from clan_cli.vars.upload import upload_secret_vars
-@@ -354,6 +359,115 @@
+@@ -383,6 +387,115 @@
      return config_path
  
  
@@ -131,7 +132,7 @@
  def _copy_closure(
      config_path: str,
      build_host: "Host",
-@@ -611,10 +725,40 @@
+@@ -640,11 +753,41 @@
          # Upload secrets to the target host using root
          upload_secret_vars(machine, target_host_root)
  
@@ -147,10 +148,11 @@
          # Upload the flake's source to the build host.  When building
          # locally the sources are already present, so we only need the
          # flake store path for the --flake argument.
+         flake_data = nix_metadata(machine.flake.identifier)
 -        if isinstance(_build_host, Remote):
 +        if iets_builder is not None:
 +            _build_host = LocalHost()
-+            flake_store_path = _flake_store_path(machine.flake)
++            flake_store_path = _flake_store_path(machine.flake, flake_data)
 +            if isinstance(_target_host, Remote):
 +                config_path = _iets_build(machine, flake_store_path, iets_builder)
 +                if _substitute_on_target(config_path, target_host_root, machine.name):
@@ -170,10 +172,10 @@
 +                    machine, flake_store_path, iets_builder, Path(out_dir) / "result"
 +                )
 +        elif isinstance(_build_host, Remote):
-             flake_store_path = upload_sources(machine, _build_host, upload_inputs)
-         else:
-             flake_store_path = _flake_store_path(machine.flake)
-@@ -627,6 +771,8 @@
+             flake_store_path = upload_sources(
+                 machine, _build_host, upload_inputs, flake_data
+             )
+@@ -660,6 +803,8 @@
                  target_host=_target_host,
                  target_host_root=target_host_root,
                  specialisation=specialisation,
@@ -182,7 +184,7 @@
              )
          elif machine._class_ == "darwin":
              _update_darwin(
-@@ -648,8 +794,13 @@
+@@ -681,8 +826,13 @@
      target_host: "Host",
      target_host_root: "Host",
      specialisation: str | None,
@@ -197,27 +199,27 @@
      nix_options = _nix_options_from_machine(machine)
  
      # If we build on the target host, we need to become root for building.
-@@ -659,12 +810,13 @@
+@@ -692,12 +842,13 @@
          build_host = target_host_root
  
      # 1. Build — no NIX_SSHOPTS needed, nix build doesn't SSH anywhere.
 -    config_path = _nixos_build(
 -        machine=machine,
--        flake_store_path=flake_store_path,
+-        flake_ref=flake_ref,
 -        build_host=build_host,
 -        nix_options=nix_options,
 -    )
 +    if config_path is None:
 +        config_path = _nixos_build(
 +            machine=machine,
-+            flake_store_path=flake_store_path,
++            flake_ref=flake_ref,
 +            build_host=build_host,
 +            nix_options=nix_options,
 +        )
  
      if is_async_cancelled():
          return
-@@ -672,7 +824,7 @@
+@@ -705,7 +856,7 @@
      # 2. Copy closure to target (only when build host ≠ target host).
      #    NIX_SSHOPTS carries the SSH options that ``nix copy`` needs to
      #    reach the target (e.g. ProxyCommand for iroh/tor).
