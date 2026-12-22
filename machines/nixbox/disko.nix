@@ -191,7 +191,6 @@
             options = {
               mountpoint = "legacy";
               recordsize = "16K";
-              atime = "off";
             };
             mountpoint = "/persist";
             postMountHook = preservationDiskoPostMountHook;
