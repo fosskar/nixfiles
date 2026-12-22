@@ -61,6 +61,10 @@ in
           program = "${config.packages.updater}/bin/updater-flake-inputs";
           meta.description = "update flake inputs";
         };
+        updater-queue = {
+          program = "${config.packages.updater}/bin/updater-queue";
+          meta.description = "advance one behind green auto-merge PR onto base";
+        };
         updater-effect = {
           program = "${config.packages.updater}/bin/updater-effect";
           meta.description = "run an updater inside a nixbot effect checkout";

@@ -2,8 +2,9 @@
 
 Updates third-party sources in this repository and opens one PR per unit,
 with automerge on GitHub; an origin remote on any other host is refused.
-Two entrypoints share one pipeline
-(branch, push dedupe, PR create/refresh, automerge, green-race unstick):
+`updater-packages` and `updater-flake-inputs` share one pipeline
+(branch, push dedupe, PR create/refresh, automerge, green-race unstick);
+`updater-queue` advances behind auto-merge PRs serially:
 
 | binary                 | unit                | branch                      | commit message         |
 | ---------------------- | ------------------- | --------------------------- | ---------------------- |
@@ -18,6 +19,7 @@ nix run .#updater -- --list                     # list updatable packages
 nix run .#updater -- --dry-run -p garage-ui      # update one package, no push
 nix shell .#updater -c updater-flake-inputs --list
 nix shell .#updater -c updater-flake-inputs --dry-run -i nixpkgs
+nix shell .#updater -c updater-queue --dry-run --check nixbot/nix-eval --check nixbot/nix-build
 ```
 
 Without `--dry-run` a GitHub token is required in `FORGE_TOKEN`.
@@ -31,7 +33,7 @@ the checkout per unit. Use a scratch clone, or commit first.
 In production both run as nixbot scheduled effects
 (`modules/dev/effects.nix`), in the pushable checkout nixbot mounts for
 effects declaring `__nixbot_effect_checkout`, with the forge token injected
-from nixbot's secrets. `updater-effect packages|flake-inputs` does the effect
+from nixbot's secrets. `updater-effect packages|flake-inputs|queue` does the effect
 setup (tokens, `NIX_CONFIG`, bot git identity, partial-clone config) and
 then runs the updater.
 Other repos use it without a flake input:

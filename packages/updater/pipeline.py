@@ -90,7 +90,13 @@ def connect(repo: Path, *, dry_run: bool) -> tuple[Forge | None, list[dict]]:
 def _only_bot_commits(repo: Path, base_ref: str, head_ref: str) -> bool:
     authors = capture(
         repo=repo,
-        cmd=["git", "log", "--format=%an <%ae>", f"{base_ref}..{head_ref}"],
+        cmd=[
+            "git",
+            "log",
+            "--no-merges",
+            "--format=%an <%ae>",
+            f"{base_ref}..{head_ref}",
+        ],
         check=False,
     ).stdout.splitlines()
     return bool(authors) and all("[bot]" in author for author in authors)
