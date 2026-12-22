@@ -9,6 +9,7 @@
       bcachefs = true;
       preservation = true;
       lanzaboote = true;
+      tpm2-autounlock = true;
       cpu.amd = true;
       gpu.amd = true;
       usbguard = true;
