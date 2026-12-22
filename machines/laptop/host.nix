@@ -42,6 +42,9 @@
 
         hardware.fw-fanctrl.enable = true;
 
+        # retain Framework OEM Secure Boot keys so firmware/BIOS updates remain trusted
+        boot.lanzaboote.autoEnrollKeys.includeFirmwareBuiltinKeys = true;
+
         clan.core.deployment.requireExplicitUpdate = true;
       };
 
