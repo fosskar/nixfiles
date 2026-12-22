@@ -108,7 +108,7 @@
                 cacheUrl = "https://niks3.${nixfiles.domains.public}";
 
                 gc.enable = true;
-                gc.olderThan = "720h";
+                gc.olderThan = "336h";
               };
 
               # pass root-owned garage-buckets creds to niks3 via LoadCredential

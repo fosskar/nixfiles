@@ -34,6 +34,11 @@ _: {
                 default = "/var/lib/garage/data";
                 description = "filesystem path for this node's garage data blocks.";
               };
+              metaPath = lib.mkOption {
+                type = lib.types.str;
+                default = "/var/lib/garage/meta";
+                description = "filesystem path for this node's garage metadata database.";
+              };
               rpcAddr = lib.mkOption {
                 type = lib.types.nullOr lib.types.str;
                 default = null;
@@ -125,6 +130,10 @@ _: {
                     fi
                   done
                   install -d -m 0700 -o garage -g garage ${metadataDir} ${settings.dataPath}
+                  ${lib.optionalString (settings.metaPath != "/var/lib/garage/meta") ''
+                    # paths outside StateDirectory=garage are not idmapped to DynamicUser 65534
+                    chown -Rh garage:garage ${metadataDir}
+                  ''}
                   install -m 0600 -o garage -g garage \
                     ${config.clan.core.vars.generators.garage-node-key.files.node_key.path} ${metadataDir}/node_key
                   install -m 0644 -o garage -g garage \
@@ -175,7 +184,7 @@ _: {
                   # info logs every s3 request, including presigned url signatures
                   logLevel = "warn";
                   settings = {
-                    metadata_dir = "/var/lib/garage/meta";
+                    metadata_dir = settings.metaPath;
                     data_dir = lib.mkDefault [
                       {
                         path = settings.dataPath;
@@ -211,10 +220,14 @@ _: {
                 };
 
                 systemd.services.garage = {
-                  # wait for backing mount so garage never initializes on the wrong fs
-                  unitConfig.RequiresMountsFor = [ settings.dataPath ];
+                  # wait for backing mounts so garage never initializes on the wrong fs
+                  unitConfig.RequiresMountsFor = [
+                    settings.dataPath
+                    settings.metaPath
+                  ];
                   # tighten beyond upstream's minimal sandbox
                   serviceConfig = {
+                    ReadWritePaths = lib.optional (settings.metaPath != "/var/lib/garage/meta") settings.metaPath;
                     CapabilityBoundingSet = "";
                     LockPersonality = true;
                     MemoryDenyWriteExecute = true;
