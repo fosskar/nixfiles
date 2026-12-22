@@ -477,11 +477,11 @@
     "haos": {
       "flake": false,
       "locked": {
-        "lastModified": 1797861016,
-        "narHash": "sha256-3D7IK9Dn/taZgWIurBrYHJHEo1jqf11/2gFBqx31W8U=",
+        "lastModified": 1797938925,
+        "narHash": "sha256-mEWPfc20DsFjvaEBQmVlttIWl4DHTT+kGTjal6zhJz8=",
         "owner": "home-assistant",
         "repo": "operating-system",
-        "rev": "6d0d9d791a35ac2242748cf1613b114539711d47",
+        "rev": "acd36e059b8eada894ef103574da48696ed6a32d",
         "type": "github"
       },
       "original": {
