@@ -70,6 +70,14 @@ _: {
                   publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIICf9svRenC/PLKIL9nk6K/pxQgoiFC41wTNvoIncOxs";
                 };
               }
+              # fail fast (~2.5m) instead of hanging on tcp_retries2 (~15m) if WAN drops mid-backup
+              {
+                programs.ssh.extraConfig = ''
+                  Host u499127.your-storagebox.de
+                    ServerAliveInterval 30
+                    ServerAliveCountMax 5
+                '';
+              }
             ];
             machines = {
               "gateway".settings = {
