@@ -96,11 +96,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1797953141,
-        "narHash": "sha256-pNifpb8b8WcKs2pSWiZJV6ey69PZLl4IFSjYwc5iPo0=",
-        "rev": "79bbe23de6a4af2652396f0cdaa538de5af04f3d",
+        "lastModified": 1798021560,
+        "narHash": "sha256-GVJBcmK5HvyNEW/tnEKQsQw3DSLlj7j89/gkUkUYqAs=",
+        "rev": "92018e8e57d610501bc47d289624de8ee5567cb0",
         "type": "tarball",
-        "url": "https://git.clan.lol/api/v1/repos/clan/clan-core/archive/79bbe23de6a4af2652396f0cdaa538de5af04f3d.tar.gz"
+        "url": "https://git.clan.lol/api/v1/repos/clan/clan-core/archive/92018e8e57d610501bc47d289624de8ee5567cb0.tar.gz"
       },
       "original": {
         "type": "tarball",
@@ -192,11 +192,11 @@
         "nixpkgs-ffmpeg": "nixpkgs-ffmpeg"
       },
       "locked": {
-        "lastModified": 1797975065,
-        "narHash": "sha256-tZwbblyZpfgNw0Vu3DZPFmDYaDPXDg3b/yqO8xs8oqI=",
+        "lastModified": 1798062226,
+        "narHash": "sha256-pwkEThWXm1s53RA/bGjYQmR5RxBN3eTU+TaJUVw9WBI=",
         "owner": "trycua",
         "repo": "cua",
-        "rev": "ff01fcafbaded891dcb083034722dddfe68c6006",
+        "rev": "5f2d68e6e5e39a0d887f0b550f20c2d9dc7fd01c",
         "type": "github"
       },
       "original": {
@@ -221,11 +221,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796378786,
-        "narHash": "sha256-ZHFn5DEU0tUk179U48q65g/W1W3cqv+DGm0kZTfC9mw=",
-        "rev": "f438a4859bf49995c3d0b5f2abf88c3af30b7a3c",
+        "lastModified": 1798017113,
+        "narHash": "sha256-hngcWlVe5ZsI7s/ZlBYckcX9Geg89+nl972k6vRusgA=",
+        "rev": "1b1dc8c4ca25db9ddcbfb36f4b3a7488ce7d7e10",
         "type": "tarball",
-        "url": "https://git.clan.lol/api/v1/repos/clan/data-mesher/archive/f438a4859bf49995c3d0b5f2abf88c3af30b7a3c.tar.gz"
+        "url": "https://git.clan.lol/api/v1/repos/clan/data-mesher/archive/1b1dc8c4ca25db9ddcbfb36f4b3a7488ce7d7e10.tar.gz"
       },
       "original": {
         "type": "tarball",
@@ -563,11 +563,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797947730,
-        "narHash": "sha256-k43TF/UcOVGea9bDjoanhevvhwjc2xe+JACCdN8cMys=",
+        "lastModified": 1798047849,
+        "narHash": "sha256-2i31FPtlkkKcV4AMkHLDzn9FttfS43mB614vQ1CWMcY=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "2bceff1495c3d01fd16f646361c7916b4c1a577c",
+        "rev": "ed41c13dd52700787c21d860c1a916e142d2bd44",
         "type": "github"
       },
       "original": {
