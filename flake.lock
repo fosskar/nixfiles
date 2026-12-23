@@ -387,6 +387,22 @@
         "type": "github"
       }
     },
+    "flake-registry": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795805613,
+        "narHash": "sha256-o5sDxCJXmzg7gtlcvxr6DksnU1sXCR9deddT419pvm8=",
+        "owner": "NixOS",
+        "repo": "flake-registry",
+        "rev": "0cf23bb0dd27be8fbdc859dc75b93eb09fe0ff94",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "flake-registry",
+        "type": "github"
+      }
+    },
     "flake-utils": {
       "inputs": {
         "systems": [
@@ -1239,6 +1255,7 @@
         "disko": "disko",
         "fencr": "fencr",
         "flake-parts": "flake-parts",
+        "flake-registry": "flake-registry",
         "haos": "haos",
         "hermes-agent": "hermes-agent",
         "hex": "hex",

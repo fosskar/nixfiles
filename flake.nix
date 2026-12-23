@@ -21,6 +21,11 @@
 
     systems.url = "github:nix-systems/default-linux";
 
+    flake-registry = {
+      url = "github:NixOS/flake-registry";
+      flake = false;
+    };
+
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";

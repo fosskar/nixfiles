@@ -1,3 +1,4 @@
+{ inputs, ... }:
 {
   nixfiles.profiles.base.nixos =
     {
@@ -21,7 +22,9 @@
             "@wheel"
           ];
 
-          flake-registry = lib.mkDefault "/etc/nix/registry.json";
+          flake-registry = lib.mkDefault "${inputs.flake-registry}/flake-registry.json";
+
+          nix-path = lib.mkDefault [ "nixpkgs=flake:nixpkgs" ];
 
           download-buffer-size = lib.mkDefault (256 * 1024 * 1024);
 
