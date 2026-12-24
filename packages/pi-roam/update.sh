@@ -1,66 +1,24 @@
 #!/usr/bin/env nix
-#!nix shell nixpkgs#bash nixpkgs#curl nixpkgs#jq nixpkgs#nix -c bash
+#!nix shell nixpkgs#bash nixpkgs#curl nixpkgs#jq nixpkgs#nodejs_26 -c bash
 # shellcheck shell=bash
-# Updates sources.json from the Pi Roam stable manifest.
+# Updates package.json and package-lock.json to the latest Pi Roam release on npm.
 set -euo pipefail
 
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-file="$dir/sources.json"
+pkg="@earendil-works/pi-roam"
 
-manifest="$(curl -fsSL "https://dl.earendil.com/pi-roam/stable/manifest.json")"
+manifest="$(curl -fsSL "https://registry.npmjs.org/${pkg/\//%2f}/latest")"
+version="$(jq -re '.version' <<<"$manifest")"
+current="$(jq -re --arg p "$pkg" '.dependencies[$p]' "$dir/package.json")"
 
-build="$(jq -re '.build' <<<"$manifest")"
-current_build="$(jq -re '.build' "$file")"
-
-if [[ $build == "$current_build" ]]; then
-	echo ":: pi-roam already at ${build}"
+if [[ $version == "$current" ]]; then
+	echo ":: pi-roam already at ${version}"
 	exit 0
 fi
 
-to_sri() {
-	nix hash convert --hash-algo sha256 --to sri "$1"
-}
-
-node_version="$(jq -re '.node' <<<"$manifest")"
-pi_env_version="$(jq -re '.piEnv' <<<"$manifest")"
-
-roam_file="$(jq -re '.pieces["pi-roam"].file' <<<"$manifest")"
-roam_hash="$(to_sri "$(jq -re '.pieces["pi-roam"].sha256' <<<"$manifest")")"
-
-node_x64_file="$(jq -re '.pieces.node["linux-x64"].file' <<<"$manifest")"
-node_x64_hash="$(to_sri "$(jq -re '.pieces.node["linux-x64"].sha256' <<<"$manifest")")"
-
-node_arm64_file="$(jq -re '.pieces.node["linux-arm64"].file' <<<"$manifest")"
-node_arm64_hash="$(to_sri "$(jq -re '.pieces.node["linux-arm64"].sha256' <<<"$manifest")")"
-
-pi_env_json='{}'
-while IFS= read -r plat; do
-	env_file="$(jq -re --arg p "$plat" '.pieces.piEnv[$p].file' <<<"$manifest")"
-	env_hash="$(to_sri "$(jq -re --arg p "$plat" '.pieces.piEnv[$p].sha256' <<<"$manifest")")"
-	pi_env_json="$(jq --arg p "$plat" --arg f "$env_file" --arg h "$env_hash" \
-		'. + {($p): {file: $f, hash: $h}}' <<<"$pi_env_json")"
-done < <(jq -re '.pieces.piEnv | keys | sort[]' <<<"$manifest")
-
-echo ":: pi-roam ${current_build} -> ${build}"
-jq -n \
-	--arg build "$build" \
-	--arg nodeVersion "$node_version" \
-	--arg piEnvVersion "$pi_env_version" \
-	--arg roamFile "$roam_file" \
-	--arg roamHash "$roam_hash" \
-	--arg nodeX64File "$node_x64_file" \
-	--arg nodeX64Hash "$node_x64_hash" \
-	--arg nodeArm64File "$node_arm64_file" \
-	--arg nodeArm64Hash "$node_arm64_hash" \
-	--argjson piEnv "$pi_env_json" \
-	'{
-    build: $build,
-    nodeVersion: $nodeVersion,
-    piEnvVersion: $piEnvVersion,
-    piRoam: { file: $roamFile, hash: $roamHash },
-    node: {
-      "x86_64-linux": { file: $nodeX64File, hash: $nodeX64Hash },
-      "aarch64-linux": { file: $nodeArm64File, hash: $nodeArm64Hash }
-    },
-    piEnv: $piEnv
-  }' >"$file"
+echo ":: pi-roam ${current} -> ${version}"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+jq --arg p "$pkg" --arg v "$version" '.version = $v | .dependencies[$p] = $v' "$dir/package.json" >"$tmp/package.json"
+(cd "$tmp" && HOME="$tmp" npm install --package-lock-only --ignore-scripts --no-audit --no-fund)
+cp "$tmp/package.json" "$tmp/package-lock.json" "$dir/"
