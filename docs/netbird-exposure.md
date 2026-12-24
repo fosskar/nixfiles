@@ -21,9 +21,10 @@ Two distinct exposure mechanisms exist; do not conflate them:
   bind a mesh-reachable address (`0.0.0.0:<port>` or the wt0 IP). `127.0.0.1` is
   invisible to the proxy.
 - **`netbird expose` CLI** (used by `pi-roam-share.service` on nixworker, for
-  `pi.fosskar.eu`): creates an ephemeral service with the same kind of `peer`
-  target, removed when the command stops. The same binding rules apply. Do not
-  create a UI service for that domain.
+  `<random>.pi.fosskar.eu`): creates an ephemeral service with the same kind of `peer`
+  target, removed when the command stops. The same binding rules apply. NetBird
+  puts a new random name before the domain at each start; the Pi Roam share
+  plugin reads the current URL from the unit's journal.
 
 ## rules for an exposed service module
 
