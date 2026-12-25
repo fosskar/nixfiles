@@ -85,16 +85,34 @@ in
           description = "Expose the Pi Roam share gate through NetBird";
           after = [ "netbird.service" ];
           requires = [ "netbird.service" ];
+          # netbird expose exits when one renewal fails. Retry here, not with Restart=, which would
+          # also restart after RuntimeMaxSec. Give up when the first run ends at once: netbird refused.
+          # netbird lets root expose without an owner on the profile
+          script = ''
+            up=
+            while true; do
+              began=$SECONDS
+              ${
+                lib.escapeShellArgs [
+                  (lib.getExe' config.services.netbird.clients.default.wrapper "netbird")
+                  "expose"
+                  "--with-custom-domain"
+                  shareHost
+                  (toString sharePort)
+                ]
+              } || true
+              if [ $((SECONDS - began)) -ge 10 ]; then
+                up=1
+              fi
+              if [ -z "$up" ]; then
+                exit 1
+              fi
+              echo "netbird expose ended, trying again in 30 seconds"
+              sleep 30
+            done
+          '';
           serviceConfig = {
             Type = "exec";
-            # netbird lets root expose without an owner on the profile
-            ExecStart = lib.escapeShellArgs [
-              (lib.getExe' config.services.netbird.clients.default.wrapper "netbird")
-              "expose"
-              "--with-custom-domain"
-              shareHost
-              (toString sharePort)
-            ];
             # sharing left on by accident ends by itself
             RuntimeMaxSec = "24h";
             CapabilityBoundingSet = "";
