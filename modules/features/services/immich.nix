@@ -1,8 +1,7 @@
 { nixfiles, ... }:
 let
   mlPort = 3003;
-  serviceName = "immich";
-  localHost = "${serviceName}.${nixfiles.domains.local}";
+  localHost = "photos.${nixfiles.domains.local}";
   listenPort = 2283;
   listenUrl = "http://127.0.0.1:${toString listenPort}";
   icon = "sh-immich";
@@ -43,7 +42,7 @@ in
         ...
       }:
       let
-        publicHost = "${serviceName}.${nixfiles.domains.public}";
+        publicHost = "photos.${nixfiles.domains.public}";
         listenAddress = "0.0.0.0";
         apiMetricsPort = 2284;
         msMetricsPort = 2285;
