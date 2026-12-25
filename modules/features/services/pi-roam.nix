@@ -4,7 +4,6 @@ let
   localHost = "pi.${nixfiles.domains.local}";
   sharePort = 8798;
   shareHost = "pi.${nixfiles.domains.public}";
-  shareUnit = "pi-roam-share";
 in
 {
   nixfiles.features.pi-roam = {
@@ -79,77 +78,12 @@ in
           ip saddr ${nixfiles.hosts.nixbox.lan} tcp dport ${toString port} accept
         '';
 
-        # Public sharing through netbird-proxy: exposes only the share plugin's gate, never Pi Roam itself.
-        # Off by default; the plugin starts and stops it.
-        systemd.services.${shareUnit} = {
-          description = "Expose the Pi Roam share gate through NetBird";
-          after = [ "netbird.service" ];
-          requires = [ "netbird.service" ];
-          # netbird expose exits when one renewal fails. Retry here, not with Restart=, which would
-          # also restart after RuntimeMaxSec. Give up when the first run ends at once: netbird refused.
-          # netbird lets root expose without an owner on the profile
-          script = ''
-            up=
-            while true; do
-              began=$SECONDS
-              ${
-                lib.escapeShellArgs [
-                  (lib.getExe' config.services.netbird.clients.default.wrapper "netbird")
-                  "expose"
-                  "--with-custom-domain"
-                  shareHost
-                  (toString sharePort)
-                ]
-              } || true
-              if [ $((SECONDS - began)) -ge 10 ]; then
-                up=1
-              fi
-              if [ -z "$up" ]; then
-                exit 1
-              fi
-              echo "netbird expose ended, trying again in 30 seconds"
-              sleep 30
-            done
-          '';
-          serviceConfig = {
-            Type = "exec";
-            # sharing left on by accident ends by itself
-            RuntimeMaxSec = "24h";
-            CapabilityBoundingSet = "";
-            LockPersonality = true;
-            NoNewPrivileges = true;
-            PrivateDevices = true;
-            PrivateTmp = true;
-            ProtectControlGroups = true;
-            ProtectHome = true;
-            ProtectKernelModules = true;
-            ProtectKernelTunables = true;
-            ProtectSystem = "strict";
-            RestrictAddressFamilies = [ "AF_UNIX" ];
-            RestrictSUIDSGID = true;
-          };
-        };
-
-        # simon, whom Pi Roam runs as, may start and stop this one unit without sudo.
-        security.polkit.extraConfig = ''
-          polkit.addRule(function (action, subject) {
-            if (
-              action.id == "org.freedesktop.systemd1.manage-units" &&
-              action.lookup("unit") == "${shareUnit}.service" &&
-              ["start", "stop"].indexOf(action.lookup("verb")) >= 0 &&
-              subject.user == "simon"
-            ) {
-              return polkit.Result.YES;
-            }
-          });
-        '';
-
-        # Read by the share plugin.
+        # Read by the share plugin, whose gate listens on this port of the NetBird interface only while sharing
+        # is on; never Pi Roam itself. The public host is a permanent service in the NetBird UI.
         environment.etc."pi-roam-share.json".text = builtins.toJSON {
           origin = "https://${shareHost}";
           port = sharePort;
           inherit (config.services.netbird.clients.default) interface;
-          unit = "${shareUnit}.service";
         };
 
         # Disable the Radius plugin via the read-only admin policy layer so ~/.config/pi/server/default/pi.json stays writable.
