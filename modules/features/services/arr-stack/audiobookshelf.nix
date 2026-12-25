@@ -104,6 +104,7 @@ in
               "https://${localHost}/audiobookshelf/auth/openid/callback"
               "https://${localHost}/audiobookshelf/auth/openid/mobile-redirect"
               "audiobookshelf://oauth"
+              "audiobooth://oauth"
             ];
             secretFile = config.clan.core.vars.generators.audiobookshelf.files."oauth-client-secret".path;
           };

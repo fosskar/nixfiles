@@ -211,7 +211,7 @@ in
                     client_secret.fromFile = "${credentialsDir}/oidc-client-secret";
                     request_groups_scope = true;
                   };
-                  display_name.value = "Authelia";
+                  display_name.value = "Pocket ID";
                   access.admin_groups = "admin";
                 };
                 auth_binding = {

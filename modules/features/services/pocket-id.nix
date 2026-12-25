@@ -1,6 +1,6 @@
 { nixfiles, ... }:
 let
-  publicHost = "idm.${nixfiles.domains.public}";
+  publicHost = "auth.${nixfiles.domains.public}";
   listenPort = 1411;
 in
 {

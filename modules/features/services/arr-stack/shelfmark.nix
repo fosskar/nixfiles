@@ -160,6 +160,7 @@ in
               AUTH_METHOD = "oidc";
               OIDC_DISCOVERY_URL = "https://auth.${nixfiles.domains.public}/.well-known/openid-configuration";
               OIDC_CLIENT_ID = serviceName;
+              OIDC_SCOPES = "openid,email,profile,groups";
               OIDC_ADMIN_GROUP = "admin";
               OIDC_USE_ADMIN_GROUP = "true";
               OIDC_AUTO_PROVISION = "true";

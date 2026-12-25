@@ -362,7 +362,7 @@ in
               WEBFINGER_ANDROID_OIDC_CLIENT_SCOPES = "openid profile email groups offline_access";
               WEBFINGER_IOS_OIDC_CLIENT_ID = "OpenCloudIOS";
               WEBFINGER_IOS_OIDC_CLIENT_SCOPES = "openid profile email groups offline_access";
-              WEB_OPTION_ACCOUNT_EDIT_LINK_HREF = "https://auth.${nixfiles.domains.public}/settings";
+              WEB_OPTION_ACCOUNT_EDIT_LINK_HREF = "https://auth.${nixfiles.domains.public}/settings/account";
               WEB_OPTION_DISABLE_FEEDBACK_LINK = "true";
               WEB_OPTION_DISABLE_SPONSOR_LINK = "true";
 
