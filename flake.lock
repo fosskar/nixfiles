@@ -96,11 +96,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1798212202,
-        "narHash": "sha256-ThO31mEr0aMs82W8sNQytLlSIECyBPAv2gPpV7J90Gc=",
-        "rev": "7f370d1e986525a9d9e6ebf3c02a5e26a85fe65b",
+        "lastModified": 1798292308,
+        "narHash": "sha256-2Pbs+8ImxliBHRdZRrTcQzQEnGtFB6HoeF9jGAE35w8=",
+        "rev": "ae8efcfb81b163354660d393bb5cbd3496af46d9",
         "type": "tarball",
-        "url": "https://git.clan.lol/api/v1/repos/clan/clan-core/archive/7f370d1e986525a9d9e6ebf3c02a5e26a85fe65b.tar.gz"
+        "url": "https://git.clan.lol/api/v1/repos/clan/clan-core/archive/ae8efcfb81b163354660d393bb5cbd3496af46d9.tar.gz"
       },
       "original": {
         "type": "tarball",
