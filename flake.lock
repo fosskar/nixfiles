@@ -189,14 +189,15 @@
         "nixpkgs": [
           "nixpkgs"
         ],
-        "nixpkgs-ffmpeg": "nixpkgs-ffmpeg"
+        "nixpkgs-ffmpeg": "nixpkgs-ffmpeg",
+        "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1798234551,
-        "narHash": "sha256-5oCMVAzNixSE3EfT+yVdpWVyhxgDvwtYbAid/ohKIVE=",
+        "lastModified": 1798320193,
+        "narHash": "sha256-SDTLHKB0w22mk3JBkSay91xAcFENfI1Or9S0HU1bBXQ=",
         "owner": "trycua",
         "repo": "cua",
-        "rev": "189f6de6323020f21dacfe7895028ca4f9b68345",
+        "rev": "bb518869a2000def6edbc6a52512a8419b035fd8",
         "type": "github"
       },
       "original": {
@@ -680,7 +681,7 @@
           "nixpkgs"
         ],
         "pre-commit": "pre-commit",
-        "rust-overlay": "rust-overlay"
+        "rust-overlay": "rust-overlay_2"
       },
       "locked": {
         "lastModified": 1797969804,
@@ -1327,6 +1328,27 @@
       }
     },
     "rust-overlay": {
+      "inputs": {
+        "nixpkgs": [
+          "cua",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798273644,
+        "narHash": "sha256-oU9IMC79Amgv5Jl6PtP6srMdS56c/ApC9rKzVBIEIxg=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "88bc42d9c5909c2ef279c8231f6f128805dae3a8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
+    "rust-overlay_2": {
       "inputs": {
         "nixpkgs": [
           "lanzaboote",
