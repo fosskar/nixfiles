@@ -84,9 +84,8 @@
     nixos-hardware.url = "github:NixOS/nixos-hardware";
     nixos-hardware.inputs.nixpkgs.follows = "nixpkgs";
 
-    # track systemd branch until merged into main
     secret-bunker-iroh = {
-      url = "github:fosskar/secret-bunker-iroh/systemd";
+      url = "github:numtide/secret-bunker-iroh";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.systems.follows = "systems";
     };
