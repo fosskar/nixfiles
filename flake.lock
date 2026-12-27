@@ -10,11 +10,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797753972,
-        "narHash": "sha256-dqn2AnxhRf+F+7t7MMewtq8qbGfHp2OBPoRNNjGNAkA=",
+        "lastModified": 1798369227,
+        "narHash": "sha256-K/6HYb5ODSE+LkUoQ01Ws+j0LwC+J9JJVc7WO0znltc=",
         "owner": "fosskar",
         "repo": "ai-tells-lint",
-        "rev": "b6efcb1532cf496ef5c28f5285c55598de2b6770",
+        "rev": "797516f69010a2a858592a099caed5a0e3518ffd",
         "type": "github"
       },
       "original": {
@@ -77,6 +77,7 @@
     },
     "clan-core": {
       "inputs": {
+        "clan-site-framework": "clan-site-framework",
         "data-mesher": "data-mesher",
         "disko": [
           "disko"
@@ -96,15 +97,38 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1798292308,
-        "narHash": "sha256-2Pbs+8ImxliBHRdZRrTcQzQEnGtFB6HoeF9jGAE35w8=",
-        "rev": "ae8efcfb81b163354660d393bb5cbd3496af46d9",
+        "lastModified": 1798407401,
+        "narHash": "sha256-e35W1xGvJn+T2CyPCHsCCfUF/oDRlO9SG3P2f1Q9rbk=",
+        "rev": "66e9b1cf5f38f3ece7120c997cb68f06c8bbd3bb",
         "type": "tarball",
-        "url": "https://git.clan.lol/api/v1/repos/clan/clan-core/archive/ae8efcfb81b163354660d393bb5cbd3496af46d9.tar.gz"
+        "url": "https://git.clan.lol/api/v1/repos/clan/clan-core/archive/66e9b1cf5f38f3ece7120c997cb68f06c8bbd3bb.tar.gz"
       },
       "original": {
         "type": "tarball",
         "url": "https://git.clan.lol/clan/clan-core/archive/main.tar.gz"
+      }
+    },
+    "clan-site-framework": {
+      "inputs": {
+        "nixpkgs": [
+          "clan-core",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "dir": "framework",
+        "lastModified": 1798405076,
+        "narHash": "sha256-N2vKcFPA3JA7I/9h7aHabM4HrPWajwIO/ucN29/iAlo=",
+        "ref": "refs/heads/main",
+        "rev": "8d03a3f5ff87287fa425efcb52c1038d60c94158",
+        "revCount": 329,
+        "type": "git",
+        "url": "https://git.clan.lol/clan/clan-site"
+      },
+      "original": {
+        "dir": "framework",
+        "type": "git",
+        "url": "https://git.clan.lol/clan/clan-site"
       }
     },
     "crane": {
@@ -193,11 +217,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1798320193,
-        "narHash": "sha256-SDTLHKB0w22mk3JBkSay91xAcFENfI1Or9S0HU1bBXQ=",
+        "lastModified": 1798407800,
+        "narHash": "sha256-zSHPdptxzPah5njiKuYdkOWeMvdnbF+VavoAt79UeR0=",
         "owner": "trycua",
         "repo": "cua",
-        "rev": "bb518869a2000def6edbc6a52512a8419b035fd8",
+        "rev": "165cbe026b8a803ef7d2c18e33619deeb204bc33",
         "type": "github"
       },
       "original": {
@@ -222,11 +246,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798193485,
-        "narHash": "sha256-3UEIoxkjmZ+YAXF76Ttby31WPet+eIQ4GwlcmW9nr6Y=",
-        "rev": "3a8bad7a6a14fce93cc23ff1d20b558e5a6755a7",
+        "lastModified": 1798347809,
+        "narHash": "sha256-j+oQPEKG2BTK0bNSM0dS87F3tZaiTLmmC1NJEUOswYk=",
+        "rev": "14e6e3fca757a5d60b927ab7010dc133e357d689",
         "type": "tarball",
-        "url": "https://git.clan.lol/api/v1/repos/clan/data-mesher/archive/3a8bad7a6a14fce93cc23ff1d20b558e5a6755a7.tar.gz"
+        "url": "https://git.clan.lol/api/v1/repos/clan/data-mesher/archive/14e6e3fca757a5d60b927ab7010dc133e357d689.tar.gz"
       },
       "original": {
         "type": "tarball",
@@ -494,11 +518,11 @@
     "haos": {
       "flake": false,
       "locked": {
-        "lastModified": 1797938925,
-        "narHash": "sha256-mEWPfc20DsFjvaEBQmVlttIWl4DHTT+kGTjal6zhJz8=",
+        "lastModified": 1798372316,
+        "narHash": "sha256-Ay582nscyHkSFEP1M5+5AMmqv8i9WjYQ8lpd1FVzJWM=",
         "owner": "home-assistant",
         "repo": "operating-system",
-        "rev": "acd36e059b8eada894ef103574da48696ed6a32d",
+        "rev": "4dff12b5db8284a873661cee704d97c01c4db75f",
         "type": "github"
       },
       "original": {
