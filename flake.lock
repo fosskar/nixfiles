@@ -1657,11 +1657,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797753974,
-        "narHash": "sha256-oTPkpqeMijvUKDr/ykK/OEbLcQujnyw6J2B/5oNOX3c=",
+        "lastModified": 1798376448,
+        "narHash": "sha256-qc+OvpMw0fvqhi3BTrV53wASY12IcM8V7Ed9OG1Ukso=",
         "owner": "fosskar",
         "repo": "website",
-        "rev": "564ae279d0e11ff458b6f16683c498f1778c816d",
+        "rev": "a722e4fa0d1f6afec16bf058580ff03e54267239",
         "type": "github"
       },
       "original": {
