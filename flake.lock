@@ -10,11 +10,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797753972,
-        "narHash": "sha256-dqn2AnxhRf+F+7t7MMewtq8qbGfHp2OBPoRNNjGNAkA=",
+        "lastModified": 1798369227,
+        "narHash": "sha256-K/6HYb5ODSE+LkUoQ01Ws+j0LwC+J9JJVc7WO0znltc=",
         "owner": "fosskar",
         "repo": "ai-tells-lint",
-        "rev": "b6efcb1532cf496ef5c28f5285c55598de2b6770",
+        "rev": "797516f69010a2a858592a099caed5a0e3518ffd",
         "type": "github"
       },
       "original": {
