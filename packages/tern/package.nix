@@ -19,17 +19,17 @@
 }:
 let
   pname = "tern";
-  version = "1.0.4";
-  buildId = "20261224-172401-9f6b5a5";
+  version = "1.0.6";
+  buildId = "20261228-030442-d6485d8";
 
   sources = {
     x86_64-linux = fetchurl {
       url = "https://dl.stencil.so/builds/tern/${buildId}/Tern-${version}-linux-x86_64.tar.gz";
-      hash = "sha256-phlvhMOvxt6O3O+R7/j+QrpsJhfK2B4pE+VlkAw9SX4=";
+      hash = "sha256-f8yho0RAT8ktccT6MmWPC/2yqGMHGTrukiwvLpYdKvs=";
     };
     aarch64-linux = fetchurl {
       url = "https://dl.stencil.so/builds/tern/${buildId}/Tern-${version}-linux-arm64.tar.gz";
-      hash = "sha256-aAjs7kPRoBIvcN48krBYWoxKDPYFD/ukkddsSMoNvMQ=";
+      hash = "sha256-HNh6Zi6EsqPaIFR/8qndx6199c4/DrvV2hl5KvnNhXY=";
     };
   };
 in
