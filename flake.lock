@@ -97,11 +97,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1798407401,
-        "narHash": "sha256-e35W1xGvJn+T2CyPCHsCCfUF/oDRlO9SG3P2f1Q9rbk=",
-        "rev": "66e9b1cf5f38f3ece7120c997cb68f06c8bbd3bb",
+        "lastModified": 1798461590,
+        "narHash": "sha256-RJEOMummoVQi6vIw7IDRaJ/11Y/bptl+qdWcqrPaWhE=",
+        "rev": "0838d09589a0babaeeaab9a1103c159c49a80486",
         "type": "tarball",
-        "url": "https://git.clan.lol/api/v1/repos/clan/clan-core/archive/66e9b1cf5f38f3ece7120c997cb68f06c8bbd3bb.tar.gz"
+        "url": "https://git.clan.lol/api/v1/repos/clan/clan-core/archive/0838d09589a0babaeeaab9a1103c159c49a80486.tar.gz"
       },
       "original": {
         "type": "tarball",
@@ -217,11 +217,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1798407800,
-        "narHash": "sha256-zSHPdptxzPah5njiKuYdkOWeMvdnbF+VavoAt79UeR0=",
+        "lastModified": 1798494578,
+        "narHash": "sha256-F3cgN7r+WkM+vjeFt7HqZQsyDI4SqhHiGRfZXm8+RaA=",
         "owner": "trycua",
         "repo": "cua",
-        "rev": "165cbe026b8a803ef7d2c18e33619deeb204bc33",
+        "rev": "01358d3a5d3e583b98379666fd913f8f13f24c17",
         "type": "github"
       },
       "original": {
@@ -835,11 +835,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798120042,
-        "narHash": "sha256-OF24AGNBAzo46raRPbYagAlIXutoG8zq9kwn0zvukt0=",
+        "lastModified": 1798434492,
+        "narHash": "sha256-A9vMSKKByiVxMSOTF5G2j41/QRfhVa3Vaa6WtvkOmMc=",
         "owner": "nix-darwin",
         "repo": "nix-darwin",
-        "rev": "01dde221faa09bec1d8a34520c7dfba645eacb13",
+        "rev": "2f904fcb274fc2a2e3b297779c995e099ec3375e",
         "type": "github"
       },
       "original": {
