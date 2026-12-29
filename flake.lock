@@ -325,27 +325,6 @@
         "type": "github"
       }
     },
-    "fetch-tangled": {
-      "inputs": {
-        "nixpkgs": [
-          "tangled",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1779479671,
-        "narHash": "sha256-8PR9nZnK0Fn4gDOikz+3sLdsEJYnKC3gaunBs4N+V9Q=",
-        "ref": "refs/heads/main",
-        "rev": "2e3744d31b990248f277d16a11ef81753b366f0f",
-        "revCount": 22,
-        "type": "git",
-        "url": "https://tangled.org/isabelroses.com/fetch-tangled"
-      },
-      "original": {
-        "type": "git",
-        "url": "https://tangled.org/isabelroses.com/fetch-tangled"
-      }
-    },
     "flake-compat": {
       "flake": false,
       "locked": {
@@ -1552,7 +1531,6 @@
     "tangled": {
       "inputs": {
         "fenix": "fenix",
-        "fetch-tangled": "fetch-tangled",
         "flake-compat": "flake-compat_3",
         "gomod2nix": "gomod2nix",
         "hydrant": "hydrant",
@@ -1574,10 +1552,10 @@
         "timeless-fonts-src": "timeless-fonts-src"
       },
       "locked": {
-        "lastModified": 1798492572,
-        "narHash": "sha256-9L3iwWe5H9xN/tjBB47wM3p2yYzAlCCHKXkcprAM9HQ=",
+        "lastModified": 1798569009,
+        "narHash": "sha256-FC0i4AXJXHDZh7C+4ro0Fbm/F0+GmiS9UAR5q67+yDA=",
         "ref": "refs/heads/master",
-        "rev": "e4ce1d40d29f00a82e5de3a6557001d134ed9dd7",
+        "rev": "ecd3fb6347204ac0877ee3e128e63a0600aad2d6",
         "shallow": true,
         "type": "git",
         "url": "https://tangled.org/@tangled.org/core"
