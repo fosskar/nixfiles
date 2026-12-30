@@ -16,15 +16,13 @@
   vips,
 }:
 let
-  # upstream has no tags or releases yet
-  version = "0-unstable-2026-12-17";
-  rev = "ae19f77aaf3f2e0372795d6a484b1c61165f220b";
+  version = "0.24.1";
 
   src = fetchFromGitHub {
     owner = "Silo-Server";
     repo = "silo-server";
-    inherit rev;
-    hash = "sha256-PBl0jUPKQrUwJYR+vpi8mLBriGtVm/DyEVO82zCgtmo=";
+    tag = "v${version}";
+    hash = "sha256-qc76EAkHaHjZs7lVZhmvkZT5UfcsnIAInJVi2qs49Nc=";
   };
 
   frontend = stdenvNoCC.mkDerivation (finalAttrs: {
@@ -68,7 +66,7 @@ buildGo127Module {
   pname = "silo-server";
   inherit version src;
 
-  vendorHash = "sha256-xE0dw91WswYhzBKZlrmJuYwrshD036sw9p7S7oUQIpQ=";
+  vendorHash = "sha256-rq7hKP5UrOr2yXgGKUjLxz/ASarJW7cn0WcymFVjkN0=";
 
   # go.mod bumped to 1.27.5 for stdlib fixes before staging reached nixos-unstable
   # (https://redirect.github.com/NixOS/nixpkgs/pull/599489)
@@ -92,10 +90,12 @@ buildGo127Module {
     cp -r ${frontend} web/dist
   '';
 
+  # buildinfo.withVersion ignores versionOverride unless revisionOverride is also set
   ldflags = [
     "-s"
     "-w"
-    "-X github.com/Silo-Server/silo-server/internal/buildinfo.revisionOverride=${rev}"
+    "-X github.com/Silo-Server/silo-server/internal/buildinfo.versionOverride=${version}"
+    "-X github.com/Silo-Server/silo-server/internal/buildinfo.revisionOverride=v${version}"
   ];
 
   # the tests need postgres and redis
@@ -110,7 +110,6 @@ buildGo127Module {
     inherit frontend;
     updateScript = nix-update-script {
       extraArgs = [
-        "--version=branch"
         "--subpackage"
         "frontend"
       ];
