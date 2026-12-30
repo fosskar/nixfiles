@@ -26,6 +26,9 @@ _: {
             else
               null;
           sand = inputs.sand.packages.${pkgs.stdenv.hostPlatform.system}.sand;
+          piDir = lib.removePrefix "${config.home.homeDirectory}/" (
+            lib.removeSuffix "/" config.programs.pi-coding-agent.configDir
+          );
           db = "${config.xdg.stateHome}/sand/sand.db";
           clientEnv =
             if effectiveUrl != null then
@@ -81,14 +84,14 @@ _: {
           programs.codex.enableMcpIntegration = true;
           programs.opencode.enableMcpIntegration = true;
 
-          home.file.".pi/agent/mcp.json".source = piMcpJson;
+          home.file."${piDir}/mcp.json".source = piMcpJson;
           home.file.".omp/agent/mcp.json".source = mcpJson;
 
           programs.claude-code.settings.hooks.UserPromptSubmit = [ { hooks = [ recallCommand ]; } ];
           home.file.".codex/hooks.json".source = (pkgs.formats.json { }).generate "codex-hooks.json" {
             hooks.UserPromptSubmit = [ { hooks = [ recallCommand ]; } ];
           };
-          home.file.".pi/agent/extensions/sand-recall.ts".source = recallExtension;
+          home.file."${piDir}/extensions/sand-recall.ts".source = recallExtension;
           home.file.".omp/agent/extensions/sand-recall.ts".source = recallExtension;
 
           home.packages = [

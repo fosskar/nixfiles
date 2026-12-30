@@ -24,11 +24,15 @@ _: {
       ...
     }:
     let
+      piDir = lib.removePrefix "${config.home.homeDirectory}/" (
+        lib.removeSuffix "/" config.programs.pi-coding-agent.configDir
+      );
+      piSkillsDir = "${piDir}/skills";
 
       skillTargetDirs = [
         ".gemini/config/skills"
       ]
-      ++ lib.optionals (config.programs.pi-coding-agent.enable or false) [ ".pi/agent/skills" ]
+      ++ lib.optionals (config.programs.pi-coding-agent.enable or false) [ piSkillsDir ]
       ++ lib.optionals (config.programs.claude-code.enable or false) [ ".claude/skills" ]
       ++ lib.optionals (config.programs.codex.enable or false) [ ".codex/skills" ]
       ++ lib.optionals (config.programs.opencode.enable or false) [ ".config/opencode/skills" ];
@@ -42,7 +46,7 @@ _: {
           lib.mapAttrsToList (name: source: {
             name = "${dir}/${name}";
             value.source = source;
-          }) (if dir == ".pi/agent/skills" then piSkills else ownSkills)
+          }) (if dir == piSkillsDir then piSkills else ownSkills)
           ++ lib.mapAttrsToList (name: source: {
             name = "${dir}/${name}/SKILL.md";
             value.source = source;
