@@ -884,11 +884,11 @@
         "nixpkgs-stable": "nixpkgs-stable"
       },
       "locked": {
-        "lastModified": 1798452076,
-        "narHash": "sha256-kTAv+jQ1vWpgDo7eDZbCjqPbN/jqEVnOadk2vvq3/Jo=",
+        "lastModified": 1798506453,
+        "narHash": "sha256-K+CGebJ/kDLarTQhRQ07ScxS12zg8SSZSRVGY2TKn4E=",
         "owner": "Mic92",
         "repo": "nix-grpc-store",
-        "rev": "bbde0b214517f8e42254995f29178fe970454d51",
+        "rev": "467164e9573714456851168e13af5352fcb9e416",
         "type": "github"
       },
       "original": {
