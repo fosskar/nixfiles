@@ -218,7 +218,6 @@
         inputs.clan-core.flakeModules.default
         ./images/flake-module.nix
         ./openwrt/flake-module.nix
-        ./packages/flake-module.nix
         ./templates/flake-module.nix
         (inputs.import-tree ./lib)
         (inputs.import-tree ./modules)
