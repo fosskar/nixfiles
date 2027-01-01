@@ -74,6 +74,7 @@ in
           pythonImportsCheck = [ "omnivoice" ];
         };
         server = cudaPkgs.writers.writePython3Bin "tts-server" {
+          flakeIgnore = [ "E501" ];
           libraries = [
             omnivoice
             cudaPkgs.python3Packages.bitsandbytes
