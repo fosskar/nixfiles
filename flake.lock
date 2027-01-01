@@ -62,11 +62,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798664919,
-        "narHash": "sha256-CXWQNltPd9nmlPLNNOCeYSGtmg1nTuw3ycOOu3CGRUQ=",
+        "lastModified": 1798751312,
+        "narHash": "sha256-DVnJ01GnGtlQibRM7X87c9zNZqr1eQZmqRuI+htKXVA=",
         "owner": "fosskar",
         "repo": "buzz-flake",
-        "rev": "742fae014355b9036d8d4f2c3f6920a3229629e9",
+        "rev": "7120b6f2a41c76bd664241e0696cfe1d763eae32",
         "type": "github"
       },
       "original": {
@@ -524,11 +524,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1798581337,
-        "narHash": "sha256-+kcHddFc5NpDZLhhq7bE6N/jF276/kARx34eahJPoIk=",
+        "lastModified": 1798797160,
+        "narHash": "sha256-7qMxsjks/FXOXOd+CaZmZZ34gZABxXveIQmC0lHs+N8=",
         "owner": "NousResearch",
         "repo": "hermes-agent",
-        "rev": "71021a4ec1ce0badde9f5ee1314e2c4f5f813733",
+        "rev": "953163d0e1c3c9210b0eabad24cb8311418c4707",
         "type": "github"
       },
       "original": {
@@ -547,11 +547,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798579613,
-        "narHash": "sha256-dH+YvYsG/mMnTpnJzZScWFnrzHfm1ce9NiwE+AF80Rc=",
+        "lastModified": 1798798048,
+        "narHash": "sha256-iz3G779exzo7iIi3eBtLNABHetrbMb1PdSGJ6h6PN2o=",
         "owner": "anomalyco",
         "repo": "hex",
-        "rev": "0bfadc4d84665c1387b955b8c0b884a7694f4d15",
+        "rev": "62086902ed69b5a988019e0e3525c5b702187c2e",
         "type": "github"
       },
       "original": {
