@@ -8,13 +8,13 @@
   python3,
 }:
 let
-  version = "8.1.3-silo7";
+  version = "8.1.3-silo9";
 
   siloOverlay = fetchFromGitHub {
     owner = "Silo-Server";
     repo = "silo-ffmpeg";
     tag = "v${version}";
-    hash = "sha256-+nTKgWvuTpO2YCuP5KETr5k+HFpZfY9c5eNcVonuZCo=";
+    hash = "sha256-0SdufcLgEIciIhRCRyTHJ3slIpbZqdBYEVRIVuZDKtI=";
   };
 in
 jellyfin-ffmpeg.overrideAttrs (old: {
@@ -33,11 +33,15 @@ jellyfin-ffmpeg.overrideAttrs (old: {
   ];
 
   # Apply upstream jellyfin patches first, then overlay silo's libavfilter filters.
+  # Stage the overlay writable first so `cp -a` inside apply-overlay.sh does not
+  # mark libavfilter/ read-only before its own patches touch libavfilter/allfilters.c.
   postPatch = ''
     ${old.postPatch or ""}
 
-    bash ${siloOverlay}/scripts/apply-overlay.sh .
-    chmod -R u+w libavfilter
+    overlay=$(mktemp -d)
+    cp -r ${siloOverlay}/. "$overlay"
+    chmod -R u+w "$overlay"
+    bash "$overlay/scripts/apply-overlay.sh" .
   '';
 
   passthru = (old.passthru or { }) // {
