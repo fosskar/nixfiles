@@ -162,6 +162,10 @@ in
           services.nixbot = {
             enable = true;
 
+            # nixbot's wrapper pins nixComponents_2_35, breaking once nixpkgs ships nix-eval-jobs 2.36+;
+            # nixpkgs >= 2.35.3 already includes the required nix-eval-jobs and nix patches.
+            packages.nix-eval-jobs = pkgs.nix-eval-jobs;
+
             useHTTPS = true;
             domain = publicHost;
 

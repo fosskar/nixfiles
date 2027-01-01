@@ -9,6 +9,7 @@ _: {
     }:
     let
       piPackage = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.pi;
+      piPackPackages = inputs.pi-pack.packages.${pkgs.stdenv.hostPlatform.system};
       piDir = lib.removePrefix "${config.home.homeDirectory}/" (
         lib.removeSuffix "/" config.programs.pi-coding-agent.configDir
       );
@@ -16,7 +17,19 @@ _: {
     {
       imports = [ inputs.pi-pack.homeModules.default ];
 
-      programs.pi-pack.enable = true;
+      programs.pi-pack = {
+        enable = true;
+        # nixpkgs pythonMetadataCheckPhase requires pname to match pyproject.toml's [project].name;
+        # drop once fosskar/pi-pack aligns pname in skills/{osm,paperless}/default.nix.
+        package = piPackPackages // {
+          osm-cli = piPackPackages.osm-cli.overridePythonAttrs {
+            pname = "pi-pack-osm-cli";
+          };
+          paperless-cli = piPackPackages.paperless-cli.overridePythonAttrs {
+            pname = "pi-pack-paperless-cli";
+          };
+        };
+      };
 
       programs.git.ignores = [ ".pi/" ];
 
