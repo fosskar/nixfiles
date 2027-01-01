@@ -33,11 +33,15 @@ jellyfin-ffmpeg.overrideAttrs (old: {
   ];
 
   # Apply upstream jellyfin patches first, then overlay silo's libavfilter filters.
+  # Stage the overlay writable first so `cp -a` inside apply-overlay.sh does not
+  # mark libavfilter/ read-only before its own patches touch libavfilter/allfilters.c.
   postPatch = ''
     ${old.postPatch or ""}
 
-    bash ${siloOverlay}/scripts/apply-overlay.sh .
-    chmod -R u+w libavfilter
+    overlay=$(mktemp -d)
+    cp -r ${siloOverlay}/. "$overlay"
+    chmod -R u+w "$overlay"
+    bash "$overlay/scripts/apply-overlay.sh" .
   '';
 
   passthru = (old.passthru or { }) // {
