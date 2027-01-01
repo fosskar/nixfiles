@@ -109,6 +109,7 @@
       url = "github:Mic92/nix-grpc-store";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.niks3.follows = "niks3";
+      inputs.nixpkgs-stable.follows = "nixpkgs-stable";
     };
 
     iets = {

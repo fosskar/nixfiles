@@ -28,8 +28,7 @@
               ...
             }:
             let
-              credName =
-                if mountPoint == "/" then "bcachefs-unlock" else "bcachefs-unlock-${escapedMountPoint}";
+              credName = if mountPoint == "/" then "bcachefs-unlock" else "bcachefs-unlock-${escapedMountPoint}";
             in
             ''
               cred=""

@@ -35,10 +35,7 @@
 
         credNameFor =
           entry:
-          if entry.mountPoint == "/" then
-            "bcachefs-fido2"
-          else
-            "bcachefs-fido2-${entry.escapedMountPoint}";
+          if entry.mountPoint == "/" then "bcachefs-fido2" else "bcachefs-fido2-${entry.escapedMountPoint}";
 
         espCredDir = "${config.boot.loader.efi.efiSysMountPoint}/loader/credentials";
         cdhZero = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
@@ -222,8 +219,7 @@
                   ...
                 }:
                 let
-                  credName =
-                    if mountPoint == "/" then "bcachefs-fido2" else "bcachefs-fido2-${escapedMountPoint}";
+                  credName = if mountPoint == "/" then "bcachefs-fido2" else "bcachefs-fido2-${escapedMountPoint}";
                 in
                 ''
                   fido_cred=""

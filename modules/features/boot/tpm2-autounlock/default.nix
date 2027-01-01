@@ -36,12 +36,10 @@
           "bcachefs-unlock-${utils.escapeSystemdPath entry.mountPoint}";
 
       usePcrlock = config.boot.lanzaboote.measuredBoot.enable or false;
-      pcrlockPolicy = config.boot.lanzaboote.measuredBoot.pcrlockPolicy or "/var/lib/systemd/pcrlock.json";
+      pcrlockPolicy =
+        config.boot.lanzaboote.measuredBoot.pcrlockPolicy or "/var/lib/systemd/pcrlock.json";
       luksPcrFlag =
-        if usePcrlock then
-          "--tpm2-pcrlock=${lib.escapeShellArg pcrlockPolicy}"
-        else
-          "--tpm2-pcrs=7";
+        if usePcrlock then "--tpm2-pcrlock=${lib.escapeShellArg pcrlockPolicy}" else "--tpm2-pcrs=7";
 
       espCredDir = "${config.boot.loader.efi.efiSysMountPoint}/loader/credentials";
 
