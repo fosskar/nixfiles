@@ -6,14 +6,14 @@
 }:
 let
   pname = "silo-plugin-request-scryer";
-  version = "1.0.5";
+  version = "1.0.7";
 in
 stdenv.mkDerivation {
   inherit pname version;
 
   src = fetchurl {
     url = "https://github.com/neilmc78/silo-plugin-request-scryer/releases/download/v${version}/plugin-linux-amd64";
-    hash = "sha256-0DFgWvLWAwgjNpXlUpfWbWcO8lj22VVGe6OA3LCYrG8=";
+    hash = "sha256-u2JU3FFmI4Bm2NU8UPCbxBEjX5/JmxIHANOoJL4uNlI=";
   };
 
   dontUnpack = true;
