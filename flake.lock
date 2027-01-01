@@ -773,11 +773,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797364713,
-        "narHash": "sha256-1ksMUP7RyR4CE1HmwlLMEmICWeCJhZY8v+GZ1OhxP3w=",
+        "lastModified": 1798796788,
+        "narHash": "sha256-DKW4d5UH70nrO/hXn4u/PqRok4EGD4v5a6NkXPl4B04=",
         "owner": "Mic92",
         "repo": "mics-skills",
-        "rev": "5dfde9398c548c9a5f7bb6b4854ecd9188bc596a",
+        "rev": "66a50d8b63c83a507c1088c95800905c527c760e",
         "type": "github"
       },
       "original": {
