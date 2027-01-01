@@ -8,20 +8,20 @@
   nix-update-script,
 }:
 let
-  version = "0.15.0";
+  version = "0.15.1";
 
   src = fetchFromGitHub {
     owner = "Noooste";
     repo = "garage-ui";
     tag = "v${version}";
-    hash = "sha256-a6ObjT3ce/s9vdMHF6I3GWG712nlAVQSJ8l4RlKJX00=";
+    hash = "sha256-0HMoBEw2FZykAJNa4P0e2VJ0kjXvp6RPx0ptFy4Nc94=";
   };
 
   frontend = buildNpmPackage {
     pname = "garage-ui-frontend";
     inherit version src;
     sourceRoot = "${src.name}/frontend";
-    npmDepsHash = "sha256-6E7QR9AvTaJlzkLP+N9n5IXfKI29e4qwypr2biomGV8=";
+    npmDepsHash = "sha256-+jnmx8CrzMFWsYTi4sZvBLkYGJLHCn2PIwWY6tVGqZA=";
     installPhase = ''
       runHook preInstall
       cp -r dist $out
@@ -34,7 +34,7 @@ buildGoModule (finalAttrs: {
   inherit version src;
   sourceRoot = "${finalAttrs.src.name}/backend";
 
-  vendorHash = "sha256-HSDpfmNbV0a2hNC0TytrzcDjJZpnUFbSZ1mtnt60JRw=";
+  vendorHash = "sha256-PMKoSafH7AWAP5MAU2hTv6WnfnJYrj/tjPIfG43i7p4=";
 
   nativeBuildInputs = [
     go-swag
