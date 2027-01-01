@@ -16,13 +16,13 @@
   vips,
 }:
 let
-  version = "0.24.1";
+  version = "0.24.3";
 
   src = fetchFromGitHub {
     owner = "Silo-Server";
     repo = "silo-server";
     tag = "v${version}";
-    hash = "sha256-qc76EAkHaHjZs7lVZhmvkZT5UfcsnIAInJVi2qs49Nc=";
+    hash = "sha256-1Av/9cAjKxSbu40UDhZGjuTpEKeP4J60b4ySK0uHPjE=";
   };
 
   frontend = stdenvNoCC.mkDerivation (finalAttrs: {
