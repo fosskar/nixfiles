@@ -6,7 +6,7 @@
 }:
 let
   pname = "weaver";
-  version = "0.17.9";
+  version = "0.18.3";
 in
 stdenv.mkDerivation {
   inherit pname version;
@@ -14,7 +14,7 @@ stdenv.mkDerivation {
   # upstream's static musl build with embedded web ui, par2/par3 and archive extraction
   src = fetchurl {
     url = "https://github.com/scryer-media/weaver/releases/download/weaver-v${version}/weaver-linux-x86_64-portable.tar.gz";
-    hash = "sha256-/bJsg0iqQSi606RCRn5oYEnvk7PHMLtGueKUhyufwPE=";
+    hash = "sha256-Zp2UVFP4yzs3K08oZ6f0h1FXwb7sMBsjDxi/cpJdxqA=";
   };
 
   sourceRoot = ".";
