@@ -79,8 +79,8 @@ hosts, profiles, and users enable features through `features = { ... }`. feature
 
 **desktop**
 
-- [umbriel](https://github.com/noctalia-dev/umbriel) with [noctalia-shell](https://github.com/noctalia-dev/noctalia-shell)
-- [noctalia v5 plugins](modules/features/desktop/noctalia/plugins/) - luau plugins shipped straight from the repo as a local plugin source
+- [pollen](https://github.com/noctalia-dev/pollen) (umbriel, luciole, pollen-desktop, and pollen-greeter)
+- [pollen plugins](modules/features/desktop/pollen/plugins/) - luau plugins shipped straight from the repo as a local plugin source
 
 **everything else**
 

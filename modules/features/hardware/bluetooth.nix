@@ -6,7 +6,7 @@
         hardware.bluetooth = {
           enable = lib.mkDefault true;
           package = pkgs.bluez5-experimental;
-          # keep controller available for noctalia widget without powering on at boot
+          # keep controller available for pollen widget without powering on at boot
           powerOnBoot = lib.mkDefault false;
           settings.General = {
             JustWorksRepairing = "always";

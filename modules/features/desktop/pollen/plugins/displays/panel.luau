@@ -19,7 +19,7 @@ local ARRANGEMENTS = {
   { "internal-only", "device-laptop" },
 }
 
-local tr = noctalia.tr
+local tr = platform.tr
 local snap: Snap? = nil
 local isOpen = false
 local newName = ""
@@ -29,7 +29,7 @@ local mirrorSource = ""
 local mirrorDestination = ""
 
 local function send(op: string, arg: any?)
-  noctalia.state.set("cmd", { op = op, arg = arg, seq = noctalia.nowMs() })
+  platform.state.set("cmd", { op = op, arg = arg, seq = platform.nowMs() })
 end
 
 local function fmtNum(n: number): string
@@ -90,7 +90,7 @@ local function syncMirrorSelection(s: Snap?)
     return
   end
   if mirrorSource == "" or not present(mirrorSource) then
-    local focused = noctalia.focusedOutputName()
+    local focused = platform.focusedOutputName()
     mirrorSource = if focused ~= nil and present(focused) then focused else active[1].name
   end
   if mirrorDestination == "" or not present(mirrorDestination) or mirrorDestination == mirrorSource then
@@ -105,7 +105,7 @@ local function syncMirrorSelection(s: Snap?)
 end
 
 local function outputCard(s: Snap, o: Output): UiNode
-  local desc = noctalia.string.trim(o.make .. " " .. o.model)
+  local desc = platform.string.trim(o.make .. " " .. o.model)
   -- Refuse to switch off the last lit output; that would leave no screen.
   local isLast = o.enabled and #litOutputs(s) <= 1
 
@@ -291,7 +291,7 @@ local function arrangeSection(s: Snap): UiNode?
     local children: { UiNode } = {
       ui.label({ text = tr("panel.many-monitors", { n = n } :: any), fontSize = 12, color = "on_surface_variant", maxWidth = 440 }),
     }
-    if noctalia.commandExists("wdisplays") then
+    if platform.commandExists("wdisplays") then
       table.insert(
         children,
         ui.button({
@@ -411,7 +411,7 @@ local function kanshiSection(s: Snap): UiNode?
   end
 
   local function save()
-    local name = noctalia.string.trim(newName)
+    local name = platform.string.trim(newName)
     if name ~= "" then
       send("kanshiSave", name)
       newName = ""
@@ -598,7 +598,7 @@ render = function()
     ui.glyph({ name = "device-desktop", size = 20, color = "primary" }),
     ui.label({ text = statusText, fontSize = 15, fontWeight = "bold", flexGrow = 1 }),
   }
-  if noctalia.commandExists("wdisplays") then
+  if platform.commandExists("wdisplays") then
     table.insert(
       headerButtons,
       ui.button({
@@ -633,7 +633,7 @@ render = function()
       controlSize = "sm",
       tooltip = tr("panel.settings"),
       onClick = function()
-        noctalia.openSettings()
+        platform.openSettings()
       end,
     })
   )
@@ -658,7 +658,7 @@ render = function()
   panel.render(ui.column({ gap = 10, padding = 14, flexGrow = 1 }, root))
 end
 
-noctalia.state.watch("snap", function(v: any)
+platform.state.watch("snap", function(v: any)
   if type(v) == "table" then
     snap = v
     syncMirrorSelection(snap)
@@ -668,7 +668,7 @@ end)
 
 function onOpen()
   isOpen = true
-  snap = noctalia.state.get("snap")
+  snap = platform.state.get("snap")
   syncMirrorSelection(snap)
   send("refresh")
   render()

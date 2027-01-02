@@ -15,14 +15,14 @@
     {
       home.packages = [ gomuks ];
 
-      # after noctalia.service (Type=notify), so the tray watcher exists when gomuks registers its icon
+      # after pollen-desktop.service, so the tray watcher exists when gomuks registers its icon
       systemd.user.services.gomuks-desktop = {
         Unit = {
           Description = "Gomuks";
           PartOf = [ "graphical-session.target" ];
           After = [
             "graphical-session.target"
-            "noctalia.service"
+            "pollen-desktop.service"
           ];
         };
         Service.ExecStart = lib.getExe' gomuks "gomuks-desktop";

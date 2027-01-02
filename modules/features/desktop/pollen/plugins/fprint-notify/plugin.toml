@@ -1,7 +1,7 @@
 id = "fosskar/fprint-notify"
 name = "Fingerprint Notify"
 version = "1.0.0"
-plugin_api = 32
+plugin_api = 1
 author = "fosskar"
 license = "MIT"
 icon = "fingerprint"

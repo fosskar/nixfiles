@@ -5,7 +5,7 @@
       {
         services.fprintd.enable = true;
 
-        # flow: yubikey -> password -> fprint (greetd substacks login)
+        # flow: yubikey -> password -> fprint (pollen-login substacks login)
         security.pam.services.login = {
           fprintAuth = true;
           rules.auth.fprintd = {
@@ -21,7 +21,7 @@
       { pkgs, ... }:
       {
         home.packages = [ pkgs.glib ]; # gdbus for fosskar/fprint-notify
-        programs.noctalia.settings.plugins.enabled = [ "fosskar/fprint-notify" ];
+        programs.pollen.settings.plugins.enabled = [ "fosskar/fprint-notify" ];
       };
   };
 }

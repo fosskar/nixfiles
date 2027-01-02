@@ -80,7 +80,7 @@
             # outputs in include so main config doesn't override gamemode.toml; absolute paths (nix store symlink)
             programs.umbriel.settings.include = {
               files = [ "${config.xdg.configHome}/umbriel/outputs.toml" ];
-              # written by the noctalia displays plugin's game mode
+              # written by the pollen displays plugin's game mode
               optional.files = [ "${config.xdg.configHome}/umbriel/gamemode.toml" ];
             };
 
@@ -92,7 +92,7 @@
           })
 
           (lib.optionalAttrs (gamemode != null) {
-            programs.noctalia.settings.plugin_settings."fosskar/displays" = {
+            programs.pollen.settings.plugin_settings."fosskar/displays" = {
               gamemode_output = gamemode.output;
               gamemode_mode = gamemode.mode;
             };

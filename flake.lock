@@ -725,26 +725,6 @@
         "type": "github"
       }
     },
-    "luciole": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1798840262,
-        "narHash": "sha256-8uafx+3z8ZalSSHsjucb1R8JkNM9wELEeNYpY9LTR+w=",
-        "owner": "noctalia-dev",
-        "repo": "luciole",
-        "rev": "4c7e2ca090039f4bcfbab6a5a444e147ac7e163a",
-        "type": "github"
-      },
-      "original": {
-        "owner": "noctalia-dev",
-        "repo": "luciole",
-        "type": "github"
-      }
-    },
     "microvm": {
       "inputs": {
         "nixpkgs": [
@@ -1146,6 +1126,26 @@
         "type": "github"
       }
     },
+    "pollen": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798875080,
+        "narHash": "sha256-SBBd5k0XhHw6p/RxpGXJjr3IEjOCndEZrhIE3VQ80S0=",
+        "owner": "noctalia-dev",
+        "repo": "pollen",
+        "rev": "10119b64d529b124d77f676b7017e0c7a057b89e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "noctalia-dev",
+        "repo": "pollen",
+        "type": "github"
+      }
+    },
     "pre-commit": {
       "inputs": {
         "flake-compat": "flake-compat",
@@ -1271,7 +1271,6 @@
         "import-tree": "import-tree",
         "lanzaboote": "lanzaboote",
         "llm-agents": "llm-agents",
-        "luciole": "luciole",
         "microvm": "microvm",
         "mics-skills": "mics-skills",
         "niks3": "niks3",
@@ -1286,6 +1285,7 @@
         "opencloud-ocr": "opencloud-ocr",
         "pi-pack": "pi-pack",
         "pkgs-by-name-for-flake-parts": "pkgs-by-name-for-flake-parts",
+        "pollen": "pollen",
         "preservation": "preservation",
         "radicle-mirror": "radicle-mirror",
         "sand": "sand",
@@ -1294,7 +1294,6 @@
         "srvos": "srvos",
         "systems": "systems",
         "tangled": "tangled",
-        "umbriel": "umbriel",
         "website": "website",
         "zen-browser": "zen-browser"
       }
@@ -1586,27 +1585,6 @@
         "type": "github"
       }
     },
-    "umbriel": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "xdg-desktop-portal-umbriel": "xdg-desktop-portal-umbriel"
-      },
-      "locked": {
-        "lastModified": 1798840667,
-        "narHash": "sha256-S4yzAM8cq0ujMRcgaa5FKqikzUlMVrl1zSxyPr+/GJ0=",
-        "owner": "noctalia-dev",
-        "repo": "umbriel",
-        "rev": "cae3d86834c1d8e9be6a86a54b6d123c75013375",
-        "type": "github"
-      },
-      "original": {
-        "owner": "noctalia-dev",
-        "repo": "umbriel",
-        "type": "github"
-      }
-    },
     "uv2nix": {
       "inputs": {
         "nixpkgs": [
@@ -1655,27 +1633,6 @@
       "original": {
         "owner": "fosskar",
         "repo": "website",
-        "type": "github"
-      }
-    },
-    "xdg-desktop-portal-umbriel": {
-      "inputs": {
-        "nixpkgs": [
-          "umbriel",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1798840262,
-        "narHash": "sha256-POUo/l22uUYM36kCeq3dZKFmn1flifnzOJXFbvKRM0o=",
-        "owner": "noctalia-dev",
-        "repo": "xdg-desktop-portal-umbriel",
-        "rev": "5b7b7b25412405e69c6c29b83d18a128745c8cc7",
-        "type": "github"
-      },
-      "original": {
-        "owner": "noctalia-dev",
-        "repo": "xdg-desktop-portal-umbriel",
         "type": "github"
       }
     },
