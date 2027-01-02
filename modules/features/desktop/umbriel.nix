@@ -89,6 +89,12 @@
               title_bar.mode = lib.mkDefault "off";
               border_width = lib.mkDefault 2;
               corner_radius = lib.mkDefault 14;
+              blur = {
+                enabled = lib.mkDefault true;
+                optimized = lib.mkDefault false;
+                passes = lib.mkDefault 3;
+                radius = lib.mkDefault 6;
+              };
               shadow = {
                 softness = lib.mkDefault 20;
                 offset_x = lib.mkDefault 0;
@@ -105,7 +111,10 @@
             };
 
             window_rule = [
-              { blur = true; }
+              {
+                blur = true;
+                blur_popups = true;
+              }
               {
                 match.app_id = [
                   "^live-ocr$"

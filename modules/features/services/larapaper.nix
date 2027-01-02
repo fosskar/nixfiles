@@ -60,6 +60,12 @@ in
           # single user; accounts can trigger arbitrary server-side URL fetches
           REGISTRATION_ENABLED = "false";
           HOME = dataDir;
+          # chromium refuses to load even remote webfonts without a local fontconfig
+          FONTCONFIG_FILE = pkgs.makeFontsConf {
+            fontDirectories = [ pkgs.literata ];
+            impureFontDirectories = [ ];
+            includes = [ ];
+          };
           PUPPETEER_EXECUTABLE_PATH = lib.getExe pkgs.chromium;
           # passes --no-sandbox; serviceDefaults confines chromium instead
           PUPPETEER_DOCKER = "true";
