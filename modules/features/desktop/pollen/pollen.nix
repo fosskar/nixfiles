@@ -197,7 +197,7 @@
                 compositor_blur = lib.mkDefault true;
               };
               panel = {
-                background_opacity = lib.mkDefault 0.85;
+                background_opacity = lib.mkDefault 0.7;
                 open_near_click_control_center = lib.mkDefault true;
                 session_placement = lib.mkDefault "floating";
                 session_position = lib.mkDefault "center";
@@ -416,6 +416,15 @@
                 width = 1080;
                 height = 920;
               };
+            }
+          ];
+          layer_rule = [
+            {
+              match.namespace = "^pollen-(bar-[^\"]+|notification|panel|attached-panel|osd|desktop-widget-[^\"]*)$";
+              blur = true;
+              blur_ignore_alpha = 0.5;
+              blur_popups = true;
+              blur_optimized = false;
             }
           ];
         };
