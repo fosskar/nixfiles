@@ -46,15 +46,153 @@ in
         mediaRoot = "/tank/media";
         dataDir = "/var/lib/bookorbit";
         generator = config.clan.core.vars.generators.bookorbit;
+        syncScript = pkgs.writers.writePython3 "bookorbit-sync" { } ''
+          import json
+          import os
+          import time
+          import urllib.error
+          import urllib.request
+
+          BASE = "${listenUrl}/api/v1"
+          CRED_DIR = os.environ["CREDENTIALS_DIRECTORY"]
+          SLUG = "pocket-id"
+
+
+          def read_cred(name):
+              with open(os.path.join(CRED_DIR, name), "r", encoding="utf-8") as f:
+                  return f.read().strip()
+
+
+          def request_json(path, method="GET", data=None, headers=None, timeout=30):
+              hdrs = dict(headers or {})
+              body = None
+              if data is not None:
+                  body = json.dumps(data).encode("utf-8")
+                  hdrs["Content-Type"] = "application/json"
+              req = urllib.request.Request(
+                  f"{BASE}{path}",
+                  data=body,
+                  headers=hdrs,
+                  method=method,
+              )
+              with urllib.request.urlopen(req, timeout=timeout) as resp:
+                  raw = resp.read().decode("utf-8")
+                  return json.loads(raw) if raw else None
+
+
+          def wait_ready(attempts=60):
+              for _ in range(attempts):
+                  try:
+                      request_json("/health", timeout=5)
+                      return
+                  except Exception:
+                      time.sleep(1)
+              raise RuntimeError("timed out waiting for bookorbit /api/v1/health")
+
+
+          wait_ready()
+
+          admin_password = read_cred("admin-password")
+          setup_token = read_cred("setup-bootstrap-token")
+          oidc_secret = read_cred("oauth-client-secret")
+
+          status = request_json("/auth/setup-status")
+          if status.get("needsSetup"):
+              res = request_json(
+                  "/auth/setup",
+                  method="POST",
+                  headers={"x-setup-token": setup_token},
+                  data={
+                      "username": "simon",
+                      "name": "Simon",
+                      "email": "simon@${nixfiles.domains.public}",
+                      "password": admin_password,
+                  },
+              )
+              token = res["accessToken"]
+              print("bookorbit initial superuser created")
+          else:
+              try:
+                  res = request_json(
+                      "/auth/login",
+                      method="POST",
+                      data={"username": "simon", "password": admin_password},
+                  )
+                  token = res["accessToken"]
+              except urllib.error.HTTPError as e:
+                  if e.code in (401, 403):
+                      public_providers = (
+                          request_json("/app-settings/oidc/providers/public")
+                          or []
+                      )
+                      if any(p.get("slug") == SLUG for p in public_providers):
+                          print(
+                              "bookorbit oidc already configured and local"
+                              " auth unavailable; skipping sync"
+                          )
+                          raise SystemExit(0)
+                  err_body = e.read().decode("utf-8", errors="replace")
+                  raise RuntimeError(
+                      f"bookorbit login failed ({e.code}): {err_body}"
+                  ) from e
+
+          auth_headers = {"Authorization": f"Bearer {token}"}
+          provider_body = {
+              "displayName": "Pocket ID",
+              "enabled": True,
+              "issuerUri": "https://auth.${nixfiles.domains.public}",
+              "clientId": "${serviceName}",
+              "clientSecret": oidc_secret,
+              "scopes": "openid profile email groups",
+              "claimMapping": {
+                  "username": "preferred_username",
+                  "name": "name",
+                  "email": "email",
+                  "groups": "groups",
+              },
+              "autoProvision": {
+                  "enabled": True,
+                  "allowLocalLinking": True,
+                  "defaultPermissionNames": [],
+              },
+          }
+
+          existing = (
+              request_json("/app-settings/oidc/providers", headers=auth_headers)
+              or []
+          )
+          if any(p.get("slug") == SLUG for p in existing):
+              request_json(
+                  f"/app-settings/oidc/providers/{SLUG}",
+                  method="PUT",
+                  headers=auth_headers,
+                  data=provider_body,
+              )
+              print("updated bookorbit oidc provider")
+          else:
+              request_json(
+                  "/app-settings/oidc/providers",
+                  method="POST",
+                  headers=auth_headers,
+                  data={"slug": SLUG, **provider_body},
+              )
+              print("created bookorbit oidc provider")
+        '';
       in
       {
         config = {
           clan.core.vars.generators.bookorbit = {
             files = {
               "oauth-client-secret".restartUnits = [
+                "bookorbit-sync.service"
                 "pocket-id-provision.service"
               ];
-              "setup-bootstrap-token" = { };
+              "setup-bootstrap-token".restartUnits = [
+                "bookorbit-sync.service"
+              ];
+              "admin-password".restartUnits = [
+                "bookorbit-sync.service"
+              ];
               "env" = {
                 owner = "bookorbit";
                 group = "bookorbit";
@@ -68,6 +206,8 @@ in
             script = ''
               pwgen -s 64 1 | tr -d '\n' > "$out/oauth-client-secret"
               openssl rand -hex 32 | tr -d '\n' > "$out/setup-bootstrap-token"
+              # SetupDto requires upper, lower, and digit
+              printf 'Aa0%s' "$(openssl rand -hex 24)" > "$out/admin-password"
 
               {
                 echo "JWT_SECRET=$(openssl rand -hex 32)"
@@ -153,6 +293,32 @@ in
               # PrivateUsers maps supplementary group media to nobody, blocking /tank/media/books
               PrivateUsers = lib.mkForce false;
               UMask = lib.mkForce "0002";
+            };
+          };
+
+          systemd.services.bookorbit-sync = {
+            description = "bootstrap bookorbit admin and sync pocket-id oidc";
+            after = [
+              "bookorbit.service"
+              "pocket-id-provision.service"
+            ];
+            wants = [
+              "bookorbit.service"
+              "pocket-id-provision.service"
+            ];
+            wantedBy = [ "multi-user.target" ];
+            serviceConfig = {
+              Type = "oneshot";
+              RemainAfterExit = true;
+              Restart = "on-failure";
+              RestartSec = 10;
+              DynamicUser = true;
+              LoadCredential = [
+                "oauth-client-secret:${generator.files."oauth-client-secret".path}"
+                "setup-bootstrap-token:${generator.files."setup-bootstrap-token".path}"
+                "admin-password:${generator.files."admin-password".path}"
+              ];
+              ExecStart = syncScript;
             };
           };
 
