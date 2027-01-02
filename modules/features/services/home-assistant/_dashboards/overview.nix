@@ -60,6 +60,7 @@ let
 
   calendars = {
     "calendar.family" = "#b39ddb";
+    "calendar.waste_collection_schedule_stadtreinigung_hamburg" = green;
   };
 
   desktopOnly = [
