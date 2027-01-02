@@ -6,7 +6,7 @@
 }:
 let
   pname = "scryer";
-  version = "0.24.0";
+  version = "0.24.2";
 in
 stdenv.mkDerivation {
   inherit pname version;
@@ -14,7 +14,7 @@ stdenv.mkDerivation {
   # upstream's static musl build with embedded web ui and metadata gateway config
   src = fetchurl {
     url = "https://github.com/scryer-media/scryer/releases/download/scryer-v${version}/scryer-linux-x86_64-portable.tar.gz";
-    hash = "sha256-mLbFNHEgjBcX+g5lzLhuQW89/7LHJCHtN/HEyPCVNts=";
+    hash = "sha256-T+8ute1vF3hlwk6l8EeKpY/u64k1qRVN7wpyna1fqnk=";
   };
 
   sourceRoot = ".";

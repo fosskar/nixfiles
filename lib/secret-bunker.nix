@@ -73,7 +73,7 @@ let
                 # userborn reads password hashes before bunker-creds starts; keep them on disk
                 "/var/lib/bunker-creds/users/${file.config.rel_dir}/${file.config.name}"
               else if file.config.neededFor == "services" then
-                "/run/secrets/${file.config.rel_dir}/${file.config.name}"
+                "/run/bunker-files/${file.config.rel_dir}/${file.config.name}"
               else if file.config.neededFor == "partitioning" then
                 "/run/partitioning-secrets/${file.config.rel_dir}/${file.config.name}"
               else

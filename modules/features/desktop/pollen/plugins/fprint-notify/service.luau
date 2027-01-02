@@ -1,12 +1,12 @@
 --!strict
 -- Watches fprintd on the system D-Bus and drives the cue overlay via
--- noctalia.state "cue".
+-- platform.state "cue".
 -- Example gdbus monitor lines:
 --   /net/reactivated/Fprint/Device/0: net.reactivated.Fprint.Device.VerifyFingerSelected ('right-index-finger',)
 --   /net/reactivated/Fprint/Device/0: net.reactivated.Fprint.Device.VerifyStatus ('verify-match', true)
 -- IPC:
---   noctalia msg plugin fosskar/fprint-notify:service all test
---   noctalia msg plugin fosskar/fprint-notify:service all clear
+--   pollen-msg plugin-dispatch fosskar/fprint-notify:service all test
+--   pollen-msg plugin-dispatch fosskar/fprint-notify:service all clear
 
 local types = require("./types.luau")
 type Cue = types.Cue
@@ -31,10 +31,10 @@ local restartAt: number? = nil
 local missingGdbusLogged = false
 
 local function loadConfig()
-  showSuccess = noctalia.getConfig("show_success") ~= false
-  local stale = tonumber(noctalia.getConfig("stale_timeout")) or 30
+  showSuccess = platform.getConfig("show_success") ~= false
+  local stale = tonumber(platform.getConfig("stale_timeout")) or 30
   staleTimeout = math.max(5, math.min(600, stale))
-  local dur = tonumber(noctalia.getConfig("result_duration")) or 2
+  local dur = tonumber(platform.getConfig("result_duration")) or 2
   resultDuration = math.max(1, math.min(10, dur))
 end
 
@@ -46,7 +46,7 @@ local function capitalize(s: string): string
 end
 
 local function formatFinger(finger: string): string
-  local trimmed = noctalia.string.trim(finger)
+  local trimmed = platform.string.trim(finger)
   if trimmed == "" or trimmed == "any" then
     return ""
   end
@@ -55,13 +55,13 @@ end
 
 local function retryTitle(result: string): string
   if result == "verify-retry-scan" then
-    return noctalia.tr("status.retry-scan")
+    return platform.tr("status.retry-scan")
   elseif result == "verify-swipe-too-short" then
-    return noctalia.tr("status.swipe-too-short")
+    return platform.tr("status.swipe-too-short")
   elseif result == "verify-finger-not-centered" then
-    return noctalia.tr("status.not-centered")
+    return platform.tr("status.not-centered")
   elseif result == "verify-remove-and-retry" then
-    return noctalia.tr("status.remove-and-retry")
+    return platform.tr("status.remove-and-retry")
   end
   return capitalize((result:gsub("^verify%-", ""):gsub("%-", " ")))
 end
@@ -73,15 +73,15 @@ local function publish(nextCue: Cue?, ttl: number)
   if nextCue == nil then
     openingUntil = 0
   end
-  noctalia.state.set("cue", nextCue)
+  platform.state.set("cue", nextCue)
   -- The panel closes itself when cue becomes nil; only open it here.
   if nextCue ~= nil and not isOpen and now >= openingUntil then
     openingUntil = now + OPEN_GUARD_SEC
-    noctalia.togglePanel(PANEL)
+    platform.togglePanel(PANEL)
   end
 end
 
-noctalia.state.watch("open", function(open: any)
+platform.state.watch("open", function(open: any)
   isOpen = open == true
   if isOpen then
     openingUntil = 0
@@ -92,7 +92,7 @@ local function onStarted(finger: string)
   attempts = 0
   publish({
     kind = "waiting",
-    title = noctalia.tr("touch-sensor"),
+    title = platform.tr("touch-sensor"),
     body = formatFinger(finger),
     badge = "",
   }, staleTimeout)
@@ -104,15 +104,15 @@ local function onStatus(result: string, done: boolean)
     publish({
       kind = "retry",
       title = retryTitle(result),
-      body = noctalia.tr("try-again"),
-      badge = noctalia.tr("attempt", { n = attempts } :: any),
+      body = platform.tr("try-again"),
+      badge = platform.tr("attempt", { n = attempts } :: any),
     }, staleTimeout)
   elseif result == "verify-match" then
     attempts = 0
     if showSuccess then
       publish({
         kind = "success",
-        title = noctalia.tr("authenticated"),
+        title = platform.tr("authenticated"),
         body = "",
         badge = "",
       }, resultDuration)
@@ -123,7 +123,7 @@ local function onStatus(result: string, done: boolean)
     attempts = 0
     publish({
       kind = "fail",
-      title = noctalia.tr("not-recognized"),
+      title = platform.tr("not-recognized"),
       body = "",
       badge = "",
     }, resultDuration)
@@ -155,10 +155,10 @@ local function onLine(line: string)
 end
 
 local function startMonitor()
-  if not noctalia.commandExists("gdbus") then
+  if not platform.commandExists("gdbus") then
     if not missingGdbusLogged then
       missingGdbusLogged = true
-      noctalia.log("fprint-notify: gdbus not found on PATH; cannot monitor fprintd")
+      platform.log("fprint-notify: gdbus not found on PATH; cannot monitor fprintd")
     end
     restartAt = nil
     return
@@ -166,7 +166,7 @@ local function startMonitor()
   restartAt = nil
   startedAt = os.time()
   -- No --object-path: watch every reader without enumerating devices first.
-  noctalia.runStream("gdbus monitor --system --dest net.reactivated.Fprint; echo __exit", onLine)
+  platform.runStream("gdbus monitor --system --dest net.reactivated.Fprint; echo __exit", onLine)
 end
 
 function onConfigChanged()
@@ -178,7 +178,7 @@ function onIpc(event: string, _payload: string?)
     attempts = 0
     publish({
       kind = "waiting",
-      title = noctalia.tr("touch-sensor"),
+      title = platform.tr("touch-sensor"),
       body = "Right index finger",
       badge = "",
     }, 5)
@@ -186,7 +186,7 @@ function onIpc(event: string, _payload: string?)
     attempts = 0
     publish(nil, 0)
   else
-    noctalia.log("fprint-notify: unknown ipc event: " .. tostring(event))
+    platform.log("fprint-notify: unknown ipc event: " .. tostring(event))
   end
 end
 
@@ -198,7 +198,7 @@ function update()
   -- Clear cues left behind by a crashed PAM client or expired result toast.
   if cue ~= nil and now >= expiresAt then
     if cue.kind == "waiting" or cue.kind == "retry" then
-      noctalia.log("fprint-notify: verify timed out, clearing cue")
+      platform.log("fprint-notify: verify timed out, clearing cue")
     end
     attempts = 0
     publish(nil, 0)
@@ -206,5 +206,5 @@ function update()
 end
 
 loadConfig()
-noctalia.setUpdateInterval(500)
+platform.setUpdateInterval(500)
 startMonitor()

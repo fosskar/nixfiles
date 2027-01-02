@@ -45,14 +45,14 @@
             pkgs.steam;
       in
       {
-        # after noctalia.service (Type=notify), so the tray watcher exists when steam registers its icon
+        # after pollen-desktop.service, so the tray watcher exists when steam registers its icon
         systemd.user.services.steam = {
           Unit = {
             Description = "Steam";
             PartOf = [ "graphical-session.target" ];
             After = [
               "graphical-session.target"
-              "noctalia.service"
+              "pollen-desktop.service"
             ];
           };
           Service.ExecStart = "${lib.getExe' steamPkg "steam"} -silent";

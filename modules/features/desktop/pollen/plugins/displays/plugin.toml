@@ -1,7 +1,7 @@
 id = "fosskar/displays"
 name = "Displays"
 version = "2.0.0"
-plugin_api = 32
+plugin_api = 1
 author = "fosskar"
 license = "MIT"
 tags = ["display", "monitor", "kanshi", "mirror"]
@@ -81,15 +81,3 @@ open_near_click = true
 [[widget]]
 id = "indicator"
 entry = "widget.luau"
-
-[[widget.setting]]
-key = "icon_color"
-type = "select"
-label_key = "settings.icon_color.label"
-default = "primary"
-options = [
-  { value = "primary", label_key = "settings.icon_color.primary" },
-  { value = "secondary", label_key = "settings.icon_color.secondary" },
-  { value = "tertiary", label_key = "settings.icon_color.tertiary" },
-  { value = "on_surface", label_key = "settings.icon_color.on_surface" },
-]

@@ -59,6 +59,7 @@
       programs.seahorse.enable = true;
 
       xdg.portal.config.umbriel."org.freedesktop.impl.portal.Secret" = "gnome-keyring";
+      xdg.portal.config.pollen."org.freedesktop.impl.portal.Secret" = "gnome-keyring";
 
       environment.systemPackages = [
         keyring-tpm-unlock

@@ -50,13 +50,13 @@ local function render(cue: any)
   }))
 end
 
-noctalia.state.watch("cue", render)
+platform.state.watch("cue", render)
 
 function onOpen()
-  noctalia.state.set("open", true)
-  render(noctalia.state.get("cue"))
+  platform.state.set("open", true)
+  render(platform.state.get("cue"))
 end
 
 function onClose()
-  noctalia.state.set("open", false)
+  platform.state.set("open", false)
 end

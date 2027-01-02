@@ -3,11 +3,18 @@
   nixfiles.features.umbriel = {
     optionPaths.homeManager = [ "programs.umbriel" ];
 
-    nixos = {
-      imports = [ inputs.umbriel.nixosModules.default ];
-
-      programs.umbriel.enable = true;
-    };
+    nixos =
+      { pkgs, ... }:
+      let
+        pollenPkgs = inputs.pollen.packages.${pkgs.stdenv.hostPlatform.system};
+      in
+      {
+        programs.umbriel = {
+          enable = true;
+          package = pollenPkgs.umbriel;
+          portalPackage = pollenPkgs.xdg-desktop-portal-umbriel;
+        };
+      };
 
     homeManager =
       {
@@ -34,7 +41,7 @@
         };
       in
       {
-        imports = [ inputs.umbriel.homeModules.default ];
+        imports = [ inputs.pollen.homeModules.umbriel ];
 
         home.packages = [
           pkgs.wl-clipboard
@@ -44,6 +51,7 @@
 
         programs.umbriel = {
           enable = true;
+          package = null;
 
           settings = {
             general.show_cheatsheet = false;
@@ -71,12 +79,14 @@
             workspaces.back_and_forth = lib.mkDefault true;
 
             layout = {
+              mode = lib.mkDefault "scrolling";
               gap = lib.mkDefault 8;
               scrolling.center_focused = lib.mkDefault "on_overflow";
             };
 
             appearance = {
               prefer_no_csd = true;
+              title_bar.mode = lib.mkDefault "off";
               border_width = lib.mkDefault 2;
               corner_radius = lib.mkDefault 14;
               shadow = {

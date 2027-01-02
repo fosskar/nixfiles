@@ -9,6 +9,17 @@ _: {
     }:
     let
       piPackage = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.pi;
+      piWrapped = pkgs.symlinkJoin {
+        inherit (piPackage) meta;
+        name = "${lib.getName piPackage}-wrapped-${lib.getVersion piPackage}";
+        paths = [ piPackage ];
+        preferLocalBuild = true;
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        postBuild = ''
+          wrapProgram $out/bin/pi \
+            --set-default PI_CODING_AGENT_DIR ${lib.escapeShellArg config.programs.pi-coding-agent.configDir}
+        '';
+      };
       piPackPackages = inputs.pi-pack.packages.${pkgs.stdenv.hostPlatform.system};
       piDir = lib.removePrefix "${config.home.homeDirectory}/" (
         lib.removeSuffix "/" config.programs.pi-coding-agent.configDir
@@ -36,14 +47,9 @@ _: {
       home.file."${piDir}/extensions/questionnaire.ts".source =
         "${piPackage}/libexec/pi/examples/extensions/questionnaire.ts";
 
-      # Export in shellInit: non-login herdr panes skip hm-session-vars.
-      programs.fish.shellInit = ''
-        set -gx PI_CODING_AGENT_DIR ${lib.escapeShellArg config.programs.pi-coding-agent.configDir}
-      '';
-
       programs.pi-coding-agent = {
         enable = true;
-        package = piPackage;
+        package = piWrapped;
         configDir = "${config.xdg.configHome}/pi";
         context = ../AGENTS.md;
 

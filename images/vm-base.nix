@@ -29,6 +29,8 @@
   hardware.firmware = lib.mkForce [ ];
 
   isoImage.includeSystemBuildDependencies = false;
+  # avoid lib.cleanSource pkgs.path in nix-channel-init (https://redirect.github.com/numtide/iets/issues/875)
+  system.installer.channel.enable = false;
 
   nixpkgs.hostPlatform = "x86_64-linux";
 

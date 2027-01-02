@@ -48,14 +48,14 @@
         run rm -f ${lib.escapeShellArg "${config.xdg.configHome}/autostart/OpenCloud.desktop"}
       '';
 
-      # after noctalia.service (Type=notify), so the tray watcher exists when opencloud registers its icon
+      # after pollen-desktop.service, so the tray watcher exists when opencloud registers its icon
       systemd.user.services.opencloud-desktop = {
         Unit = {
           Description = "OpenCloud Desktop";
           PartOf = [ "graphical-session.target" ];
           After = [
             "graphical-session.target"
-            "noctalia.service"
+            "pollen-desktop.service"
           ];
         };
         Service.ExecStart = lib.getExe' opencloud-desktop "opencloud";
