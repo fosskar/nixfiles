@@ -56,6 +56,15 @@ in
           BASE = "${listenUrl}/api/v1"
           CRED_DIR = os.environ["CREDENTIALS_DIRECTORY"]
           SLUG = "pocket-id"
+          DEFAULT_PERMISSIONS = [
+              "library_download",
+              "book_request_access",
+              "book_request_auto_approve",
+              "email_send",
+              "kobo_sync",
+              "koreader_sync",
+              "opds_access",
+          ]
 
 
           def read_cred(name):
@@ -168,7 +177,7 @@ in
               "autoProvision": {
                   "enabled": True,
                   "allowLocalLinking": True,
-                  "defaultPermissionNames": [],
+                  "defaultPermissionNames": DEFAULT_PERMISSIONS,
               },
           }
 
@@ -253,6 +262,62 @@ in
                   data=lib_spec,
               )
               print(f"created library {lib_spec['name']}")
+
+          # default library access and user backfill
+          libraries = unwrap(
+              request_json("/libraries", headers=auth_headers),
+              "libraries",
+          )
+          all_library_ids = sorted(
+              lib["id"] for lib in libraries if "id" in lib
+          )
+          if all_library_ids:
+              request_json(
+                  "/app-settings/default-library-access",
+                  method="PUT",
+                  headers=auth_headers,
+                  data={"libraryIds": all_library_ids},
+              )
+              print(f"set default library access: {all_library_ids}")
+
+          users = unwrap(
+              request_json("/users", headers=auth_headers),
+              "users",
+          )
+          default_perm_set = set(DEFAULT_PERMISSIONS)
+          for u in users:
+              if u.get("isSuperuser") or not u.get("active", True):
+                  continue
+              uid = u["id"]
+              if all_library_ids:
+                  cur_libs = request_json(
+                      f"/users/{uid}/libraries",
+                      headers=auth_headers,
+                  )
+                  cur_lib_ids = set(
+                      cur_libs
+                      if isinstance(cur_libs, list)
+                      else (cur_libs or {}).get("libraryIds", [])
+                  )
+                  merged_libs = sorted(cur_lib_ids | set(all_library_ids))
+                  if merged_libs != sorted(cur_lib_ids):
+                      request_json(
+                          f"/users/{uid}/libraries",
+                          method="PUT",
+                          headers=auth_headers,
+                          data={"libraryIds": merged_libs},
+                      )
+                      print(f"granted libraries {merged_libs} to user {uid}")
+              cur_perms = set(u.get("permissions") or [])
+              merged_perms = sorted(cur_perms | default_perm_set)
+              if merged_perms != sorted(cur_perms):
+                  request_json(
+                      f"/users/{uid}/permissions",
+                      method="PUT",
+                      headers=auth_headers,
+                      data={"permissionNames": merged_perms},
+                  )
+                  print(f"granted default permissions to user {uid}")
 
           # book radar indexer: scryer (newznab)
           indexers = unwrap(
