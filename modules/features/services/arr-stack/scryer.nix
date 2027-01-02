@@ -618,6 +618,15 @@ in
             files.api-key.restartUnits = [ "scryer-sync.service" ];
           };
 
+          clan.core.vars.generators.scryer-newznab = {
+            prompts.api-key = {
+              description = "scryer newznab client api key (https://${localHost}, Indexers -> Client management)";
+              type = "hidden";
+              persist = true;
+            };
+            files.api-key = { };
+          };
+
           systemd.services.scryer-sync = lib.mkIf syncEnabled {
             description = "sync download clients and indexers into scryer";
             after = [

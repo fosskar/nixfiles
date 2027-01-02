@@ -319,6 +319,32 @@ in
                   )
                   print(f"granted default permissions to user {uid}")
 
+          # book radar destinations and auto-grab
+          lib_by_name = {lib.get("name"): lib["id"] for lib in libraries}
+          destinations = {}
+          if "Ebooks" in lib_by_name:
+              destinations["ebook"] = {
+                  "libraryId": lib_by_name["Ebooks"],
+                  "folderId": None,
+              }
+          if "Audiobooks" in lib_by_name:
+              destinations["audiobook"] = {
+                  "libraryId": lib_by_name["Audiobooks"],
+                  "folderId": None,
+              }
+          if destinations:
+              request_json(
+                  "/admin/book-request-automation",
+                  method="PUT",
+                  headers=auth_headers,
+                  data={
+                      "autoGrabEnabled": True,
+                      "autoRetryEnabled": True,
+                      "destinations": destinations,
+                  },
+              )
+              print("updated book request destinations and automation")
+
           # book radar indexer: scryer (newznab)
           indexers = unwrap(
               request_json("/admin/request-indexers", headers=auth_headers),
@@ -577,7 +603,7 @@ in
             };
           };
 
-          clan.core.vars.generators.shelfmark-newznab.files.api-key.restartUnits = [
+          clan.core.vars.generators.scryer-newznab.files.api-key.restartUnits = [
             "bookorbit-sync.service"
           ];
           clan.core.vars.generators.weaver-api.files.api-key.restartUnits = [
@@ -613,7 +639,7 @@ in
                 "oauth-client-secret:${generator.files."oauth-client-secret".path}"
                 "setup-bootstrap-token:${generator.files."setup-bootstrap-token".path}"
                 "admin-password:${generator.files."admin-password".path}"
-                "newznab-api-key:${config.clan.core.vars.generators.shelfmark-newznab.files.api-key.path}"
+                "newznab-api-key:${config.clan.core.vars.generators.scryer-newznab.files.api-key.path}"
                 "weaver-api-key:${config.clan.core.vars.generators.weaver-api.files.api-key.path}"
               ];
               ExecStart = syncScript;
