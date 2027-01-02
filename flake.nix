@@ -123,12 +123,8 @@
       inputs.home-manager.follows = "home-manager";
     };
 
-    umbriel = {
-      url = "github:noctalia-dev/umbriel";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    luciole = {
-      url = "github:noctalia-dev/luciole";
+    pollen = {
+      url = "github:noctalia-dev/pollen";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

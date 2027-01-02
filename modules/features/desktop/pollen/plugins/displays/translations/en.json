@@ -50,7 +50,7 @@
     "kanshi": "Kanshi profiles",
     "kanshi-reload": "Reload kanshi",
     "kanshi-down": "kanshictl unavailable",
-    "kanshi-include": "Add `include ~/.config/kanshi/noctalia.conf` to your kanshi config.",
+    "kanshi-include": "Add `include ~/.config/kanshi/pollen.conf` to your kanshi config.",
     "kanshi-empty": "No profiles yet — save the current layout below.",
     "profile-name": "New profile name…",
     "profile-tooltip": "Click to switch · Right-click for update/delete",

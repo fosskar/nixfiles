@@ -107,10 +107,10 @@ _: {
         Install.WantedBy = [ "default.target" ];
       };
 
-      programs.noctalia.settings.hooks = {
-        started = lib.getExe workspace-claim;
-        session_unlocked = lib.getExe workspace-claim;
-        session_locked = "${lib.getExe workspace-claim} --release";
+      programs.pollen.settings.hooks = {
+        started = [ (lib.getExe workspace-claim) ];
+        session_unlocked = [ (lib.getExe workspace-claim) ];
+        session_locked = [ "${lib.getExe workspace-claim} --release" ];
       };
     };
 }

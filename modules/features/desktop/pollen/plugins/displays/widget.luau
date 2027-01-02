@@ -11,7 +11,7 @@ local HOTPLUG_FLASH_MS = 4000
 local snap: Snap? = nil
 
 local function send(op: string, arg: any?)
-  noctalia.state.set("cmd", { op = op, arg = arg, seq = noctalia.nowMs() })
+  platform.state.set("cmd", { op = op, arg = arg, seq = platform.nowMs() })
 end
 
 local function render()
@@ -29,24 +29,24 @@ local function render()
       local val = `{o.mode} ×{o.scale}`
       table.insert(rows, { key = o.name, value = val })
     else
-      table.insert(rows, { key = o.name, value = noctalia.tr("panel.off") })
+      table.insert(rows, { key = o.name, value = platform.tr("panel.off") })
     end
   end
   if s.kanshi.enabled and s.kanshi.active ~= "" then
-    table.insert(rows, { key = noctalia.tr("panel.kanshi"), value = s.kanshi.active })
+    table.insert(rows, { key = platform.tr("panel.kanshi"), value = s.kanshi.active })
   end
   if s.mirror.active then
-    table.insert(rows, { key = noctalia.tr("panel.mirror"), value = `{s.mirror.source} → {s.mirror.destination}` })
+    table.insert(rows, { key = platform.tr("panel.mirror"), value = `{s.mirror.source} → {s.mirror.destination}` })
   end
   if s.revertLeft > 0 then
-    table.insert(rows, { key = noctalia.tr("panel.pending"), value = noctalia.tr("panel.revert-in", { n = s.revertLeft } :: any) })
+    table.insert(rows, { key = platform.tr("panel.pending"), value = platform.tr("panel.revert-in", { n = s.revertLeft } :: any) })
   end
 
-  local color = noctalia.getConfig("icon_color")
+  local color = platform.getConfig("icon_color")
   if type(color) ~= "string" or color == "" then
     color = "primary"
   end
-  local flashing = noctalia.nowMs() - s.hotplugMs < HOTPLUG_FLASH_MS
+  local flashing = platform.nowMs() - s.hotplugMs < HOTPLUG_FLASH_MS
 
   if s.state == "error" then
     barWidget.setGlyph("device-desktop-exclamation")
@@ -74,7 +74,7 @@ local function render()
   barWidget.setColor(color)
 end
 
-noctalia.state.watch("snap", function(v: any)
+platform.state.watch("snap", function(v: any)
   if type(v) == "table" then
     snap = v
     render()
@@ -104,6 +104,6 @@ function update()
   render()
 end
 
-noctalia.setUpdateInterval(1000)
-snap = noctalia.state.get("snap")
+platform.setUpdateInterval(1000)
+snap = platform.state.get("snap")
 render()
