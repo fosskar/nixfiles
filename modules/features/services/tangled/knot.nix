@@ -10,6 +10,21 @@ in
   };
 
   nixfiles.features.tangled.knot = {
+    exports.homepage = [
+      {
+        "management" = [
+          {
+            "Tangled Knot" = {
+              href = "https://${publicHost}/";
+              icon = "sh-git";
+              description = "git, code";
+              siteMonitor = "https://${publicHost}/xrpc/_health";
+            };
+          }
+        ];
+      }
+    ];
+
     exports.gatus = [
       {
         name = "Tangled Knot";

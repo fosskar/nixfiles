@@ -15,6 +15,7 @@ in
               href = "https://${publicHost}";
               icon = "sh-pocket-id";
               description = "identity, accounts";
+              siteMonitor = "http://127.0.0.1:${toString listenPort}/healthz";
             };
           }
         ];
