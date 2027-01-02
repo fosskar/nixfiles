@@ -201,8 +201,6 @@ in
               "silo.tmdb" = { };
               "silo.tvdb" = { };
               "silo.theintrodb" = { };
-              "silo.audiobook-metadata" = { };
-              "silo.ebook-metadata" = { };
               "silo.auth.oidc" = {
                 config = {
                   connection = {
@@ -704,20 +702,6 @@ in
                     | api PUT /admin/request-settings -H 'If-Match: *' --data-binary @- >/dev/null
                   echo "enabled requests"
                 ''}
-
-                # backfill provider chains for libraries created before metadata plugins
-                api GET /libraries | jq -r '.items[] | select(.type == "audiobooks" or .type == "ebooks") | "\(.id) \(.type)"' | while read -r id lib_type; do
-                  [ "$(api GET "/libraries/$id/providers" | jq '.levels | length')" = 0 ] || continue
-                  chain=$(api GET "/libraries/provider-defaults?library_type=$lib_type" | jq -c '{
-                    levels: [.levels[] | select(.entries | length > 0) | {
-                      content_level,
-                      entries: [.entries[] | {plugin_installation_id, capability_id, priority, enabled}]
-                    }]
-                  }')
-                  [ "$(jq '.levels | length' <<<"$chain")" != 0 ] || continue
-                  api PUT "/libraries/$id/providers" --data-binary "$chain" >/dev/null
-                  echo "set the provider chain of $lib_type library $id"
-                done
 
                 subtitle_provider() {
                   api GET "/admin/subtitle-providers/$1" -o /dev/null -D /tmp/subtitle-provider.headers
