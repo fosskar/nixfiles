@@ -156,6 +156,8 @@ in
             # default 8082 collides with homepage-dashboard on this host
             IMMICH_API_METRICS_PORT = toString apiMetricsPort;
             IMMICH_MICROSERVICES_METRICS_PORT = toString msMetricsPort;
+            # nixpkgs sets this unconditionally to localhost:3003, and env overrides config.json
+            IMMICH_CONFIG_MACHINE_LEARNING_URLS = lib.mkForce mlUrl;
           };
 
           settings = {
@@ -193,7 +195,6 @@ in
             };
 
             machineLearning = {
-              urls = [ mlUrl ];
               clip.modelName = "ViT-SO400M-16-SigLIP2-384__webli";
               # PP-OCRv5_mobile overflows FP16 (v2) to NaN on Intel Arc OpenVINO
               ocr.modelName = "PP-OCRv6_medium";
@@ -312,7 +313,6 @@ in
             MACHINE_LEARNING_WORKER_TIMEOUT = "120";
             MACHINE_LEARNING_CACHE_FOLDER = cacheDir;
             XDG_CACHE_HOME = cacheDir;
-            MACHINE_LEARNING_MODEL_REVISION = "v2";
             OCL_ICD_VENDORS = "/run/opengl-driver/etc/OpenCL/vendors";
             # gunicorn 26 needs writable $HOME/.gunicorn; DynamicUser has none
             GUNICORN_CMD_ARGS = "--no-control-socket";
