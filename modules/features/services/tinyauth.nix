@@ -1,4 +1,4 @@
-# forward-auth shim for *.nx3.eu delegating to authelia so all apps share one passkey rp id
+# forward-auth shim for *.nx3.eu delegating to pocket-id so all apps share one passkey rp id
 { nixfiles, ... }:
 let
   serviceName = "auth";
@@ -82,7 +82,7 @@ in
             "user"
             "admin"
           ];
-          callbackURLs = [ "https://${localHost}/api/oauth/callback/authelia" ];
+          callbackURLs = [ "https://${localHost}/api/oauth/callback/pocketid" ];
           secretFile = vars.files."oauth-client-secret".path;
         };
 
@@ -100,19 +100,19 @@ in
             AUTH_SESSIONEXPIRY = 2592000;
             AUTH_TRUSTEDPROXIES = "127.0.0.1/32,::1/128";
 
-            OAUTH_AUTOREDIRECT = "authelia";
-            OAUTH_PROVIDERS_AUTHELIA_CLIENTID = "tinyauth";
-            OAUTH_PROVIDERS_AUTHELIA_CLIENTSECRETFILE = "/run/credentials/tinyauth.service/oauth-client-secret";
-            OAUTH_PROVIDERS_AUTHELIA_AUTHURL = "https://${publicAuthHost}/api/oidc/authorization";
-            OAUTH_PROVIDERS_AUTHELIA_TOKENURL = "https://${publicAuthHost}/api/oidc/token";
-            OAUTH_PROVIDERS_AUTHELIA_USERINFOURL = "https://${publicAuthHost}/api/oidc/userinfo";
-            OAUTH_PROVIDERS_AUTHELIA_REDIRECTURL = "https://${localHost}/api/oauth/callback/authelia";
-            OAUTH_PROVIDERS_AUTHELIA_SCOPES = "openid,profile,email,groups";
-            OAUTH_PROVIDERS_AUTHELIA_NAME = "Authelia";
-            OAUTH_PROVIDERS_AUTHELIA_CLAIMS_USERNAME = "preferred_username";
-            OAUTH_PROVIDERS_AUTHELIA_CLAIMS_EMAIL = "email";
-            OAUTH_PROVIDERS_AUTHELIA_CLAIMS_NAME = "name";
-            OAUTH_PROVIDERS_AUTHELIA_CLAIMS_GROUPS = "groups";
+            OAUTH_AUTOREDIRECT = "pocketid";
+            OAUTH_PROVIDERS_POCKETID_CLIENTID = "tinyauth";
+            OAUTH_PROVIDERS_POCKETID_CLIENTSECRETFILE = "/run/credentials/tinyauth.service/oauth-client-secret";
+            OAUTH_PROVIDERS_POCKETID_AUTHURL = "https://${publicAuthHost}/authorize";
+            OAUTH_PROVIDERS_POCKETID_TOKENURL = "https://${publicAuthHost}/api/oidc/token";
+            OAUTH_PROVIDERS_POCKETID_USERINFOURL = "https://${publicAuthHost}/api/oidc/userinfo";
+            OAUTH_PROVIDERS_POCKETID_REDIRECTURL = "https://${localHost}/api/oauth/callback/pocketid";
+            OAUTH_PROVIDERS_POCKETID_SCOPES = "openid,profile,email,groups";
+            OAUTH_PROVIDERS_POCKETID_NAME = "Pocket ID";
+            OAUTH_PROVIDERS_POCKETID_CLAIMS_USERNAME = "preferred_username";
+            OAUTH_PROVIDERS_POCKETID_CLAIMS_EMAIL = "email";
+            OAUTH_PROVIDERS_POCKETID_CLAIMS_NAME = "name";
+            OAUTH_PROVIDERS_POCKETID_CLAIMS_GROUPS = "groups";
           };
         };
 

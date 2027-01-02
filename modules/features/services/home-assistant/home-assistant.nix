@@ -234,7 +234,7 @@ in
             auth_oidc = {
               client_id = "home-assistant";
               discovery_url = "https://auth.${nixfiles.domains.public}/.well-known/openid-configuration";
-              display_name = "Authelia";
+              display_name = "Pocket ID";
               # auth_oidc defaults admin role to "admins"
               roles = {
                 admin = "admin";

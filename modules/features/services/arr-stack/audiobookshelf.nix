@@ -53,8 +53,10 @@ in
               group = "authelia-main";
               restartUnits = [ "authelia-main.service" ];
             };
-            # also pasted into web UI (stored in db); deployed for pocket-id-provision
-            files."oauth-client-secret".restartUnits = [ "pocket-id-provision.service" ];
+            files."oauth-client-secret".restartUnits = [
+              "pocket-id-provision.service"
+              "audiobookshelf-settings-sync.service"
+            ];
             runtimeInputs = [
               pkgs.pwgen
               pkgs.authelia
@@ -104,6 +106,7 @@ in
               "https://${localHost}/audiobookshelf/auth/openid/callback"
               "https://${localHost}/audiobookshelf/auth/openid/mobile-redirect"
               "audiobookshelf://oauth"
+              "audiobooth://oauth"
             ];
             secretFile = config.clan.core.vars.generators.audiobookshelf.files."oauth-client-secret".path;
           };
@@ -127,15 +130,15 @@ in
               type = "hidden";
               persist = true;
             };
-            files.api-key.restartUnits = [ "audiobookshelf-email-sync.service" ];
+            files.api-key.restartUnits = [ "audiobookshelf-settings-sync.service" ];
           };
 
           clan.core.vars.generators.smtp.files."smtp-env".restartUnits = [
-            "audiobookshelf-email-sync.service"
+            "audiobookshelf-settings-sync.service"
           ];
 
-          systemd.services.audiobookshelf-email-sync = {
-            description = "sync smtp settings into audiobookshelf";
+          systemd.services.audiobookshelf-settings-sync = {
+            description = "sync smtp and oidc settings into audiobookshelf";
             after = [ "audiobookshelf.service" ];
             requires = [ "audiobookshelf.service" ];
             wantedBy = [ "multi-user.target" ];
@@ -146,7 +149,12 @@ in
               RestartSec = 10;
               DynamicUser = true;
               EnvironmentFile = config.clan.core.vars.generators.smtp.files."smtp-env".path;
-              LoadCredential = "api-key:${config.clan.core.vars.generators.audiobookshelf-api.files.api-key.path}";
+              LoadCredential = [
+                "api-key:${config.clan.core.vars.generators.audiobookshelf-api.files.api-key.path}"
+                "oauth-client-secret:${
+                  config.clan.core.vars.generators.audiobookshelf.files."oauth-client-secret".path
+                }"
+              ];
               ProtectSystem = "strict";
               ProtectHome = true;
               PrivateDevices = true;
@@ -156,7 +164,7 @@ in
                 "AF_INET6"
               ];
               CapabilityBoundingSet = "";
-              ExecStart = pkgs.writeShellScript "audiobookshelf-email-sync" ''
+              ExecStart = pkgs.writeShellScript "audiobookshelf-settings-sync" ''
                 set -eu
                 export PATH=${
                   lib.makeBinPath [
@@ -180,7 +188,33 @@ in
                   '{host: $host, port: $port, secure: false, rejectUnauthorized: true, user: $user, pass: $ENV.SMTP_PASSWORD, fromAddress: $from}' \
                   | curl -sfS -X PATCH -H @/tmp/api-key.header -H 'Content-Type: application/json' \
                       --data-binary @- "$base/api/emails/settings" >/dev/null
-                echo "updated audiobookshelf email settings"
+
+                jq -n \
+                  --arg issuer "https://auth.${nixfiles.domains.public}" \
+                  --arg clientId "${serviceName}" \
+                  --rawfile clientSecret "$CREDENTIALS_DIRECTORY/oauth-client-secret" \
+                  '{
+                    authActiveAuthMethods: ["local", "openid"],
+                    authOpenIDIssuerURL: $issuer,
+                    authOpenIDAuthorizationURL: ($issuer + "/authorize"),
+                    authOpenIDTokenURL: ($issuer + "/api/oidc/token"),
+                    authOpenIDUserInfoURL: ($issuer + "/api/oidc/userinfo"),
+                    authOpenIDJwksURL: ($issuer + "/.well-known/jwks.json"),
+                    authOpenIDLogoutURL: null,
+                    authOpenIDClientID: $clientId,
+                    authOpenIDClientSecret: ($clientSecret | rtrimstr("\n")),
+                    authOpenIDTokenSigningAlgorithm: "RS256",
+                    authOpenIDButtonText: "Login with Pocket ID",
+                    authOpenIDAutoLaunch: false,
+                    authOpenIDAutoRegister: true,
+                    authOpenIDMatchExistingBy: "username",
+                    authOpenIDMobileRedirectURIs: ["audiobookshelf://oauth", "audiobooth://oauth"],
+                    authOpenIDGroupClaim: "groups",
+                    authOpenIDSubfolderForRedirectURLs: "/audiobookshelf"
+                  }' \
+                  | curl -sfS -X PATCH -H @/tmp/api-key.header -H 'Content-Type: application/json' \
+                      --data-binary @- "$base/api/auth-settings" >/dev/null
+                echo "updated audiobookshelf email and oidc settings"
               '';
             };
           };

@@ -240,6 +240,13 @@
                     readerEmail = beszelReaderEmail;
                     defaultAlerts = beszelDefaultAlerts;
                     monitors = beszelMonitors;
+                    oidc = {
+                      clientId = "beszel";
+                      displayName = "Pocket ID";
+                      authURL = "https://auth.${nixfiles.domains.public}/authorize";
+                      tokenURL = "https://auth.${nixfiles.domains.public}/api/oidc/token";
+                      userInfoURL = "https://auth.${nixfiles.domains.public}/api/oidc/userinfo";
+                    };
                   }
                 );
 
@@ -378,12 +385,44 @@
                               {"interval": w["interval"], "enabled": True},
                               token=token,
                           )
+
+                  secret_path = os.path.join(os.environ["CREDENTIALS_DIRECTORY"], "oauth-client-secret")
+                  with open(secret_path, encoding="utf-8") as f:
+                      oidc_secret = f.read().strip()
+
+                  users_col = request("GET", "/collections/users", token=token)
+                  oauth2 = dict(users_col.get("oauth2") or {})
+                  oauth2["enabled"] = True
+                  oauth2["mappedFields"] = oauth2.get("mappedFields") or {
+                      "id": "",
+                      "name": "name",
+                      "username": "",
+                      "avatarURL": "avatar",
+                  }
+                  oidc_cfg = cfg["oidc"]
+                  desired_provider = {
+                      "name": "oidc",
+                      "clientId": oidc_cfg["clientId"],
+                      "clientSecret": oidc_secret,
+                      "authURL": oidc_cfg["authURL"],
+                      "tokenURL": oidc_cfg["tokenURL"],
+                      "userInfoURL": oidc_cfg["userInfoURL"],
+                      "displayName": oidc_cfg["displayName"],
+                      "pkce": True,
+                      "extra": {},
+                  }
+                  other_providers = [p for p in (oauth2.get("providers") or []) if p.get("name") != "oidc"]
+                  oauth2["providers"] = other_providers + [desired_provider]
+                  request("PATCH", "/collections/users", {"oauth2": oauth2}, token=token)
                 '';
 
               in
               {
                 clan.core.vars.generators.beszel-oidc = {
-                  files."oauth-client-secret".restartUnits = [ "pocket-id-provision.service" ];
+                  files."oauth-client-secret".restartUnits = [
+                    "pocket-id-provision.service"
+                    "beszel-reconcile.service"
+                  ];
                   files."oauth-client-secret-hash" = {
                     owner = "authelia-main";
                     group = "authelia-main";
@@ -496,6 +535,11 @@
                     EnvironmentFile = [
                       config.clan.core.vars.generators.beszel-hub-superuser.files.env.path
                       config.clan.core.vars.generators.beszel-reader.files.env.path
+                    ];
+                    LoadCredential = [
+                      "oauth-client-secret:${
+                        config.clan.core.vars.generators.beszel-oidc.files."oauth-client-secret".path
+                      }"
                     ];
                     ExecStart = beszelReconcileScript;
                     PrivateTmp = true;
