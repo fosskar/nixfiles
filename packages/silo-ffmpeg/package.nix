@@ -1,5 +1,6 @@
 {
   fetchFromGitHub,
+  ffmpeg_8-full,
   jellyfin-ffmpeg,
   lib,
   nix-update-script,
@@ -10,6 +11,35 @@
 let
   version = "8.1.3-silo9";
 
+  # silo-ffmpeg v8.1.3-silo* targets jellyfin-ffmpeg v8.1.3-2 (see UPSTREAM.env);
+  # pin through ffmpeg_8-full.override so nixpkgs' <8.1.4 compat patches still apply
+  # while nixpkgs' jellyfin-ffmpeg is ahead on 8.1.4+.
+  jellyfinVersion = "8.1.3-2";
+  jellyfinSrc = fetchFromGitHub {
+    owner = "jellyfin";
+    repo = "jellyfin-ffmpeg";
+    tag = "v${jellyfinVersion}";
+    hash = "sha256-m6A/d7WszBzAqRAVkzN0PL0do9vZlceucDBgwT5VILE=";
+  };
+
+  baseFfmpeg =
+    if lib.hasPrefix "8.1.3-" version then
+      jellyfin-ffmpeg.override {
+        ffmpeg_8-full = ffmpeg_8-full // {
+          override =
+            args:
+            ffmpeg_8-full.override (
+              args
+              // {
+                version = jellyfinVersion;
+                source = jellyfinSrc;
+              }
+            );
+        };
+      }
+    else
+      jellyfin-ffmpeg;
+
   siloOverlay = fetchFromGitHub {
     owner = "Silo-Server";
     repo = "silo-ffmpeg";
@@ -17,7 +47,7 @@ let
     hash = "sha256-0SdufcLgEIciIhRCRyTHJ3slIpbZqdBYEVRIVuZDKtI=";
   };
 in
-jellyfin-ffmpeg.overrideAttrs (old: {
+baseFfmpeg.overrideAttrs (old: {
   pname = "silo-ffmpeg";
   inherit version;
   __intentionallyOverridingVersion = true;
