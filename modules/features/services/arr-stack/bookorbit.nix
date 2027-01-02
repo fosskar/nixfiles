@@ -63,6 +63,14 @@ in
                   return f.read().strip()
 
 
+          def unwrap(res, key):
+              if isinstance(res, list):
+                  return res
+              if isinstance(res, dict):
+                  return res.get(key) or res.get("items") or []
+              return []
+
+
           def request_json(path, method="GET", data=None, headers=None, timeout=30):
               hdrs = dict(headers or {})
               body = None
@@ -95,6 +103,8 @@ in
           admin_password = read_cred("admin-password")
           setup_token = read_cred("setup-bootstrap-token")
           oidc_secret = read_cred("oauth-client-secret")
+          newznab_key = read_cred("newznab-api-key")
+          weaver_key = read_cred("weaver-api-key")
 
           status = request_json("/auth/setup-status")
           if status.get("needsSetup"):
@@ -177,6 +187,201 @@ in
                   data={"slug": SLUG, **provider_body},
               )
               print("created bookorbit oidc provider")
+
+          # libraries
+          libraries = unwrap(
+              request_json("/libraries", headers=auth_headers),
+              "libraries",
+          )
+          existing_lib_names = {lib.get("name") for lib in libraries}
+          existing_folders = {
+              f
+              for lib in libraries
+              for f in (lib.get("folders") or [])
+          }
+          desired_libraries = [
+              {
+                  "name": "Ebooks",
+                  "icon": "book-open",
+                  "folders": ["${mediaRoot}/books/ebooks"],
+                  "watch": True,
+                  "organizationMode": "book_per_folder",
+                  "coverAspectRatio": "2/3",
+                  "allowedFormats": [
+                      "epub",
+                      "kepub",
+                      "pdf",
+                      "mobi",
+                      "azw3",
+                      "azw",
+                      "fb2",
+                  ],
+              },
+              {
+                  "name": "Audiobooks",
+                  "icon": "headphones",
+                  "folders": ["${mediaRoot}/books/audiobooks"],
+                  "watch": True,
+                  "organizationMode": "book_per_folder",
+                  "coverAspectRatio": "1/1",
+                  "allowedFormats": [
+                      "m4b",
+                      "mp3",
+                      "m4a",
+                      "opus",
+                      "ogg",
+                      "flac",
+                  ],
+              },
+          ]
+          for lib_spec in desired_libraries:
+              folder = lib_spec["folders"][0]
+              if (
+                  lib_spec["name"] in existing_lib_names
+                  or folder in existing_folders
+              ):
+                  continue
+              request_json(
+                  "/libraries",
+                  method="POST",
+                  headers=auth_headers,
+                  data=lib_spec,
+              )
+              print(f"created library {lib_spec['name']}")
+
+          # book radar indexer: scryer (newznab)
+          indexers = unwrap(
+              request_json("/admin/request-indexers", headers=auth_headers),
+              "indexers",
+          )
+          scryer_body = {
+              "name": "Scryer",
+              "adapterType": "newznab",
+              "baseUrl": "http://127.0.0.1:8092/newznab/api",
+              "credential": newznab_key,
+              "enabled": True,
+              "allowPrivateAddress": True,
+              "categories": {
+                  "ebook": [7000, 7020],
+                  "audiobook": [3030],
+              },
+          }
+          scryer_row = next(
+              (idx for idx in indexers if idx.get("name") == "Scryer"),
+              None,
+          )
+          if scryer_row:
+              request_json(
+                  f"/admin/request-indexers/{scryer_row['id']}",
+                  method="PUT",
+                  headers=auth_headers,
+                  data=scryer_body,
+              )
+              print("updated scryer indexer")
+          else:
+              request_json(
+                  "/admin/request-indexers",
+                  method="POST",
+                  headers=auth_headers,
+                  data=scryer_body,
+              )
+              print("created scryer indexer")
+
+          # book radar download client: weaver (nzbget api)
+          clients = unwrap(
+              request_json("/admin/download-clients", headers=auth_headers),
+              "clients",
+          )
+          weaver_body = {
+              "name": "Weaver",
+              "adapterType": "nzbget",
+              "baseUrl": "http://127.0.0.1:8093",
+              "username": "weaver",
+              "password": weaver_key,
+              "enabled": True,
+              "category": "ebooks",
+              "audiobookCategory": "audiobooks",
+              "removeCompletedDownloads": True,
+              "allowPrivateAddress": True,
+          }
+          weaver_row = next(
+              (c for c in clients if c.get("name") == "Weaver"),
+              None,
+          )
+          if weaver_row:
+              request_json(
+                  f"/admin/download-clients/{weaver_row['id']}",
+                  method="PUT",
+                  headers=auth_headers,
+                  data=weaver_body,
+              )
+              print("updated weaver download client")
+          else:
+              request_json(
+                  "/admin/download-clients",
+                  method="POST",
+                  headers=auth_headers,
+                  data=weaver_body,
+              )
+              print("created weaver download client")
+
+          # smtp email provider
+          email_providers = unwrap(
+              request_json("/email/providers", headers=auth_headers),
+              "providers",
+          )
+          smtp_body = {
+              "name": "Mailbox",
+              "host": os.environ["SMTP_HOST"],
+              "port": int(os.environ["SMTP_PORT"]),
+              "username": os.environ["SMTP_USER"],
+              "password": os.environ["SMTP_PASSWORD"],
+              "fromName": "BookOrbit",
+              "fromAddress": os.environ["SMTP_FROM"],
+              "auth": True,
+              "ssl": False,
+              "startTls": True,
+              "tlsRejectUnauthorized": True,
+          }
+          smtp_row = next(
+              (p for p in email_providers if p.get("name") == "Mailbox"),
+              None,
+          )
+          if smtp_row:
+              smtp_res = request_json(
+                  f"/email/providers/{smtp_row['id']}",
+                  method="PUT",
+                  headers=auth_headers,
+                  data=smtp_body,
+              )
+              smtp_id = smtp_row["id"]
+              print("updated smtp provider")
+          else:
+              smtp_res = request_json(
+                  "/email/providers",
+                  method="POST",
+                  headers=auth_headers,
+                  data=smtp_body,
+              )
+              smtp_id = smtp_res["id"]
+              print("created smtp provider")
+
+          request_json(
+              f"/email/providers/{smtp_id}/default",
+              method="PATCH",
+              headers=auth_headers,
+          )
+          request_json(
+              f"/email/providers/{smtp_id}/system",
+              method="PATCH",
+              headers=auth_headers,
+          )
+          if not (smtp_res or {}).get("isShared"):
+              request_json(
+                  f"/email/providers/{smtp_id}/share",
+                  method="PATCH",
+                  headers=auth_headers,
+              )
         '';
       in
       {
@@ -296,15 +501,29 @@ in
             };
           };
 
+          clan.core.vars.generators.shelfmark-newznab.files.api-key.restartUnits = [
+            "bookorbit-sync.service"
+          ];
+          clan.core.vars.generators.weaver-api.files.api-key.restartUnits = [
+            "bookorbit-sync.service"
+          ];
+          clan.core.vars.generators.smtp.files."smtp-env".restartUnits = [
+            "bookorbit-sync.service"
+          ];
+
           systemd.services.bookorbit-sync = {
-            description = "bootstrap bookorbit admin and sync pocket-id oidc";
+            description = "bootstrap bookorbit admin and sync oidc, libraries, requests, and smtp";
             after = [
               "bookorbit.service"
               "pocket-id-provision.service"
+              "scryer.service"
+              "weaver.service"
             ];
             wants = [
               "bookorbit.service"
               "pocket-id-provision.service"
+              "scryer.service"
+              "weaver.service"
             ];
             wantedBy = [ "multi-user.target" ];
             serviceConfig = {
@@ -313,10 +532,13 @@ in
               Restart = "on-failure";
               RestartSec = 10;
               DynamicUser = true;
+              EnvironmentFile = config.clan.core.vars.generators.smtp.files."smtp-env".path;
               LoadCredential = [
                 "oauth-client-secret:${generator.files."oauth-client-secret".path}"
                 "setup-bootstrap-token:${generator.files."setup-bootstrap-token".path}"
                 "admin-password:${generator.files."admin-password".path}"
+                "newznab-api-key:${config.clan.core.vars.generators.shelfmark-newznab.files.api-key.path}"
+                "weaver-api-key:${config.clan.core.vars.generators.weaver-api.files.api-key.path}"
               ];
               ExecStart = syncScript;
             };
