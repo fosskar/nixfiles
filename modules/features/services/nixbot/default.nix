@@ -2,6 +2,7 @@
 let
   serviceName = "nixbot";
   publicHost = "${serviceName}.${nixfiles.domains.public}";
+  icon = "https://raw.githubusercontent.com/Mic92/nixbot/main/nixbot/nixbot/web/static/favicon.svg";
 in
 {
   nixfiles.features.nixbot = {
@@ -11,7 +12,7 @@ in
           {
             "Nixbot" = {
               href = "https://${publicHost}";
-              icon = "https://raw.githubusercontent.com/Mic92/nixbot/main/nixbot/nixbot/web/static/favicon.svg";
+              inherit icon;
               description = "ci, nix builds";
               siteMonitor = "https://${publicHost}";
             };
@@ -82,6 +83,31 @@ in
       )
     ];
 
+    exports.pocket-id = _host: [
+      (
+        { config, ... }:
+        {
+          clan.core.vars.generators.nixbot-oidc.files."oauth-client-secret".restartUnits = [
+            "pocket-id-provision.service"
+          ];
+
+          local.pocket-id.clients.nixbot = {
+            name = "Nixbot";
+            launchURL = "https://${publicHost}";
+            inherit icon;
+            # nixbot sends no PKCE (auth.py has no code_challenge)
+            pkceEnabled = false;
+            allowedGroups = [
+              "user"
+              "admin"
+            ];
+            callbackURLs = [ "https://${publicHost}/auth/oidc/callback" ];
+            secretFile = config.clan.core.vars.generators.nixbot-oidc.files."oauth-client-secret".path;
+          };
+        }
+      )
+    ];
+
     nixos =
       {
         config,
@@ -135,6 +161,10 @@ in
 
           services.nixbot = {
             enable = true;
+
+            # nixbot's wrapper pins nixComponents_2_35, breaking once nixpkgs ships nix-eval-jobs 2.36+;
+            # nixpkgs >= 2.35.3 already includes the required nix-eval-jobs and nix patches.
+            packages.nix-eval-jobs = pkgs.nix-eval-jobs;
 
             useHTTPS = true;
             domain = publicHost;

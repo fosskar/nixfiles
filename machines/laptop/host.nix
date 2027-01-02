@@ -9,6 +9,7 @@
       bcachefs = true;
       preservation = true;
       lanzaboote = true;
+      tpm2-autounlock = true;
       cpu.amd = true;
       gpu.amd = true;
       usbguard = true;
@@ -41,6 +42,9 @@
         ];
 
         hardware.fw-fanctrl.enable = true;
+
+        # retain Framework OEM Secure Boot keys so firmware/BIOS updates remain trusted
+        boot.lanzaboote.autoEnrollKeys.includeFirmwareBuiltinKeys = true;
 
         clan.core.deployment.requireExplicitUpdate = true;
       };

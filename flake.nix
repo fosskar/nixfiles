@@ -21,6 +21,11 @@
 
     systems.url = "github:nix-systems/default-linux";
 
+    flake-registry = {
+      url = "github:NixOS/flake-registry";
+      flake = false;
+    };
+
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
@@ -79,9 +84,8 @@
     nixos-hardware.url = "github:NixOS/nixos-hardware";
     nixos-hardware.inputs.nixpkgs.follows = "nixpkgs";
 
-    # track systemd branch until merged into main
     secret-bunker-iroh = {
-      url = "github:fosskar/secret-bunker-iroh/systemd";
+      url = "github:numtide/secret-bunker-iroh";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.systems.follows = "systems";
     };
@@ -105,6 +109,7 @@
       url = "github:Mic92/nix-grpc-store";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.niks3.follows = "niks3";
+      inputs.nixpkgs-stable.follows = "nixpkgs-stable";
     };
 
     iets = {
@@ -214,7 +219,6 @@
         inputs.clan-core.flakeModules.default
         ./images/flake-module.nix
         ./openwrt/flake-module.nix
-        ./packages/flake-module.nix
         ./templates/flake-module.nix
         (inputs.import-tree ./lib)
         (inputs.import-tree ./modules)

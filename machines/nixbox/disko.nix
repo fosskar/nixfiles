@@ -188,7 +188,10 @@
           };
           "persist" = {
             type = "zfs_fs";
-            options.mountpoint = "legacy";
+            options = {
+              mountpoint = "legacy";
+              recordsize = "16K";
+            };
             mountpoint = "/persist";
             postMountHook = preservationDiskoPostMountHook;
           };

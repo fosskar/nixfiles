@@ -20,8 +20,14 @@ Two distinct exposure mechanisms exist; do not conflate them:
   routed over the mesh to the **peer's wt0 IP**:port. The service therefore MUST
   bind a mesh-reachable address (`0.0.0.0:<port>` or the wt0 IP). `127.0.0.1` is
   invisible to the proxy.
-- **`netbird expose` CLI** (not used here): creates a peer-local tunnel that can
-  forward to `127.0.0.1`. Different path, different binding rules.
+- **`netbird expose` CLI** (not in use): creates an ephemeral service with the same
+  kind of `peer` target, removed when the command stops or a renewal lapses for 90
+  seconds. The same binding rules apply. NetBird puts a new random name before the
+  domain at each start, so its URLs cannot outlive a restart.
+
+`pi.fosskar.eu` is a UI service for nixworker port `8798`. Only the Pi Roam share
+plugin's gate listens there, on the wt0 IP and only while sharing is on; Pi Roam
+itself stays private.
 
 ## rules for an exposed service module
 
@@ -85,7 +91,7 @@ knob for them. Current model (updated 2026-12):
   `admin` complete the login, so those become NetBird groups of the same
   name and the user's auto-groups; `groups_propagation_enabled` applies them
   to all peers that user logs in with.
-- account hardening: `peer_expose_enabled: false`,
+- account hardening: `peer_expose_enabled: true` (group `home-server` only),
   `peer_hostname_collision_rejected: true`, `local_mfa_enabled: true`,
   `regular_users_view_blocked: true`, `user_approval_required: true`.
 - the `Default` (`All -> All`) policy is disabled.

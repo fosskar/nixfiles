@@ -5,6 +5,7 @@ let
   listenAddress = "127.0.0.1";
   listenPort = 8688;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
+  icon = "sh-droppedneedle.png";
 in
 {
   nixfiles.features.arr-stack.droppedneedle = {
@@ -14,7 +15,7 @@ in
           {
             "DroppedNeedle" = {
               href = "https://${localHost}";
-              icon = "https://${localHost}/logo_icon.png";
+              inherit icon;
               description = "music";
               siteMonitor = listenUrl;
             };
@@ -51,8 +52,8 @@ in
         config = {
           clan.core.vars.generators.droppedneedle = {
             files = {
-              # pasted into web UI (stored in db); retrieve via `clan vars get`
-              "oidc-client-secret".deploy = false;
+              # also pasted into web UI (stored in db); deployed for pocket-id-provision
+              "oidc-client-secret".restartUnits = [ "pocket-id-provision.service" ];
               "oidc-client-secret-hash" = {
                 owner = "authelia-main";
                 group = "authelia-main";
@@ -89,6 +90,18 @@ in
               token_endpoint_auth_method = "client_secret_post";
             }
           ];
+
+          local.pocket-id.clients.${serviceName} = {
+            name = "DroppedNeedle";
+            launchURL = "https://${localHost}";
+            inherit icon;
+            allowedGroups = [
+              "user"
+              "admin"
+            ];
+            callbackURLs = [ oidcRedirectUri ];
+            secretFile = config.clan.core.vars.generators.droppedneedle.files."oidc-client-secret".path;
+          };
 
           systemd.services.droppedneedle = {
             description = "DroppedNeedle";

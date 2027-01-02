@@ -1,2 +1,3 @@
-# Reconnect WAN (PPPoE) nightly in the 02:55-03:55 UTC quiet window (04:55 CET/CEST)
-55 04 * * * /sbin/ifup wan
+# Reconnect WAN (PPPoE) nightly at 02:30 UTC (03:30 CET / 04:30 CEST):
+# after 22:00 UTC nixfiles effects and 30m before 03:00 UTC nixbox borgbackup
+30 03,04 * * * [ "$(date -u +%H)" = "02" ] && /sbin/ifup wan

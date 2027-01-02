@@ -21,6 +21,7 @@
       postgresql = true;
       sand.server = true;
       tern.server = true;
+      pi-roam = true;
     };
 
     nixos =

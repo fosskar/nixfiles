@@ -5,6 +5,7 @@ let
   publicHost = "${serviceName}.${nixfiles.domains.public}";
   listenPort = 6167;
   listenUrl = "http://127.0.0.1:${toString listenPort}";
+  icon = "sh-continuwuity";
   oidcDiscoveryUrl = "https://auth.${nixfiles.domains.public}";
 in
 {
@@ -20,7 +21,7 @@ in
           {
             "Continuwuity" = {
               href = "https://${publicHost}";
-              icon = "sh-continuwuity";
+              inherit icon;
               description = "matrix server";
               siteMonitor = listenUrl;
             };
@@ -61,7 +62,10 @@ in
       {
         # separate generators so adding secrets does not rotate existing ones
         clan.core.vars.generators.continuwuity-oidc = {
-          files."oauth-client-secret".restartUnits = [ "continuwuity.service" ];
+          files."oauth-client-secret".restartUnits = [
+            "continuwuity.service"
+            "pocket-id-provision.service"
+          ];
           files."oauth-client-secret-hash" = {
             owner = "authelia-main";
             group = "authelia-main";
@@ -114,6 +118,17 @@ in
               ];
             }
           ];
+        };
+
+        local.pocket-id.clients.continuwuity = {
+          name = "Continuwuity";
+          inherit icon;
+          allowedGroups = [
+            "user"
+            "admin"
+          ];
+          callbackURLs = [ "https://${publicHost}/_continuwuity/oidc/complete" ];
+          secretFile = config.clan.core.vars.generators.continuwuity-oidc.files."oauth-client-secret".path;
         };
 
         services.matrix-continuwuity = {

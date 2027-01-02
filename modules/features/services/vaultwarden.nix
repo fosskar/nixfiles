@@ -5,6 +5,7 @@ let
   listenAddress = "127.0.0.1";
   listenPort = 8222;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
+  icon = "sh-vaultwarden-light";
 in
 {
   nixfiles.features.vaultwarden = {
@@ -14,7 +15,7 @@ in
           {
             "Vaultwarden" = {
               href = "https://${localHost}";
-              icon = "sh-vaultwarden-light";
+              inherit icon;
               description = "passwords, bitwarden";
               siteMonitor = "${listenUrl}/alive";
             };
@@ -83,6 +84,19 @@ in
           }
         ];
 
+        local.pocket-id.clients.vaultwarden = {
+          name = "Vaultwarden";
+          launchURL = "https://${localHost}";
+          inherit icon;
+          allowedGroups = [
+            "user"
+            "admin"
+          ];
+          callbackURLs = [ "https://${localHost}/identity/connect/oidc-signin" ];
+          secretFile = config.clan.core.vars.generators.vaultwarden.files."sso.env".path;
+          secretEnvKey = "SSO_CLIENT_SECRET";
+        };
+
         clan.core.vars.generators.vaultwarden = {
           files = {
             "oauth-client-secret-hash" = {
@@ -91,7 +105,10 @@ in
               restartUnits = [ "authelia-main.service" ];
             };
             "admin-token".deploy = false;
-            "sso.env".restartUnits = [ "vaultwarden.service" ];
+            "sso.env".restartUnits = [
+              "vaultwarden.service"
+              "pocket-id-provision.service"
+            ];
           };
 
           runtimeInputs = [

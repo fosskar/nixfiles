@@ -11,7 +11,7 @@
   rpcSupport ? true,
 }:
 let
-  # Pinned in upstream ggml/src/ggml-vulkan/cmake/shaderc/sources.json (v1.2.0);
+  # Pinned in upstream ggml/src/ggml-vulkan/cmake/shaderc/sources.json (v1.3.0);
   # ggml-vulkan builds shaderc as an ExternalProject and otherwise uses FetchContent.
   shadercArchives = lib.mapAttrs (_: fetchurl) {
     shaderc = {
@@ -46,16 +46,16 @@ in
 # Single build for all hosts (GGML_BACKEND_DL loads cuda/vulkan at runtime; rpc protocol is versioned).
 (pkgs.llama-cpp.override { inherit cudaSupport vulkanSupport rpcSupport; }).overrideAttrs (
   finalAttrs: old: {
-    version = "1.2.0";
+    version = "1.3.0";
 
     src = fetchFromGitHub {
       owner = "ggml-org";
       repo = "llama.cpp";
       tag = "v${finalAttrs.version}";
-      hash = "sha256-lXTHl74vx6vzPJnHvajH0CCKd9y0rUM7KJZzZm7UmmM=";
+      hash = "sha256-h7o+Qi2pXOkMe6YQvmqg9EGJySmdNjEYKx1j+r6+dcA=";
     };
 
-    npmDepsHash = "sha256-rvnRe6E/9uQJqTTixXIdNAktT8YvHeLzanKUWgPPgEw=";
+    npmDepsHash = "sha256-WEW1oqS2R6Dol+UVia2JZGZgz0IkV1FaocIDqCr/cYs=";
 
     # Web UI layout and build number match the pinned src, not nixpkgs.
     npmRoot = "ui/lib/ui";

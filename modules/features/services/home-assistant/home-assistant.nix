@@ -3,6 +3,7 @@ let
   port = 8123;
   localHost = "ha.${nixfiles.domains.local}";
   publicHost = "ha.${nixfiles.domains.public}";
+  icon = "sh-home-assistant";
 in
 {
   nixfiles.features.home-assistant = {
@@ -12,7 +13,7 @@ in
           {
             "Home Assistant" = {
               href = "https://${localHost}";
-              icon = "sh-home-assistant";
+              inherit icon;
               description = "smart home";
               siteMonitor = "https://${localHost}";
             };
@@ -69,6 +70,25 @@ in
                 "groups"
               ];
             }
+          ];
+        };
+      }
+    ];
+
+    exports.pocket-id = [
+      {
+        local.pocket-id.clients.home-assistant = {
+          name = "Home Assistant";
+          launchURL = "https://${publicHost}";
+          inherit icon;
+          isPublic = true;
+          allowedGroups = [
+            "user"
+            "admin"
+          ];
+          callbackURLs = [
+            "https://${localHost}/auth/oidc/callback"
+            "https://${publicHost}/auth/oidc/callback"
           ];
         };
       }

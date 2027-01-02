@@ -33,15 +33,15 @@ machine config is code; human identity is state. that split is a design choice, 
 
 ## alternatives
 
-| criterion           | authelia + lldap + tinyauth             | kanidm + tinyauth                                     | pocket-id + tinyauth                   | authentik                          | keycloak             | zitadel              |
-| ------------------- | --------------------------------------- | ----------------------------------------------------- | -------------------------------------- | ---------------------------------- | -------------------- | -------------------- |
-| oidc provider       | yes                                     | yes                                                   | yes                                    | yes                                | yes                  | yes                  |
-| forward-auth        | tinyauth (1 oidc client)                | tinyauth (1 oidc client)                              | tinyauth (1 oidc client)               | built-in (embedded outpost)        | via middleware       | via middleware       |
-| declarative clients | yes (nix -> yaml, pbkdf2 hash)          | yes (`services.kanidm.provision` + `basicSecretFile`) | no (admin ui / api, secrets in its db) | partial (blueprints applied to db) | no (db, ui/api)      | no (db, ui/api)      |
-| user management     | lldap web ui                            | self-service web ui; admin crud is cli-heavy          | built-in web ui                        | built-in ui                        | built-in ui          | built-in ui          |
-| passkeys            | yes, plus password+totp fallback        | yes, passkey-first with password+totp fallback        | passkey-only (email otp fallback only) | yes                                | yes                  | yes                  |
-| policy / claims     | claims policies, expressions, lifespans | `scopeMaps`, `claimMaps`, account session policies    | group access, manual custom claims     | full, via db objects               | full, via db objects | full, via db objects |
-| weight              | 4 units (authelia, lldap, redis, tiny)  | 2 units (kanidm, tinyauth)                            | 2 units (pocket-id, tinyauth)          | django + postgres + redis + worker | jvm + postgres       | go + postgres        |
+| criterion           | authelia + lldap + tinyauth             | kanidm + tinyauth                                     | pocket-id + tinyauth                             | authentik                          | keycloak             | zitadel              |
+| ------------------- | --------------------------------------- | ----------------------------------------------------- | ------------------------------------------------ | ---------------------------------- | -------------------- | -------------------- |
+| oidc provider       | yes                                     | yes                                                   | yes                                              | yes                                | yes                  | yes                  |
+| forward-auth        | tinyauth (1 oidc client)                | tinyauth (1 oidc client)                              | tinyauth (1 oidc client)                         | built-in (embedded outpost)        | via middleware       | via middleware       |
+| declarative clients | yes (nix -> yaml, pbkdf2 hash)          | yes (`services.kanidm.provision` + `basicSecretFile`) | yes (`local.pocket-id` -> v3.2.0 api reconciler) | partial (blueprints applied to db) | no (db, ui/api)      | no (db, ui/api)      |
+| user management     | lldap web ui                            | self-service web ui; admin crud is cli-heavy          | built-in web ui                                  | built-in ui                        | built-in ui          | built-in ui          |
+| passkeys            | yes, plus password+totp fallback        | yes, passkey-first with password+totp fallback        | passkey-only (email otp fallback only)           | yes                                | yes                  | yes                  |
+| policy / claims     | claims policies, expressions, lifespans | `scopeMaps`, `claimMaps`, account session policies    | group access, manual custom claims               | full, via db objects               | full, via db objects | full, via db objects |
+| weight              | 4 units (authelia, lldap, redis, tiny)  | 2 units (kanidm, tinyauth)                            | 2 units (pocket-id, tinyauth)                    | django + postgres + redis + worker | jvm + postgres       | go + postgres        |
 
 why each loses (for now):
 
@@ -49,7 +49,7 @@ why each loses (for now):
   - per-client issuer urls (`/oauth2/openid/<client_id>`) and lowercase client ids clash with opencloud's single `OC_OIDC_ISSUER` across four clients and need verification with desktop/mobile sync + long-lived refresh tokens.
   - admin user and group management is cli-driven rather than a web ui like lldap.
   - cutting over 21 live clients means relinking stored oidc `sub` uuids (nixbot, immich, continuwuity, opencloud, vaultwarden) and re-enrolling household passkeys/totp on `idm.fosskar.eu`.
-- **pocket-id + tinyauth**: cleanest household web ui, but oidc clients live in its database rather than nix (breaks the `clan vars` zero-click rebuild pattern) and passkey-only removes the password+totp fallback.
+- **pocket-id + tinyauth**: cleanest household web ui. pocket-id v3.2.0 accepts caller-supplied client secrets via `POST /api/admin/clients/:id/secrets`, so `local.pocket-id` + `pocket-id-provision.service` now reconciles all oidc clients side-by-side on `idm.fosskar.eu` from the existing `clan vars` plaintext secrets. passkey-only still removes the password+totp fallback (email otp fallback only).
 - **authentik / keycloak / zitadel**: enterprise-shaped. multi-tenancy, scim, admin delegation: problems this network does not have, paid for with heavy runtimes and db-managed client state.
 
 ## in-use features that a replacement must cover
@@ -76,5 +76,5 @@ why each loses (for now):
 - `modules/features/services/lldap.nix`: directory, `LoadCredential` secrets, backup state, homepage tile
 - `modules/features/services/tinyauth.nix`: `*.nx3.eu` forward-auth shim (`auth.nx3.eu` -> `auth.fosskar.eu` via oidc)
 - `modules/features/services/caddy/caddy.nix`: `(tinyauth)` forward-auth snippet imported per vhost
-- `modules/features/services/pocket-id.nix`: side-by-side pocket-id feature (`nixfiles.features.pocket-id`, enabled on `nixbox` at `idm.fosskar.eu`) for evaluation; it replaced the kanidm evaluation module in 2026-12
+- `modules/features/services/pocket-id.nix`: side-by-side pocket-id feature (`nixfiles.features.pocket-id`, enabled on `nixbox` at `idm.fosskar.eu`) with `local.pocket-id` options, `exports.pocket-id` collector, and `pocket-id-provision.service` reconciling groups and oidc clients against `STATIC_API_KEY`; it replaced the kanidm evaluation module in 2026-12
 - per-service oidc clients and tinyauth acls: each feature module registers its own client + secret generator or `services.tinyauth.settings.APPS_*` entry (feature-owned integration)

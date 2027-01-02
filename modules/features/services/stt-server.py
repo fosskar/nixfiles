@@ -7,10 +7,13 @@ import time
 from pathlib import Path
 from typing import Annotated
 
+import numpy as np
 import uvicorn
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.responses import HTMLResponse, PlainTextResponse
 from faster_whisper import WhisperModel, decode_audio
+from faster_whisper.transcribe import restore_speech_timestamps
+from faster_whisper.vad import VadOptions, collect_chunks, get_speech_timestamps
 
 app = FastAPI()
 lock = threading.Lock()
@@ -51,7 +54,7 @@ def allowed_languages():
     return [lang.strip().lower() for lang in raw.split(",") if lang.strip()]
 
 
-def pick_language(m, audio, asked: str, vad_filter: bool):
+def pick_language(m, audio, asked: str):
     code = (asked or "").strip().lower().replace("_", "-").split("-")[0]
     if code:
         return code
@@ -60,10 +63,7 @@ def pick_language(m, audio, asked: str, vad_filter: bool):
         return None
     if len(allowed) == 1:
         return allowed[0]
-    try:
-        _, _, probs = m.detect_language(audio, vad_filter=vad_filter)
-    except (RuntimeError, ValueError):
-        _, _, probs = m.detect_language(audio)
+    _, _, probs = m.detect_language(audio)
     sub = {lang: prob for lang, prob in probs if lang in allowed}
     return max(sub, key=sub.get) if sub else None
 
@@ -83,28 +83,50 @@ def transcribe(
         if model is None:
             model = load_model()
             last_used = time.monotonic()
-        chosen_lang = pick_language(model, audio, language, vad_filter)
-        segments, info = model.transcribe(
-            audio,
-            language=chosen_lang,
-            vad_filter=vad_filter,
-            word_timestamps=verbose,
-            condition_on_previous_text=False,
-            temperature=0,
-        )
-        result = [
-            {
-                "id": index,
-                "start": segment.start,
-                "end": segment.end,
-                "text": segment.text,
-                "words": [
-                    {"word": word.word, "start": word.start, "end": word.end}
-                    for word in segment.words or []
-                ],
-            }
-            for index, segment in enumerate(segments)
-        ]
+        sampling_rate = model.feature_extractor.sampling_rate
+        duration = audio.shape[0] / sampling_rate
+        # run silero vad once so detect_language and transcribe share the trimmed audio
+        speech_chunks = None
+        work_audio = audio
+        if vad_filter:
+            speech_chunks = get_speech_timestamps(audio, VadOptions())
+            if speech_chunks:
+                audio_chunks, _ = collect_chunks(audio, speech_chunks)
+                work_audio = np.concatenate(audio_chunks, axis=0)
+            else:
+                work_audio = np.array([], dtype=np.float32)
+
+        if work_audio.size == 0:
+            chosen_lang = None
+            result = []
+        else:
+            chosen_lang = pick_language(model, work_audio, language)
+            segments, info = model.transcribe(
+                work_audio,
+                language=chosen_lang,
+                vad_filter=False,
+                word_timestamps=verbose,
+                condition_on_previous_text=False,
+                temperature=0,
+            )
+            if speech_chunks:
+                segments = restore_speech_timestamps(
+                    segments, speech_chunks, sampling_rate
+                )
+            chosen_lang = info.language
+            result = [
+                {
+                    "id": index,
+                    "start": segment.start,
+                    "end": segment.end,
+                    "text": segment.text,
+                    "words": [
+                        {"word": word.word, "start": word.start, "end": word.end}
+                        for word in segment.words or []
+                    ],
+                }
+                for index, segment in enumerate(segments)
+            ]
         last_used = time.monotonic()
     text = "".join(segment["text"] for segment in result)
     if response_format == "text":
@@ -113,8 +135,8 @@ def transcribe(
         return {"text": text}
     return {
         "task": "transcribe",
-        "language": info.language,
-        "duration": info.duration,
+        "language": chosen_lang,
+        "duration": duration,
         "text": text,
         "segments": result,
     }

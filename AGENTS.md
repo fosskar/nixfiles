@@ -100,7 +100,7 @@ Services declare their own dashboard tile, health check, and reverse proxy defau
 - keep `networking.hostId` stable on ZFS machines
 - all mounted ZFS datasets must use `mountpoint=legacy` + `fileSystems` (never `zfsutil` or `boot.zfs.extraPools`); declare data-pool datasets through `local.zfs.datasets` and give services `RequiresMountsFor=`
 - public NetBird mappings live in the UI; inspect them read-only in `/var/lib/netbird-server/store.db` on `gateway`
-- `netbird expose` can expose a loopback service through a peer-created tunnel; permanent peer targets cannot use loopback
+- `netbird expose` creates an ephemeral peer target: like permanent peer targets it cannot reach loopback, so bind the wt0 IP; root may run it without an owner on the profile
 - clan machines offload builds through `nix-grpc-store` (port `50051`, mTLS from clan vars; prefers LAN IP, then NetBird `nixworker.nb.fosskar.eu`, then Yggdrasil `nixworker.s`)
 - test builder use with `nix build nixpkgs#hello --no-link --option substitute false --max-jobs 0 -L`
 - Harmonia cache options use `services.harmonia.cache.*`

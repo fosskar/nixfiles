@@ -10,7 +10,7 @@ let
     allowUnfree = true;
     allowDeprecatedx86_64Darwin = true;
     # unauthenticated transport only affects private repos; drop once iroh release lands (https://radicle.dev/2026/09/23/disclosure-of-vulnerability-in-network-protocol)
-    permittedInsecurePackages = [ "radicle-node-1.10.3" ];
+    allowInsecurePredicate = pkg: builtins.elem (inputs.nixpkgs.lib.getName pkg) [ "radicle-node" ];
   };
 in
 {
@@ -45,12 +45,8 @@ in
         overlays = baseOverlays;
       };
 
-      # pkgs-by-name calls every top-level .nix file as a package; skip this module
-      pkgsDirectory = builtins.path {
-        name = "packages";
-        path = ./.;
-        filter = path: _type: path != toString ./flake-module.nix;
-      };
+      # keep pkgsDirectory inside the flake source tree so nix-update's position check passes
+      pkgsDirectory = ../../packages;
 
       apps = {
         updater-packages = {
@@ -60,6 +56,10 @@ in
         updater-flake-inputs = {
           program = "${config.packages.updater}/bin/updater-flake-inputs";
           meta.description = "update flake inputs";
+        };
+        updater-queue = {
+          program = "${config.packages.updater}/bin/updater-queue";
+          meta.description = "advance one behind green auto-merge PR onto base";
         };
         updater-effect = {
           program = "${config.packages.updater}/bin/updater-effect";

@@ -4,6 +4,7 @@ let
   listenAddress = "127.0.0.1";
   listenPort = 9200;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
+  icon = "sh-opencloud";
 in
 {
   nixfiles.features.opencloud = {
@@ -18,7 +19,7 @@ in
           {
             "OpenCloud" = {
               href = "https://${localHost}";
-              icon = "https://${localHost}/themes/opencloud/assets/favicon.svg";
+              inherit icon;
               description = "files, cloud storage";
               siteMonitor = "${listenUrl}/status.php";
             };
@@ -199,6 +200,62 @@ in
               }
             )
           ];
+
+          local.pocket-id.clients = {
+            OpenCloudWeb = {
+              name = "OpenCloud Web";
+              launchURL = "https://${localHost}";
+              inherit icon;
+              isPublic = true;
+              allowedGroups = [
+                "user"
+                "admin"
+              ];
+              refreshTokenDurationMinutes = 525600;
+              callbackURLs = [
+                "https://${localHost}/"
+                "https://${localHost}/oidc-callback.html"
+                "https://${localHost}/oidc-silent-redirect.html"
+                "https://${localHost}/web-oidc-callback"
+              ];
+            };
+            OpenCloudDesktop = {
+              name = "OpenCloud Desktop";
+              inherit icon;
+              isPublic = true;
+              allowedGroups = [
+                "user"
+                "admin"
+              ];
+              refreshTokenDurationMinutes = 525600;
+              callbackURLs = [
+                "http://127.0.0.1"
+                "http://localhost"
+              ];
+            };
+            OpenCloudAndroid = {
+              name = "OpenCloud Android";
+              inherit icon;
+              isPublic = true;
+              allowedGroups = [
+                "user"
+                "admin"
+              ];
+              refreshTokenDurationMinutes = 525600;
+              callbackURLs = [ "oc://android.opencloud.eu" ];
+            };
+            OpenCloudIOS = {
+              name = "OpenCloud iOS";
+              inherit icon;
+              isPublic = true;
+              allowedGroups = [
+                "user"
+                "admin"
+              ];
+              refreshTokenDurationMinutes = 525600;
+              callbackURLs = [ "oc://ios.opencloud.eu" ];
+            };
+          };
 
           services.tika = {
             enable = true;

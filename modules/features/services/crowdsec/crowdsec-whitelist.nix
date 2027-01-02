@@ -66,6 +66,16 @@
               ];
             };
           }
+          {
+            name = "nixfiles/netbird-403-whitelist";
+            description = "netbird clients retry grpc calls and collect 403s while the traefik bouncer blocks because crowdsec restarts";
+            whitelist = {
+              reason = "netbird client retries are not brute force";
+              expression = [
+                "evt.Overflow.Alert.Scenario == 'LePresidente/http-generic-403-bf' && all(evt.Overflow.Alert.Events, {.GetMeta('target_fqdn') == 'nb.${nixfiles.domains.public}' && (.GetMeta('http_path') startsWith '/signalexchange.SignalExchange/' || .GetMeta('http_path') startsWith '/management.ManagementService/')})"
+              ];
+            };
+          }
         ];
       };
     };

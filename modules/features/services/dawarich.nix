@@ -5,6 +5,7 @@ let
   listenAddress = "127.0.0.1";
   listenPort = 17190;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
+  icon = "sh-dawarich";
 in
 {
   nixfiles.features.dawarich = {
@@ -14,7 +15,7 @@ in
           {
             "Dawarich" = {
               href = "https://${localHost}";
-              icon = "sh-dawarich";
+              inherit icon;
               description = "location history, gps";
               siteMonitor = listenUrl;
             };
@@ -51,6 +52,7 @@ in
           files."oidc-env".restartUnits = [
             "dawarich-web.service"
             "dawarich-sidekiq-all.service"
+            "pocket-id-provision.service"
           ];
           runtimeInputs = [
             pkgs.openssl
@@ -85,6 +87,19 @@ in
             ];
           }
         ];
+
+        local.pocket-id.clients.dawarich = {
+          name = "Dawarich";
+          launchURL = "https://${localHost}";
+          inherit icon;
+          allowedGroups = [
+            "user"
+            "admin"
+          ];
+          callbackURLs = [ "https://${localHost}/users/auth/openid_connect/callback" ];
+          secretFile = config.clan.core.vars.generators.dawarich.files."oidc-env".path;
+          secretEnvKey = "OIDC_CLIENT_SECRET";
+        };
 
         clan.core.vars.generators.smtp.files."smtp-env".restartUnits = [
           "dawarich-web.service"

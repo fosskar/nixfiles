@@ -5,6 +5,7 @@ let
   listenAddress = "127.0.0.1";
   listenPort = 13378;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
+  icon = "sh-audiobookshelf";
 in
 {
   nixfiles.features.arr-stack.audiobookshelf = {
@@ -14,7 +15,7 @@ in
           {
             "Audiobookshelf" = {
               href = "https://${localHost}";
-              icon = "sh-audiobookshelf";
+              inherit icon;
               description = "audiobooks, podcasts";
               siteMonitor = listenUrl;
             };
@@ -52,8 +53,8 @@ in
               group = "authelia-main";
               restartUnits = [ "authelia-main.service" ];
             };
-            # pasted into web UI (stored in db); retrieve via `clan vars get`
-            files."oauth-client-secret".deploy = false;
+            # also pasted into web UI (stored in db); deployed for pocket-id-provision
+            files."oauth-client-secret".restartUnits = [ "pocket-id-provision.service" ];
             runtimeInputs = [
               pkgs.pwgen
               pkgs.authelia
@@ -89,6 +90,23 @@ in
               ];
             }
           ];
+
+          local.pocket-id.clients.${serviceName} = {
+            name = "Audiobookshelf";
+            launchURL = "https://${localHost}/audiobookshelf";
+            inherit icon;
+            allowedGroups = [
+              "media"
+              "user"
+              "admin"
+            ];
+            callbackURLs = [
+              "https://${localHost}/audiobookshelf/auth/openid/callback"
+              "https://${localHost}/audiobookshelf/auth/openid/mobile-redirect"
+              "audiobookshelf://oauth"
+            ];
+            secretFile = config.clan.core.vars.generators.audiobookshelf.files."oauth-client-secret".path;
+          };
 
           services.audiobookshelf = {
             enable = true;

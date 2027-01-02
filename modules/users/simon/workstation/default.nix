@@ -13,6 +13,7 @@
       hex = true;
       mpv = true;
       nix-index = true;
+      opencloud-desktop = true;
       proton = true;
       qt = true;
       radicle.client.lazy = true;

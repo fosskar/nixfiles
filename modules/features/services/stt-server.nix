@@ -45,6 +45,7 @@ in
       }:
       let
         server = cudaPkgs.writers.writePython3Bin "stt-server" {
+          flakeIgnore = [ "E501" ];
           libraries = [
             cudaPkgs.python3Packages.faster-whisper
             cudaPkgs.python3Packages.fastapi

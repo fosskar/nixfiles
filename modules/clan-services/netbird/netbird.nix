@@ -1,6 +1,7 @@
 { nixfiles, ... }:
 let
   nbDomain = "nb.${nixfiles.domains.public}";
+  icon = "sh-netbird";
 in
 {
   nixfiles.exports.homepage = [
@@ -9,7 +10,7 @@ in
         {
           "NetBird" = {
             href = "https://${nbDomain}";
-            icon = "sh-netbird";
+            inherit icon;
             description = "vpn, mesh";
             siteMonitor = "https://${nbDomain}";
           };
@@ -91,6 +92,30 @@ in
             claims_policy = "netbird";
           }
         ];
+      }
+    )
+  ];
+
+  nixfiles.exports.pocket-id = [
+    (
+      { config, ... }:
+      {
+        clan.core.vars.generators.netbird-oidc.files."client-secret".restartUnits = [
+          "pocket-id-provision.service"
+        ];
+
+        local.pocket-id.clients.netbird = {
+          name = "NetBird";
+          launchURL = "https://${nbDomain}";
+          inherit icon;
+          allowedGroups = [
+            "user"
+            "admin"
+          ];
+          callbackURLs = [ "https://${nbDomain}/oauth2/callback" ];
+          logoutCallbackURLs = [ "https://${nbDomain}/oauth2/logout/callback" ];
+          secretFile = config.clan.core.vars.generators.netbird-oidc.files."client-secret".path;
+        };
       }
     )
   ];

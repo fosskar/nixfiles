@@ -5,6 +5,7 @@ let
   listenAddress = "127.0.0.1";
   listenPort = 3030;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
+  icon = "sh-readmeabook";
 in
 {
   nixfiles.features.arr-stack.readmeabook = {
@@ -14,7 +15,7 @@ in
           {
             "ReadMeABook" = {
               href = "https://${localHost}";
-              icon = "sh-audiobookshelf";
+              inherit icon;
               description = "audiobook requests (audible)";
               siteMonitor = listenUrl;
             };
@@ -209,7 +210,10 @@ in
                 group = "authelia-main";
                 restartUnits = [ "authelia-main.service" ];
               };
-              "oauth-client-secret".restartUnits = [ "readmeabook-sync.service" ];
+              "oauth-client-secret".restartUnits = [
+                "readmeabook-sync.service"
+                "pocket-id-provision.service"
+              ];
               "env" = {
                 owner = "readmeabook";
                 group = "readmeabook";
@@ -263,6 +267,18 @@ in
               claims_policy = "groups_in_id_token";
             }
           ];
+
+          local.pocket-id.clients.${serviceName} = {
+            name = "ReadMeABook";
+            launchURL = "https://${localHost}";
+            inherit icon;
+            allowedGroups = [
+              "user"
+              "admin"
+            ];
+            callbackURLs = [ "https://${localHost}/api/auth/oidc/callback" ];
+            secretFile = generator.files."oauth-client-secret".path;
+          };
 
           users.users.readmeabook = {
             isSystemUser = true;

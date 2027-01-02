@@ -5,6 +5,7 @@ let
   listenAddress = "127.0.0.1";
   listenPort = 8787;
   listenUrl = "http://${listenAddress}:${toString listenPort}";
+  icon = "sh-miniflux-light";
 in
 {
   nixfiles.features.miniflux = {
@@ -14,7 +15,7 @@ in
           {
             "Miniflux" = {
               href = "https://${localHost}";
-              icon = "sh-miniflux-light";
+              inherit icon;
               description = "rss, feeds, news";
               siteMonitor = listenUrl;
             };
@@ -49,7 +50,7 @@ in
               restartUnits = [ "authelia-main.service" ];
             };
             "oauth-client-secret".deploy = false;
-            "credentials" = { };
+            "credentials".restartUnits = [ "pocket-id-provision.service" ];
           };
 
           runtimeInputs = [
@@ -89,6 +90,19 @@ in
             ];
           }
         ];
+
+        local.pocket-id.clients.miniflux = {
+          name = "Miniflux";
+          launchURL = "https://${localHost}";
+          inherit icon;
+          allowedGroups = [
+            "user"
+            "admin"
+          ];
+          callbackURLs = [ "https://${localHost}/oauth2/oidc/callback" ];
+          secretFile = config.clan.core.vars.generators.miniflux.files."credentials".path;
+          secretEnvKey = "OAUTH2_CLIENT_SECRET";
+        };
 
         services.miniflux = {
           enable = true;

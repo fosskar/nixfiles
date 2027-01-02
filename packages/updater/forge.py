@@ -275,6 +275,7 @@ class Github(Forge):
                       nodes {
                         __typename
                         ... on CheckRun { name status conclusion databaseId }
+                        ... on StatusContext { context state createdAt }
                       }
                     }
                   }

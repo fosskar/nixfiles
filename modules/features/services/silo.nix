@@ -3,6 +3,7 @@ let
   localHost = "media.${nixfiles.domains.local}";
   listenPort = 8190;
   listenUrl = "http://127.0.0.1:${toString listenPort}";
+  icon = "sh-silo-media-server";
   transcodePort = 8190;
   transcodeNodeName = "nixworker";
   # libass needs fontconfig + noto fonts for subtitle burn-in
@@ -35,7 +36,7 @@ in
           {
             "Silo" = {
               href = "https://${localHost}";
-              icon = "https://${localHost}/web-app-icon-192.png";
+              inherit icon;
               description = "movies, series, media";
               siteMonitor = "${listenUrl}/api/v1/ready";
             };
@@ -419,7 +420,10 @@ in
                 group = "authelia-main";
                 restartUnits = [ "authelia-main.service" ];
               };
-              "oauth-client-secret".restartUnits = [ "silo.service" ];
+              "oauth-client-secret".restartUnits = [
+                "silo.service"
+                "pocket-id-provision.service"
+              ];
             };
 
             runtimeInputs = [
@@ -451,6 +455,19 @@ in
               ];
             }
           ];
+
+          local.pocket-id.clients.silo = {
+            name = "Silo";
+            launchURL = "https://${localHost}";
+            inherit icon;
+            allowedGroups = [
+              "media"
+              "user"
+              "admin"
+            ];
+            callbackURLs = [ "https://${localHost}/api/v2/auth/oauth/callback" ];
+            secretFile = generators.silo-oidc.files."oauth-client-secret".path;
+          };
 
           systemd.services.silo-sync = {
             description = "sync settings into silo";

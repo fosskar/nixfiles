@@ -74,6 +74,7 @@ in
           pythonImportsCheck = [ "omnivoice" ];
         };
         server = cudaPkgs.writers.writePython3Bin "tts-server" {
+          flakeIgnore = [ "E501" ];
           libraries = [
             omnivoice
             cudaPkgs.python3Packages.bitsandbytes
@@ -105,7 +106,8 @@ in
               TTS_MODEL = "k2-fsa/OmniVoice";
               # bf16 (~4.6 GiB) avoids 4-bit dequant overhead per diffusion step
               TTS_QUANTIZATION = "bf16";
-              TTS_NUM_STEPS = "20";
+              # 12 steps cuts diffusion latency for live voice
+              TTS_NUM_STEPS = "12";
               TTS_IDLE_SECONDS = "0";
               PYTORCH_CUDA_ALLOC_CONF = "expandable_segments:True";
               TTS_VOICES_DIR = "${stateDir}/voices";

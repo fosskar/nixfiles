@@ -55,6 +55,13 @@ def main() -> int:
     if len(sys.argv) < 2 or sys.argv[1] not in UPDATERS:
         sys.exit(f"usage: updater-effect {'|'.join(UPDATERS)} [updater args...]")
     name = sys.argv[1]
+    if name == "queue" and os.environ.get("NIXBOT_EVENT_KIND") == "pull_request_closed":
+        event_path = os.environ.get("NIXBOT_EVENT_JSON")
+        if event_path and Path(event_path).is_file():
+            event = json.loads(Path(event_path).read_text())
+            if (event.get("pullRequest") or {}).get("merged"):
+                print(":: merge-queue skipped (merged PR handled by push)")
+                return 0
     token = setup_env()
     if name in NEEDS_CHECKOUT:
         setup_checkout(Path.cwd(), token)

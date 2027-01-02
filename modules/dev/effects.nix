@@ -39,7 +39,7 @@
               secretsMap.git.type = "GitToken";
               effectScript = ''
                 set -euo pipefail
-                updater-effect queue --repo ${repo}
+                updater-effect queue --repo ${repo} --check nixbot/nix-eval --check nixbot/nix-build
               '';
             }
             // extra
@@ -79,6 +79,17 @@
 
         onEvent.pull_request.merge-queue = mkQueueEffect {
           when.branches = [ "main" ];
+        };
+
+        onEvent.pull_request_closed.merge-queue = mkQueueEffect {
+          when.branches = [ "main" ];
+        };
+
+        onEvent.build_finished.merge-queue = mkQueueEffect {
+          when = {
+            branches = [ "main" ];
+            status = [ "failed" ];
+          };
         };
 
         onSchedule.renovate = {

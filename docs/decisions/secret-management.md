@@ -1,6 +1,6 @@
 # secret-bunker-iroh over sops-nix and agenix
 
-this repo stores all runtime secrets in [secret-bunker-iroh](https://github.com/Mic92/secret-bunker-iroh) hosted on `nixbox`, wired into `clan vars` through a custom `secret-bunker` store backend ([`packages/clan-bunker-vars/`](../../packages/clan-bunker-vars/) and [`lib/secret-bunker.nix`](../../lib/secret-bunker.nix)). no encrypted secret files or `sops/` metadata live in git.
+this repo stores all runtime secrets in [secret-bunker-iroh](https://github.com/numtide/secret-bunker-iroh) hosted on `nixbox`, wired into `clan vars` through a custom `secret-bunker` store backend ([`packages/clan-bunker-vars/`](../../packages/clan-bunker-vars/) and [`lib/secret-bunker.nix`](../../lib/secret-bunker.nix)). no encrypted secret files or `sops/` metadata live in git.
 
 scope: how `clan vars` secrets are stored, synced to hosts, rotated, and recovered across the six-host fleet. public `vars/` (`secret = false`: ssh pubkeys, yggdrasil ips, tls certs, machine ids) remain in git because nixbot ci and local builds need them at eval time without bunker access.
 
@@ -58,7 +58,6 @@ the alternative considered alongside `secret-bunker-iroh` was dropping clan alto
 
 ## re-evaluate when
 
-- `secret-bunker-iroh` merges `systemd` into `main` (drop `/systemd` from the flake input url in [`flake.nix`](../../flake.nix)).
 - `iroh` or `secret-bunker-iroh` adds hardware-signer / `ssh-agent` support, or agent sandboxing on `nixworker` makes re-introducing yubikey/`phonetpm` protection on `client.key` worth the friction.
 - `clan-core` gains a first-party secret-bunker vars backend that can replace [`packages/clan-bunker-vars/`](../../packages/clan-bunker-vars/).
 
