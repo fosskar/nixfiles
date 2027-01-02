@@ -160,6 +160,8 @@ in
 
           customComponents = [
             pkgs.home-assistant-custom-components.auth_oidc
+            pkgs.home-assistant-custom-components.powercalc
+            pkgs.home-assistant-custom-components.waste_collection_schedule
           ];
 
           customLovelaceModules = [
@@ -176,6 +178,7 @@ in
 
           config = {
             default_config = { };
+            powercalc = { };
             # null keeps timezone UI-managed instead of locking general settings to server UTC
             homeassistant.time_zone = null;
             recorder = {
