@@ -8,25 +8,10 @@ let
 in
 {
   nixfiles.features.authelia = {
-    exports.homepage = [
-      {
-        "management" = [
-          {
-            "Authelia" = {
-              href = "https://${publicHost}";
-              icon = "sh-authelia";
-              description = "sso, login, 2fa";
-              siteMonitor = listenUrl;
-            };
-          }
-        ];
-      }
-    ];
-
     exports.gatus = [
       {
         name = "Authelia";
-        url = "https://${publicHost}";
+        url = "${listenUrl}/api/health";
         enabled = true;
         alerts = [ { type = "matrix"; } ];
         interval = "5m";
