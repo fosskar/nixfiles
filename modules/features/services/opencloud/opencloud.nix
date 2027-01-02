@@ -260,20 +260,12 @@ in
           services.tika = {
             enable = true;
             enableOcr = true;
-            configFile = pkgs.writeText "tika-config.xml" ''
-              <properties>
-                <parsers>
-                  <parser class="org.apache.tika.parser.DefaultParser">
-                    <parser-exclude class="org.apache.tika.parser.ocr.TesseractOCRParser"/>
-                  </parser>
-                  <parser class="org.apache.tika.parser.ocr.TesseractOCRParser">
-                    <params>
-                      <param name="language" type="string">deu+eng</param>
-                    </params>
-                  </parser>
-                </parsers>
-              </properties>
-            '';
+            configFile = (pkgs.formats.json { }).generate "tika-config.json" {
+              engines.tesseract.tesseract-ocr-parser.language = "deu+eng";
+              text-recognizers = [
+                { engine = "tesseract"; }
+              ];
+            };
             listenAddress = "127.0.0.1";
             port = 9998;
           };
