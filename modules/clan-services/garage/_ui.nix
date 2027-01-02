@@ -136,22 +136,14 @@ in
 
     clan.core.vars.generators.garage-ui = {
       files."oauth-client-secret".restartUnits = [ "pocket-id-provision.service" ];
-      files."oauth-client-secret-hash" = {
-        owner = "authelia-main";
-        group = "authelia-main";
-        restartUnits = [ "authelia-main.service" ];
-      };
       files."jwt-private-key" = { };
 
       runtimeInputs = [
         pkgs.pwgen
         pkgs.openssl
-        pkgs.authelia
       ];
       script = ''
-        SECRET=$(pwgen -s 64 1)
-        authelia crypto hash generate pbkdf2 --password "$SECRET" | tail -1 | cut -d' ' -f2 > "$out/oauth-client-secret-hash"
-        echo -n "$SECRET" > "$out/oauth-client-secret"
+        pwgen -s 64 1 | tr -d '\n' > "$out/oauth-client-secret"
         openssl genpkey -algorithm ED25519 -out "$out/jwt-private-key"
       '';
     };
@@ -185,25 +177,6 @@ in
     services.caddy.virtualHosts.${localHost}.extraConfig = ''
       reverse_proxy ${listenUrl}
     '';
-
-    # garage-ui does not send PKCE
-    services.authelia.instances.main.settings.identity_providers.oidc.clients = [
-      {
-        client_id = "garage-ui";
-        client_name = "Garage";
-        client_secret = "{{ secret \"${uiVars.files."oauth-client-secret-hash".path}\" }}";
-        consent_mode = "implicit";
-        authorization_policy = "admins";
-        redirect_uris = [ "https://${localHost}/auth/oidc/callback" ];
-        scopes = [
-          "openid"
-          "email"
-          "profile"
-          "groups"
-        ];
-        claims_policy = "groups_in_id_token";
-      }
-    ];
 
     local.pocket-id.clients.garage-ui = {
       name = "Garage";

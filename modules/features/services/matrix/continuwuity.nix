@@ -66,19 +66,9 @@ in
             "continuwuity.service"
             "pocket-id-provision.service"
           ];
-          files."oauth-client-secret-hash" = {
-            owner = "authelia-main";
-            group = "authelia-main";
-            restartUnits = [ "authelia-main.service" ];
-          };
-          runtimeInputs = [
-            pkgs.pwgen
-            pkgs.authelia
-          ];
+          runtimeInputs = [ pkgs.pwgen ];
           script = ''
-            SECRET=$(pwgen -s 64 1)
-            echo -n "$SECRET" > "$out/oauth-client-secret"
-            authelia crypto hash generate pbkdf2 --password "$SECRET" | tail -1 | cut -d' ' -f2 > "$out/oauth-client-secret-hash"
+            pwgen -s 64 1 | tr -d '\n' > "$out/oauth-client-secret"
           '';
         };
 
@@ -91,33 +81,6 @@ in
             printf '%s' "$TOKEN" > "$out/token"
             printf 'CONTINUWUITY_PROMETHEUS_METRICS_TOKEN=%s\n' "$TOKEN" > "$out/env"
           '';
-        };
-
-        services.authelia.instances.main.settings.identity_providers.oidc = {
-          # continuwuity reads claims only from id_token and never calls /userinfo
-          claims_policies.continuwuity.id_token = [
-            "name"
-            "preferred_username"
-          ];
-          clients = [
-            {
-              client_id = "continuwuity";
-              client_name = "Continuwuity";
-              client_secret = "{{ secret \"${
-                config.clan.core.vars.generators.continuwuity-oidc.files."oauth-client-secret-hash".path
-              }\" }}";
-              consent_mode = "implicit";
-              authorization_policy = "users";
-              claims_policy = "continuwuity";
-              require_pkce = true;
-              pkce_challenge_method = "S256";
-              redirect_uris = [ "https://${publicHost}/_continuwuity/oidc/complete" ];
-              scopes = [
-                "openid"
-                "profile"
-              ];
-            }
-          ];
         };
 
         local.pocket-id.clients.continuwuity = {

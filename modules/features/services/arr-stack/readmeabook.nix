@@ -205,11 +205,6 @@ in
         config = {
           clan.core.vars.generators.readmeabook = {
             files = {
-              "oauth-client-secret-hash" = {
-                owner = "authelia-main";
-                group = "authelia-main";
-                restartUnits = [ "authelia-main.service" ];
-              };
               "oauth-client-secret".restartUnits = [
                 "readmeabook-sync.service"
                 "pocket-id-provision.service"
@@ -223,12 +218,9 @@ in
             runtimeInputs = [
               pkgs.pwgen
               pkgs.openssl
-              pkgs.authelia
             ];
             script = ''
-              SECRET=$(pwgen -s 64 1)
-              authelia crypto hash generate pbkdf2 --password "$SECRET" | tail -1 | cut -d' ' -f2 > "$out/oauth-client-secret-hash"
-              echo -n "$SECRET" > "$out/oauth-client-secret"
+              pwgen -s 64 1 | tr -d '\n' > "$out/oauth-client-secret"
 
               {
                 echo "CONFIG_ENCRYPTION_KEY=$(openssl rand -hex 32)"
@@ -246,26 +238,6 @@ in
           ];
           clan.core.vars.generators.weaver-api.files.api-key.restartUnits = [
             "readmeabook-sync.service"
-          ];
-
-          services.authelia.instances.main.settings.identity_providers.oidc.clients = [
-            {
-              client_id = serviceName;
-              client_name = "ReadMeABook";
-              client_secret = "{{ secret \"${generator.files."oauth-client-secret-hash".path}\" }}";
-              consent_mode = "implicit";
-              authorization_policy = "users";
-              require_pkce = true;
-              pkce_challenge_method = "S256";
-              redirect_uris = [ "https://${localHost}/api/auth/oidc/callback" ];
-              scopes = [
-                "openid"
-                "profile"
-                "email"
-                "groups"
-              ];
-              claims_policy = "groups_in_id_token";
-            }
           ];
 
           local.pocket-id.clients.${serviceName} = {

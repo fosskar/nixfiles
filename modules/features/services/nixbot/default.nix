@@ -32,7 +32,7 @@ in
       }
     ];
 
-    exports.authelia = _host: [
+    exports.pocket-id = _host: [
       (
         {
           config,
@@ -40,56 +40,15 @@ in
           ...
         }:
         {
-          # shared with nixbot; hash owned by authelia for {{ secret }}
+          # shared with nixbot
           clan.core.vars.generators.nixbot-oidc = {
             share = true;
-            files."oauth-client-secret" = { };
-            files."oauth-client-secret-hash" = {
-              owner = "authelia-main";
-              group = "authelia-main";
-              restartUnits = [ "authelia-main.service" ];
-            };
-            runtimeInputs = [
-              pkgs.pwgen
-              pkgs.authelia
-            ];
+            files."oauth-client-secret".restartUnits = [ "pocket-id-provision.service" ];
+            runtimeInputs = [ pkgs.pwgen ];
             script = ''
-              SECRET=$(pwgen -s 64 1)
-              echo -n "$SECRET" > "$out/oauth-client-secret"
-              authelia crypto hash generate pbkdf2 --password "$SECRET" | tail -1 | cut -d' ' -f2 > "$out/oauth-client-secret-hash"
+              pwgen -s 64 1 | tr -d '\n' > "$out/oauth-client-secret"
             '';
           };
-
-          services.authelia.instances.main.settings.identity_providers.oidc.clients = [
-            {
-              client_id = "nixbot";
-              client_name = "Nixbot";
-              client_secret = "{{ secret \"${
-                config.clan.core.vars.generators.nixbot-oidc.files."oauth-client-secret-hash".path
-              }\" }}";
-              consent_mode = "implicit";
-              authorization_policy = "users";
-              # nixbot sends no PKCE (auth.py has no code_challenge)
-              redirect_uris = [ "https://${publicHost}/auth/oidc/callback" ];
-              scopes = [
-                "openid"
-                "email"
-                "profile"
-                "groups"
-              ];
-            }
-          ];
-        }
-      )
-    ];
-
-    exports.pocket-id = _host: [
-      (
-        { config, ... }:
-        {
-          clan.core.vars.generators.nixbot-oidc.files."oauth-client-secret".restartUnits = [
-            "pocket-id-provision.service"
-          ];
 
           local.pocket-id.clients.nixbot = {
             name = "Nixbot";
@@ -143,19 +102,13 @@ in
               ${pkgs.openssl}/bin/openssl rand -hex 32 | tr -d '\n' >$out/webhook-secret
             '';
           };
-          # shared with exports.authelia; clan requires identical file sets on all definers
+          # shared with exports.pocket-id; clan requires identical file sets on all definers
           clan.core.vars.generators.nixbot-oidc = {
             share = true;
             files."oauth-client-secret".restartUnits = [ "nixbot.service" ];
-            files."oauth-client-secret-hash" = { };
-            runtimeInputs = [
-              pkgs.pwgen
-              pkgs.authelia
-            ];
+            runtimeInputs = [ pkgs.pwgen ];
             script = ''
-              SECRET=$(pwgen -s 64 1)
-              echo -n "$SECRET" > "$out/oauth-client-secret"
-              authelia crypto hash generate pbkdf2 --password "$SECRET" | tail -1 | cut -d' ' -f2 > "$out/oauth-client-secret-hash"
+              pwgen -s 64 1 | tr -d '\n' > "$out/oauth-client-secret"
             '';
           };
 

@@ -27,7 +27,7 @@
           { lib, ... }:
           {
             options = {
-              webapp.enable = lib.mkEnableOption "the Hermes webapp at https://<instance>.<local domain>, behind authelia oidc";
+              webapp.enable = lib.mkEnableOption "the Hermes webapp at https://<instance>.<local domain>, behind pocket-id oidc";
 
               mcp.allow = lib.mkOption {
                 type = lib.types.listOf lib.types.str;
@@ -412,55 +412,6 @@
                   services.caddy.virtualHosts.${webHost}.extraConfig = lib.mkIf settings.webapp.enable ''
                     reverse_proxy ${sandbox.ip}:${toString webappPort}
                   '';
-
-                  # restrict login to group:<instanceName> since any user owns the agent
-                  services.authelia.instances.main.settings.identity_providers.oidc.authorization_policies.${oidcClientId} =
-                    lib.mkIf settings.webapp.enable {
-                      default_policy = "deny";
-                      rules = [
-                        {
-                          policy = "two_factor";
-                          subject = [ "group:${instanceName}" ];
-                        }
-                      ];
-                    };
-
-                  # rotating refresh tokens mean 1w only expires idle sessions
-                  services.authelia.instances.main.settings.identity_providers.oidc.lifespans.custom.${oidcClientId} =
-                    lib.mkIf settings.webapp.enable
-                      {
-                        refresh_token = "1w";
-                      };
-
-                  services.authelia.instances.main.settings.identity_providers.oidc.clients =
-                    lib.mkIf settings.webapp.enable
-                      [
-                        {
-                          client_id = oidcClientId;
-                          client_name = "Hermes ${instanceName}";
-                          public = true;
-                          # offline_access requires explicit/pre-configured consent on new authorization
-                          consent_mode = "pre-configured";
-                          pre_configured_consent_duration = "1y";
-                          authorization_policy = oidcClientId;
-                          redirect_uris = [ "https://${webHost}/auth/callback" ];
-                          scopes = [
-                            "openid"
-                            "profile"
-                            "email"
-                            "offline_access"
-                          ];
-                          require_pkce = true;
-                          pkce_challenge_method = "S256";
-                          response_types = [ "code" ];
-                          grant_types = [
-                            "authorization_code"
-                            "refresh_token"
-                          ];
-                          lifespan = oidcClientId;
-                          token_endpoint_auth_method = "none";
-                        }
-                      ];
 
                   local.pocket-id.groups = lib.mkIf settings.webapp.enable {
                     ${instanceName}.friendlyName = "Hermes ${instanceName}";

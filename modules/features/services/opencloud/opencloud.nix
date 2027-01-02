@@ -59,32 +59,6 @@ in
 
         settingsFormat = pkgs.formats.yaml { };
 
-        commonClientConfig = {
-          public = true;
-          # offline_access requires explicit consent on new authorization, not token refresh.
-          consent_mode = "pre-configured";
-          pre_configured_consent_duration = "1y";
-          # extend refresh-token lifespan (default 90m) for idle native clients
-          lifespan = "opencloud";
-          authorization_policy = "users";
-          claims_policy = "groups_in_id_token";
-          require_pkce = true;
-          pkce_challenge_method = "S256";
-          scopes = [
-            "openid"
-            "profile"
-            "email"
-            "groups"
-            "offline_access"
-          ];
-          response_types = [ "code" ];
-          grant_types = [
-            "authorization_code"
-            "refresh_token"
-          ];
-          token_endpoint_auth_method = "none";
-        };
-
         # merged into upstream CSP defaults (lists concatenated), so only additions are listed
         cspConfig = {
           directives = {
@@ -147,59 +121,6 @@ in
                 "$password" "$password" "$service_account_id" "$service_account_secret" > "$out/envfile"
             '';
           };
-
-          services.authelia.instances.main.settings.identity_providers.oidc.lifespans.custom.opencloud.refresh_token =
-            "1y";
-
-          services.authelia.instances.main.settings.identity_providers.oidc.clients = [
-            (
-              commonClientConfig
-              // {
-                client_id = "OpenCloudWeb";
-                client_name = "OpenCloud Web";
-                scopes = [
-                  "openid"
-                  "profile"
-                  "email"
-                  "groups"
-                ];
-                grant_types = [ "authorization_code" ];
-                redirect_uris = [
-                  "https://${localHost}/"
-                  "https://${localHost}/oidc-callback.html"
-                  "https://${localHost}/oidc-silent-redirect.html"
-                  "https://${localHost}/web-oidc-callback"
-                ];
-              }
-            )
-            (
-              commonClientConfig
-              // {
-                client_id = "OpenCloudDesktop";
-                client_name = "OpenCloud Desktop";
-                redirect_uris = [
-                  "http://127.0.0.1"
-                  "http://localhost"
-                ];
-              }
-            )
-            (
-              commonClientConfig
-              // {
-                client_id = "OpenCloudAndroid";
-                client_name = "OpenCloud Android";
-                redirect_uris = [ "oc://android.opencloud.eu" ];
-              }
-            )
-            (
-              commonClientConfig
-              // {
-                client_id = "OpenCloudIOS";
-                client_name = "OpenCloud iOS";
-                redirect_uris = [ "oc://ios.opencloud.eu" ];
-              }
-            )
-          ];
 
           local.pocket-id.clients = {
             OpenCloudWeb = {
@@ -324,7 +245,7 @@ in
 
               OC_OIDC_ISSUER = oidcIssuerUrl;
               WEB_ASSET_APPS_PATH = "${webApps}";
-              # idp: authelia; ocm: no federation partners
+              # idp: pocket-id; ocm: no federation partners
               OC_EXCLUDE_RUN_SERVICES = "idp,ocm";
               OC_ADD_RUN_SERVICES = lib.concatStringsSep "," (
                 [

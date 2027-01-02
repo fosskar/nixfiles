@@ -64,26 +64,6 @@ in
           APPS_VAULT_OAUTH_GROUPS = "admin";
         };
 
-        services.authelia.instances.main.settings.identity_providers.oidc.clients = [
-          {
-            client_id = "vaultwarden";
-            client_name = "Vaultwarden";
-            client_secret = "{{ secret \"${
-              config.clan.core.vars.generators.vaultwarden.files."oauth-client-secret-hash".path
-            }\" }}";
-            consent_mode = "implicit";
-            authorization_policy = "users";
-            require_pkce = true;
-            pkce_challenge_method = "S256";
-            redirect_uris = [ "https://${localHost}/identity/connect/oidc-signin" ];
-            scopes = [
-              "openid"
-              "profile"
-              "email"
-            ];
-          }
-        ];
-
         local.pocket-id.clients.vaultwarden = {
           name = "Vaultwarden";
           launchURL = "https://${localHost}";
@@ -99,11 +79,6 @@ in
 
         clan.core.vars.generators.vaultwarden = {
           files = {
-            "oauth-client-secret-hash" = {
-              owner = "authelia-main";
-              group = "authelia-main";
-              restartUnits = [ "authelia-main.service" ];
-            };
             "admin-token".deploy = false;
             "sso.env".restartUnits = [
               "vaultwarden.service"
@@ -113,12 +88,10 @@ in
 
           runtimeInputs = [
             pkgs.pwgen
-            pkgs.authelia
             pkgs.libargon2
           ];
           script = ''
             SECRET=$(pwgen -s 64 1)
-            authelia crypto hash generate pbkdf2 --password "$SECRET" | tail -1 | cut -d' ' -f2 > "$out/oauth-client-secret-hash"
 
             ADMIN=$(pwgen -s 48 1)
             echo -n "$ADMIN" > "$out/admin-token"

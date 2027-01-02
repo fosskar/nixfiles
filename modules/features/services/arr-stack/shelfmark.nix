@@ -50,23 +50,13 @@ in
       {
         config = {
           clan.core.vars.generators.shelfmark = {
-            files."oauth-client-secret-hash" = {
-              owner = "authelia-main";
-              group = "authelia-main";
-              restartUnits = [ "authelia-main.service" ];
-            };
             files."oauth-client-secret".restartUnits = [
               "shelfmark.service"
               "pocket-id-provision.service"
             ];
-            runtimeInputs = [
-              pkgs.pwgen
-              pkgs.authelia
-            ];
+            runtimeInputs = [ pkgs.pwgen ];
             script = ''
-              SECRET=$(pwgen -s 64 1)
-              authelia crypto hash generate pbkdf2 --password "$SECRET" | tail -1 | cut -d' ' -f2 > "$out/oauth-client-secret-hash"
-              echo -n "$SECRET" > "$out/oauth-client-secret"
+              pwgen -s 64 1 | tr -d '\n' > "$out/oauth-client-secret"
             '';
           };
 
@@ -89,26 +79,6 @@ in
           };
 
           clan.core.vars.generators.audiobookshelf-api.files.api-key.restartUnits = [ "shelfmark.service" ];
-
-          services.authelia.instances.main.settings.identity_providers.oidc.clients = [
-            {
-              client_id = serviceName;
-              client_name = "Shelfmark";
-              client_secret = "{{ secret \"${generator.files."oauth-client-secret-hash".path}\" }}";
-              consent_mode = "implicit";
-              authorization_policy = "users";
-              require_pkce = true;
-              pkce_challenge_method = "S256";
-              redirect_uris = [ "https://${localHost}/api/auth/oidc/callback" ];
-              scopes = [
-                "openid"
-                "profile"
-                "email"
-                "groups"
-              ];
-              claims_policy = "groups_in_id_token";
-            }
-          ];
 
           local.pocket-id.clients.${serviceName} = {
             name = "Shelfmark";

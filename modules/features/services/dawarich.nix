@@ -44,11 +44,6 @@ in
       {
         clan.core.vars.generators.dawarich = {
           files."secret-key-base".restartUnits = [ "dawarich-init-credentials.service" ];
-          files."oauth-client-secret-hash" = {
-            owner = "authelia-main";
-            group = "authelia-main";
-            restartUnits = [ "authelia-main.service" ];
-          };
           files."oidc-env".restartUnits = [
             "dawarich-web.service"
             "dawarich-sidekiq-all.service"
@@ -57,36 +52,14 @@ in
           runtimeInputs = [
             pkgs.openssl
             pkgs.pwgen
-            pkgs.authelia
           ];
           script = ''
             openssl rand -hex 64 | tr -d '\n' > "$out/secret-key-base"
 
             SECRET=$(pwgen -s 64 1)
-            authelia crypto hash generate pbkdf2 --password "$SECRET" | tail -1 | cut -d' ' -f2 > "$out/oauth-client-secret-hash"
             echo "OIDC_CLIENT_SECRET=$SECRET" > "$out/oidc-env"
           '';
         };
-
-        services.authelia.instances.main.settings.identity_providers.oidc.clients = [
-          {
-            client_id = "dawarich";
-            client_name = "Dawarich";
-            client_secret = "{{ secret \"${
-              config.clan.core.vars.generators.dawarich.files."oauth-client-secret-hash".path
-            }\" }}";
-            consent_mode = "implicit";
-            authorization_policy = "users";
-            require_pkce = true;
-            pkce_challenge_method = "S256";
-            redirect_uris = [ "https://${localHost}/users/auth/openid_connect/callback" ];
-            scopes = [
-              "openid"
-              "profile"
-              "email"
-            ];
-          }
-        ];
 
         local.pocket-id.clients.dawarich = {
           name = "Dawarich";

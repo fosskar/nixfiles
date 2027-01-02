@@ -51,45 +51,12 @@ in
       {
         config = {
           clan.core.vars.generators.droppedneedle = {
-            files = {
-              # also pasted into web UI (stored in db); deployed for pocket-id-provision
-              "oidc-client-secret".restartUnits = [ "pocket-id-provision.service" ];
-              "oidc-client-secret-hash" = {
-                owner = "authelia-main";
-                group = "authelia-main";
-                restartUnits = [ "authelia-main.service" ];
-              };
-            };
-            runtimeInputs = [
-              pkgs.pwgen
-              pkgs.authelia
-            ];
+            files."oidc-client-secret".restartUnits = [ "pocket-id-provision.service" ];
+            runtimeInputs = [ pkgs.pwgen ];
             script = ''
               pwgen -s 64 1 | tr -d '\n' > "$out/oidc-client-secret"
-              authelia crypto hash generate pbkdf2 --password "$(cat "$out/oidc-client-secret")" | tail -1 | cut -d' ' -f2 > "$out/oidc-client-secret-hash"
             '';
           };
-
-          services.authelia.instances.main.settings.identity_providers.oidc.clients = [
-            {
-              client_id = serviceName;
-              client_name = "DroppedNeedle";
-              client_secret = "{{ secret \"${
-                config.clan.core.vars.generators.droppedneedle.files."oidc-client-secret-hash".path
-              }\" }}";
-              consent_mode = "implicit";
-              authorization_policy = "users";
-              require_pkce = true;
-              pkce_challenge_method = "S256";
-              redirect_uris = [ oidcRedirectUri ];
-              scopes = [
-                "openid"
-                "profile"
-                "email"
-              ];
-              token_endpoint_auth_method = "client_secret_post";
-            }
-          ];
 
           local.pocket-id.clients.${serviceName} = {
             name = "DroppedNeedle";

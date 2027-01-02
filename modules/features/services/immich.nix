@@ -50,62 +50,16 @@ in
       in
       {
         clan.core.vars.generators.immich = {
-          files = {
-            "oauth-client-secret-hash" = {
-              owner = "authelia-main";
-              group = "authelia-main";
-              restartUnits = [ "authelia-main.service" ];
-            };
-            "oauth-client-secret" = {
-              owner = "immich";
-              group = "immich";
-              restartUnits = [ "pocket-id-provision.service" ];
-            };
+          files."oauth-client-secret" = {
+            owner = "immich";
+            group = "immich";
+            restartUnits = [ "pocket-id-provision.service" ];
           };
 
-          runtimeInputs = [
-            pkgs.pwgen
-            pkgs.authelia
-          ];
+          runtimeInputs = [ pkgs.pwgen ];
           script = ''
-            SECRET=$(pwgen -s 64 1)
-            authelia crypto hash generate pbkdf2 --password "$SECRET" | tail -1 | cut -d' ' -f2 > "$out/oauth-client-secret-hash"
-            echo -n "$SECRET" > "$out/oauth-client-secret"
+            pwgen -s 64 1 | tr -d '\n' > "$out/oauth-client-secret"
           '';
-        };
-
-        services.authelia.instances.main.settings = {
-          definitions.user_attributes.immich_role.expression = ''"admin" in groups ? "admin" : "user"'';
-          identity_providers.oidc.claims_policies.immich_policy.custom_claims.immich_role.attribute =
-            "immich_role";
-          identity_providers.oidc.clients = [
-            {
-              client_id = "immich";
-              client_name = "Immich";
-              client_secret = "{{ secret \"${
-                config.clan.core.vars.generators.immich.files."oauth-client-secret-hash".path
-              }\" }}";
-              consent_mode = "implicit";
-              authorization_policy = "users";
-              require_pkce = true;
-              pkce_challenge_method = "S256";
-              token_endpoint_auth_method = "client_secret_post";
-              redirect_uris = [
-                "https://${localHost}/auth/login"
-                "https://${localHost}/user-settings"
-                "https://${publicHost}/auth/login"
-                "https://${publicHost}/user-settings"
-                "app.immich:///oauth-callback"
-              ];
-              scopes = [
-                "openid"
-                "profile"
-                "email"
-                "groups"
-              ];
-              claims_policy = "immich_policy";
-            }
-          ];
         };
 
         local.pocket-id.groups = {

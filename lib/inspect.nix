@@ -318,11 +318,11 @@ let
 
   # channels whose collectors run wherever the same-named feature is active
   collectorChannels = [
-    "authelia"
     "caddy"
     "gatus"
     "grafana"
     "homepage"
+    "pocket-id"
   ];
   exportHubs = filter (h: any (c: elem c activeNames.${h}) collectorChannels) (attrNames osHosts);
 

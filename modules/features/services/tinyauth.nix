@@ -32,47 +32,16 @@ in
       in
       {
         clan.core.vars.generators.tinyauth = {
-          files = {
-            "oauth-client-secret".restartUnits = [
-              "tinyauth.service"
-              "pocket-id-provision.service"
-            ];
-            "oauth-client-secret-hash" = {
-              owner = "authelia-main";
-              group = "authelia-main";
-              restartUnits = [ "authelia-main.service" ];
-            };
-          };
-
-          runtimeInputs = [
-            pkgs.pwgen
-            pkgs.authelia
+          files."oauth-client-secret".restartUnits = [
+            "tinyauth.service"
+            "pocket-id-provision.service"
           ];
+
+          runtimeInputs = [ pkgs.pwgen ];
           script = ''
-            SECRET=$(pwgen -s 64 1)
-            authelia crypto hash generate pbkdf2 --password "$SECRET" | tail -1 | cut -d' ' -f2 > "$out/oauth-client-secret-hash"
-            echo -n "$SECRET" > "$out/oauth-client-secret"
+            pwgen -s 64 1 | tr -d '\n' > "$out/oauth-client-secret"
           '';
         };
-
-        services.authelia.instances.main.settings.identity_providers.oidc.clients = [
-          {
-            client_id = "tinyauth";
-            client_name = "Tinyauth";
-            client_secret = "{{ secret \"${vars.files."oauth-client-secret-hash".path}\" }}";
-            consent_mode = "implicit";
-            authorization_policy = "users";
-            require_pkce = true;
-            pkce_challenge_method = "S256";
-            redirect_uris = [ "https://${localHost}/api/oauth/callback/authelia" ];
-            scopes = [
-              "openid"
-              "profile"
-              "email"
-              "groups"
-            ];
-          }
-        ];
 
         local.pocket-id.clients.tinyauth = {
           name = "Tinyauth";

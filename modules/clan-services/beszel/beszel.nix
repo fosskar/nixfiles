@@ -423,19 +423,9 @@
                     "pocket-id-provision.service"
                     "beszel-reconcile.service"
                   ];
-                  files."oauth-client-secret-hash" = {
-                    owner = "authelia-main";
-                    group = "authelia-main";
-                    restartUnits = [ "authelia-main.service" ];
-                  };
-                  runtimeInputs = [
-                    pkgs.pwgen
-                    pkgs.authelia
-                  ];
+                  runtimeInputs = [ pkgs.pwgen ];
                   script = ''
-                    secret=$(pwgen -s 64 1)
-                    authelia crypto hash generate pbkdf2 --password "$secret" | tail -1 | cut -d' ' -f2 > "$out/oauth-client-secret-hash"
-                    echo -n "$secret" > "$out/oauth-client-secret"
+                    pwgen -s 64 1 | tr -d '\n' > "$out/oauth-client-secret"
                   '';
                 };
 
@@ -470,26 +460,6 @@
                     sqlite3 -nofollow /var/lib/private/beszel-hub/beszel_data/auxiliary.db ".backup '/var/backup/beszel-hub/auxiliary.db'"
                   '';
                 };
-
-                services.authelia.instances.main.settings.identity_providers.oidc.clients = [
-                  {
-                    client_id = "beszel";
-                    client_name = "Beszel";
-                    client_secret = "{{ secret \"${
-                      config.clan.core.vars.generators.beszel-oidc.files."oauth-client-secret-hash".path
-                    }\" }}";
-                    consent_mode = "implicit";
-                    authorization_policy = "admins";
-                    require_pkce = true;
-                    pkce_challenge_method = "S256";
-                    redirect_uris = [ "https://${beszelDomain}/api/oauth2-redirect" ];
-                    scopes = [
-                      "openid"
-                      "email"
-                      "profile"
-                    ];
-                  }
-                ];
 
                 local.pocket-id.clients.beszel = {
                   name = "Beszel";

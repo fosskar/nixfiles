@@ -112,7 +112,7 @@ home server (ryzen 7 5700x, 64gb, nvidia rtx pro 4000 blackwell sff, zfs)
 
 **infrastructure:** caddy for `*.nx3.eu`, postgresql, garage node, ups primary (eaton ellipse pro via nut)
 
-**auth:** pocket-id (sso, oidc provider on `auth.fosskar.eu`), with tinyauth handling forward-auth for `*.nx3.eu`; authelia + lldap remain running on `nixbox:9091` as a rollback safety net. [why](../docs/decisions/sso-stack.md)
+**auth:** pocket-id (sso, oidc provider on `auth.fosskar.eu`), with tinyauth handling forward-auth for `*.nx3.eu`. [why](../docs/decisions/sso-stack.md)
 
 **monitoring:** victoriametrics, victorialogs, grafana, telegraf, beszel hub, gatus, homepage
 

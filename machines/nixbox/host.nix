@@ -24,7 +24,6 @@
         };
       };
       arr-stack = true;
-      authelia = true;
       bentopdf = true;
       buzz-relay = true;
       caddy = true;
@@ -38,7 +37,6 @@
       kiwix = true;
       larapaper = true;
       llama-cpp = true;
-      lldap = true;
       matrix = {
         enable = true;
         alert-hook = true;

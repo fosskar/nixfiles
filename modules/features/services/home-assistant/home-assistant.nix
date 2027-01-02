@@ -41,40 +41,6 @@ in
       }
     ];
 
-    exports.authelia = [
-      {
-        services.authelia.instances.main.settings.identity_providers.oidc = {
-          claims_policies.home_assistant.id_token = [
-            "groups"
-            "preferred_username"
-            "name"
-          ];
-          clients = [
-            {
-              client_id = "home-assistant";
-              client_name = "Home Assistant";
-              public = true;
-              require_pkce = true;
-              pkce_challenge_method = "S256";
-              token_endpoint_auth_method = "none";
-              consent_mode = "implicit";
-              authorization_policy = "users";
-              claims_policy = "home_assistant";
-              redirect_uris = [
-                "https://${localHost}/auth/oidc/callback"
-                "https://${publicHost}/auth/oidc/callback"
-              ];
-              scopes = [
-                "openid"
-                "profile"
-                "groups"
-              ];
-            }
-          ];
-        };
-      }
-    ];
-
     exports.pocket-id = [
       {
         local.pocket-id.clients.home-assistant = {

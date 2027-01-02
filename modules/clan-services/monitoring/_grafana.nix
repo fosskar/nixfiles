@@ -53,51 +53,20 @@ in
         group = "grafana";
         restartUnits = [ "grafana.service" ];
       };
-      files."oauth-client-secret-hash" = {
-        owner = "authelia-main";
-        group = "authelia-main";
-        restartUnits = [ "authelia-main.service" ];
-      };
 
       runtimeInputs = [
         pkgs.pwgen
         pkgs.openssl
-        pkgs.authelia
       ];
       script = ''
         ADMIN_PASSWORD=$(openssl rand -hex 32)
         SECRET=$(pwgen -s 64 1)
         SECRET_KEY=$(openssl rand -hex 32)
         echo -n "$ADMIN_PASSWORD" > "$out/admin-password"
-        authelia crypto hash generate pbkdf2 --password "$SECRET" | tail -1 | cut -d' ' -f2 > "$out/oauth-client-secret-hash"
         echo -n "$SECRET" > "$out/oauth-client-secret"
         echo -n "$SECRET_KEY" > "$out/secret-key"
       '';
     };
-
-    services.authelia.instances.main.settings.identity_providers.oidc.clients = [
-      {
-        client_id = "grafana";
-        client_name = "Grafana";
-        client_secret = "{{ secret \"${
-          config.clan.core.vars.generators.grafana.files."oauth-client-secret-hash".path
-        }\" }}";
-        consent_mode = "implicit";
-        authorization_policy = "admins";
-        require_pkce = true;
-        pkce_challenge_method = "S256";
-        redirect_uris = [
-          "https://${localHost}/login/generic_oauth"
-        ];
-        scopes = [
-          "openid"
-          "profile"
-          "email"
-          "groups"
-        ];
-        claims_policy = "groups_in_id_token";
-      }
-    ];
 
     local.pocket-id.clients.grafana = {
       name = "Grafana";

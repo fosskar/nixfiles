@@ -414,47 +414,16 @@ in
           };
 
           clan.core.vars.generators.silo-oidc = {
-            files = {
-              "oauth-client-secret-hash" = {
-                owner = "authelia-main";
-                group = "authelia-main";
-                restartUnits = [ "authelia-main.service" ];
-              };
-              "oauth-client-secret".restartUnits = [
-                "silo.service"
-                "pocket-id-provision.service"
-              ];
-            };
-
-            runtimeInputs = [
-              pkgs.pwgen
-              pkgs.authelia
+            files."oauth-client-secret".restartUnits = [
+              "silo.service"
+              "pocket-id-provision.service"
             ];
+
+            runtimeInputs = [ pkgs.pwgen ];
             script = ''
-              SECRET=$(pwgen -s 64 1)
-              authelia crypto hash generate pbkdf2 --password "$SECRET" | tail -1 | cut -d' ' -f2 > "$out/oauth-client-secret-hash"
-              echo -n "$SECRET" > "$out/oauth-client-secret"
+              pwgen -s 64 1 | tr -d '\n' > "$out/oauth-client-secret"
             '';
           };
-
-          services.authelia.instances.main.settings.identity_providers.oidc.clients = [
-            {
-              client_id = "silo";
-              client_name = "Silo";
-              client_secret = "{{ secret \"${generators.silo-oidc.files."oauth-client-secret-hash".path}\" }}";
-              consent_mode = "implicit";
-              authorization_policy = "media";
-              require_pkce = true;
-              pkce_challenge_method = "S256";
-              redirect_uris = [ "https://${localHost}/api/v2/auth/oauth/callback" ];
-              scopes = [
-                "openid"
-                "profile"
-                "email"
-                "groups"
-              ];
-            }
-          ];
 
           local.pocket-id.clients.silo = {
             name = "Silo";

@@ -786,7 +786,7 @@ let
         description = "Parent profile name inherited by this ${kind} (for example `laptop` inheriting `workstation`).";
       };
 
-      exports = exportsOption "Cross-host export producers keyed by channel: pure data for `gatus`, `homepage`, and `grafana`, deferred NixOS modules for `authelia` and `caddy`.";
+      exports = exportsOption "Cross-host export producers keyed by channel: pure data for `gatus`, `homepage`, and `grafana`, deferred NixOS modules for `pocket-id` and `caddy`.";
 
       meta = mkOption {
         type = types.attrsOf types.raw;
@@ -1188,7 +1188,7 @@ in
     exports = mkOption {
       type = types.attrsOf (types.listOf types.raw);
       default = { };
-      description = "Aggregated cross-host exports keyed by channel: pure data for `gatus`, `homepage`, and `grafana`, deferred NixOS modules for `authelia` and `caddy`.";
+      description = "Aggregated cross-host exports keyed by channel: pure data for `gatus`, `homepage`, and `grafana`, deferred NixOS modules for `pocket-id` and `caddy`.";
     };
 
     pkgs = mkOption {

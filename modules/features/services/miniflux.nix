@@ -44,22 +44,13 @@ in
       {
         clan.core.vars.generators.miniflux = {
           files = {
-            "oauth-client-secret-hash" = {
-              owner = "authelia-main";
-              group = "authelia-main";
-              restartUnits = [ "authelia-main.service" ];
-            };
             "oauth-client-secret".deploy = false;
             "credentials".restartUnits = [ "pocket-id-provision.service" ];
           };
 
-          runtimeInputs = [
-            pkgs.pwgen
-            pkgs.authelia
-          ];
+          runtimeInputs = [ pkgs.pwgen ];
           script = ''
             SECRET=$(pwgen -s 64 1)
-            authelia crypto hash generate pbkdf2 --password "$SECRET" | tail -1 | cut -d' ' -f2 > "$out/oauth-client-secret-hash"
             echo -n "$SECRET" > "$out/oauth-client-secret"
 
             ADMIN_PW=$(pwgen -s 48 1)
@@ -70,26 +61,6 @@ in
             } > "$out/credentials"
           '';
         };
-
-        services.authelia.instances.main.settings.identity_providers.oidc.clients = [
-          {
-            client_id = "miniflux";
-            client_name = "Miniflux";
-            client_secret = "{{ secret \"${
-              config.clan.core.vars.generators.miniflux.files."oauth-client-secret-hash".path
-            }\" }}";
-            consent_mode = "implicit";
-            authorization_policy = "users";
-            require_pkce = true;
-            pkce_challenge_method = "S256";
-            redirect_uris = [ "https://${localHost}/oauth2/oidc/callback" ];
-            scopes = [
-              "openid"
-              "profile"
-              "email"
-            ];
-          }
-        ];
 
         local.pocket-id.clients.miniflux = {
           name = "Miniflux";

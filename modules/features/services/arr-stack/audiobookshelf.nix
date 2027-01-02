@@ -48,50 +48,15 @@ in
       {
         config = {
           clan.core.vars.generators.audiobookshelf = {
-            files."oauth-client-secret-hash" = {
-              owner = "authelia-main";
-              group = "authelia-main";
-              restartUnits = [ "authelia-main.service" ];
-            };
             files."oauth-client-secret".restartUnits = [
               "pocket-id-provision.service"
               "audiobookshelf-settings-sync.service"
             ];
-            runtimeInputs = [
-              pkgs.pwgen
-              pkgs.authelia
-            ];
+            runtimeInputs = [ pkgs.pwgen ];
             script = ''
-              SECRET=$(pwgen -s 64 1)
-              authelia crypto hash generate pbkdf2 --password "$SECRET" | tail -1 | cut -d' ' -f2 > "$out/oauth-client-secret-hash"
-              echo -n "$SECRET" > "$out/oauth-client-secret"
+              pwgen -s 64 1 | tr -d '\n' > "$out/oauth-client-secret"
             '';
           };
-
-          services.authelia.instances.main.settings.identity_providers.oidc.clients = [
-            {
-              client_id = serviceName;
-              client_name = "Audiobookshelf";
-              client_secret = "{{ secret \"${
-                config.clan.core.vars.generators.audiobookshelf.files."oauth-client-secret-hash".path
-              }\" }}";
-              consent_mode = "implicit";
-              authorization_policy = "media";
-              require_pkce = true;
-              pkce_challenge_method = "S256";
-              redirect_uris = [
-                "https://${localHost}/audiobookshelf/auth/openid/callback"
-                "https://${localHost}/audiobookshelf/auth/openid/mobile-redirect"
-                "audiobookshelf://oauth"
-              ];
-              scopes = [
-                "openid"
-                "profile"
-                "email"
-                "groups"
-              ];
-            }
-          ];
 
           local.pocket-id.clients.${serviceName} = {
             name = "Audiobookshelf";

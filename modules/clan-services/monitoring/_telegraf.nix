@@ -12,14 +12,9 @@ let
   mdraidEnabled = config.boot.swraid.enable or false;
   upsdEnabled = config.power.ups.enable && (config.power.ups.upsd.enable or false);
   postgresqlEnabled = config.services.postgresql.enable;
-  # redis sockets have no auth; never poll authelia sessions or buzz event bus
+  # redis sockets have no auth; never poll buzz event bus
   redisServers = lib.filterAttrs (
-    name: server:
-    server.enable
-    && !(lib.elem name [
-      "authelia"
-      "buzz"
-    ])
+    name: server: server.enable && !(lib.elem name [ "buzz" ])
   ) config.services.redis.servers;
   redisEnabled = redisServers != { };
   redisSocketServers = lib.filterAttrs (_: server: server.port == 0) redisServers;
