@@ -24,6 +24,14 @@ in
       };
       roles.server = {
         tags = [ "all" ];
+        extraModules = [
+          {
+            # order sshd-keygen after bunker-file-* so it doesn't race the deployed host key
+            clan.core.vars.generators.openssh.files."ssh.id_ed25519".restartUnits = [
+              "sshd-keygen.service"
+            ];
+          }
+        ];
         settings = {
           authorizedKeys = {
             simon = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID3AsDe157avF+iFa1TavZHwjDpugyePDqJ6gaRNzGIA openpgp:0xDA6712BE";
