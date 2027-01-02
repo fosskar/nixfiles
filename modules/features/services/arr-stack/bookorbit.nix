@@ -119,6 +119,7 @@ in
           oidc_secret = read_cred("oauth-client-secret")
           newznab_key = read_cred("newznab-api-key")
           weaver_key = read_cred("weaver-api-key")
+          hardcover_key = read_cred("hardcover-api-key")
 
           status = request_json("/auth/setup-status")
           if status.get("needsSetup"):
@@ -507,6 +508,26 @@ in
                   method="PATCH",
                   headers=auth_headers,
               )
+
+          # metadata providers
+          meta_providers = {
+              "amazon": {"enabled": True, "domain": "amazon.de"},
+              "audible": {"enabled": True, "domain": "de"},
+              "audnexus": {"enabled": True},
+              "kobo": {"enabled": True, "country": "de", "language": "de"},
+          }
+          if hardcover_key:
+              meta_providers["hardcover"] = {
+                  "enabled": True,
+                  "apiKey": hardcover_key,
+              }
+          request_json(
+              "/metadata-preferences/providers",
+              method="PUT",
+              headers=auth_headers,
+              data=meta_providers,
+          )
+          print("updated metadata providers")
         '';
       in
       {
@@ -626,6 +647,15 @@ in
             };
           };
 
+          clan.core.vars.generators.bookorbit-hardcover = {
+            prompts.api-key = {
+              description = "hardcover api token (https://hardcover.app/account/api, hc_pat_...)";
+              type = "hidden";
+              persist = true;
+            };
+            files.api-key.restartUnits = [ "bookorbit-sync.service" ];
+          };
+
           clan.core.vars.generators.scryer-newznab.files.api-key.restartUnits = [
             "bookorbit-sync.service"
           ];
@@ -664,6 +694,7 @@ in
                 "admin-password:${generator.files."admin-password".path}"
                 "newznab-api-key:${config.clan.core.vars.generators.scryer-newznab.files.api-key.path}"
                 "weaver-api-key:${config.clan.core.vars.generators.weaver-api.files.api-key.path}"
+                "hardcover-api-key:${config.clan.core.vars.generators.bookorbit-hardcover.files.api-key.path}"
               ];
               ExecStart = syncScript;
             };
