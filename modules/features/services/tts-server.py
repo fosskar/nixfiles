@@ -200,6 +200,12 @@ def list_voices():
     }
 
 
+@app.get("/v1/audio/voices")
+def list_audio_voices():
+    info = list_voices()
+    return {"voices": info["cloned"] + info["presets"]}
+
+
 @app.post("/v1/audio/speech")
 def speech(req: SpeechRequest):
     global model, last_used
