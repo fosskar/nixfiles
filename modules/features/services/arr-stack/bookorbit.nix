@@ -83,9 +83,14 @@ in
                   headers=hdrs,
                   method=method,
               )
-              with urllib.request.urlopen(req, timeout=timeout) as resp:
-                  raw = resp.read().decode("utf-8")
-                  return json.loads(raw) if raw else None
+              try:
+                  with urllib.request.urlopen(req, timeout=timeout) as resp:
+                      raw = resp.read().decode("utf-8")
+                      return json.loads(raw) if raw else None
+              except urllib.error.HTTPError as e:
+                  err_body = e.read().decode("utf-8", errors="replace")
+                  e.err_body = err_body
+                  raise
 
 
           def wait_ready(attempts=60):
@@ -141,7 +146,7 @@ in
                               " auth unavailable; skipping sync"
                           )
                           raise SystemExit(0)
-                  err_body = e.read().decode("utf-8", errors="replace")
+                  err_body = getattr(e, "err_body", "")
                   raise RuntimeError(
                       f"bookorbit login failed ({e.code}): {err_body}"
                   ) from e
@@ -195,7 +200,7 @@ in
           )
           existing_lib_names = {lib.get("name") for lib in libraries}
           existing_folders = {
-              f
+              f.get("path") if isinstance(f, dict) else f
               for lib in libraries
               for f in (lib.get("folders") or [])
           }
@@ -303,6 +308,12 @@ in
               "audiobookCategory": "audiobooks",
               "removeCompletedDownloads": True,
               "allowPrivateAddress": True,
+              "pathMappings": [
+                  {
+                      "remotePath": "${mediaRoot}/downloads/complete",
+                      "localPath": "${mediaRoot}/downloads/complete",
+                  }
+              ],
           }
           weaver_row = next(
               (c for c in clients if c.get("name") == "Weaver"),
@@ -530,7 +541,7 @@ in
               Type = "oneshot";
               RemainAfterExit = true;
               Restart = "on-failure";
-              RestartSec = 10;
+              RestartSec = 30;
               DynamicUser = true;
               EnvironmentFile = config.clan.core.vars.generators.smtp.files."smtp-env".path;
               LoadCredential = [
