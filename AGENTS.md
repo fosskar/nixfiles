@@ -96,7 +96,7 @@ Services declare their own dashboard tile, health check, and reverse proxy defau
 
 - preservation makes root ephemeral; persist state explicitly under `preservation.preserveAt."/persist"`
 - preservation machines get `secret-bunker` host credentials uploaded to `/persist/var/lib/bunker-creds`, so first installs can run with preservation enabled (`machines/README.md`)
-- `secret-bunker` (`bunker-file-*`) runs in `multi-user.target`; any unit reading `/run/secrets/...` must appear in `restartUnits` on its generator file for boot ordering, except `neededFor = "users"` files (persisted under `/var/lib/bunker-creds/users/`, `root:root`, must omit `restartUnits`)
+- `secret-bunker` (`bunker-file-*`) runs in `multi-user.target`; any unit reading `/run/bunker-files/...` must appear in `restartUnits` on its generator file for boot ordering, except `neededFor = "users"` files (persisted under `/var/lib/bunker-creds/users/`, `root:root`, must omit `restartUnits`)
 - keep `networking.hostId` stable on ZFS machines
 - all mounted ZFS datasets must use `mountpoint=legacy` + `fileSystems` (never `zfsutil` or `boot.zfs.extraPools`); declare data-pool datasets through `local.zfs.datasets` and give services `RequiresMountsFor=`
 - public NetBird mappings live in the UI; inspect them read-only in `/var/lib/netbird-server/store.db` on `gateway`

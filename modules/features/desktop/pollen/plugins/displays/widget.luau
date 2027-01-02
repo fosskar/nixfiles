@@ -42,10 +42,7 @@ local function render()
     table.insert(rows, { key = platform.tr("panel.pending"), value = platform.tr("panel.revert-in", { n = s.revertLeft } :: any) })
   end
 
-  local color = platform.getConfig("icon_color")
-  if type(color) ~= "string" or color == "" then
-    color = "primary"
-  end
+  local color = "primary"
   local flashing = platform.nowMs() - s.hotplugMs < HOTPLUG_FLASH_MS
 
   if s.state == "error" then

@@ -23,13 +23,6 @@
     },
     "gamemode_umbriel_file": {
       "label": "Umbriel game mode include file"
-    },
-    "icon_color": {
-      "label": "Bar icon color",
-      "primary": "Primary",
-      "secondary": "Secondary",
-      "tertiary": "Tertiary",
-      "on_surface": "On surface"
     }
   },
   "panel": {
