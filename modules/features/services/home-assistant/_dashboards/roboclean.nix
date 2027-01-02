@@ -151,7 +151,30 @@ in
                 rows = 1;
               };
             }
-            (statusTile "sensor.${prefix}_vacuum_error" "Error" "mdi:alert-circle-outline" "green" 3)
+            (
+              statusTile "sensor.${prefix}_vacuum_error" "Error" "mdi:check-circle-outline" "green" 3
+              // {
+                visibility = [
+                  {
+                    condition = "state";
+                    entity = "sensor.${prefix}_vacuum_error";
+                    state = "none";
+                  }
+                ];
+              }
+            )
+            (
+              statusTile "sensor.${prefix}_vacuum_error" "Error" "mdi:alert-circle-outline" "red" 3
+              // {
+                visibility = [
+                  {
+                    condition = "state";
+                    entity = "sensor.${prefix}_vacuum_error";
+                    state_not = "none";
+                  }
+                ];
+              }
+            )
             {
               type = "custom:xiaomi-vacuum-map-card";
               entity = vacuum;

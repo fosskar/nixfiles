@@ -90,7 +90,12 @@ let
       meta = ''
         [[[
           const h = parseFloat(states['${room.sensor}_humidity']?.state);
-          let out = '<div>' + (isNaN(h) ? '—' : Math.round(h) + ' % humidity') + '</div>';
+          const ah = parseFloat(states['sensor.${room.id}_absolute_humidity']?.state);
+          const mw = parseFloat(states['sensor.${room.id}_mold_wall_temperature']?.state);
+          const hCls = !isNaN(h) && h >= 65 ? 'bad' : !isNaN(h) && h >= 58 ? 'warn' : "";
+          let out = '<div class="' + hCls + '">' + (isNaN(h) ? '—' : Math.round(h) + ' %')
+            + (isNaN(ah) ? "" : ' · ' + ah.toFixed(1) + ' g/m³')
+            + (isNaN(mw) ? "" : ' · mold &lt;' + mw.toFixed(1) + '°') + '</div>';
           ${
             if room ? thermostat then
               ''
@@ -117,8 +122,10 @@ let
     styles.card = [ { padding = "16px 20px"; } ];
     extra_styles = ''
       #temp { font-size: 44px; font-weight: 300; line-height: 1; justify-self: start; }
-      #meta { justify-self: start; text-align: left; font-size: 14px; opacity: 0.8; line-height: 1.6; }
+      #meta { justify-self: start; text-align: left; font-size: 14px; opacity: 0.85; line-height: 1.6; }
       #meta .on { color: #ffa726; opacity: 1; }
+      #meta .warn { color: #ffb547; opacity: 1; }
+      #meta .bad { color: #ef5350; opacity: 1; }
     '';
   };
 
@@ -181,10 +188,13 @@ let
       if room ? thermostat then
         [
           {
-            type = "thermostat";
+            type = "tile";
             entity = "climate.${room.thermostat}";
             name = "Thermostat";
+            grid_options.columns = "full";
+            features_position = "bottom";
             features = [
+              { type = "target-temperature"; }
               {
                 type = "climate-hvac-modes";
                 hvac_modes = [
@@ -366,7 +376,7 @@ in
                 ${builtins.concatStringsSep "\n" (
                   map (
                     room:
-                    "{% if is_state('binary_sensor.${room.id}_ventilate', 'on') %}<ha-icon icon=\"mdi:window-open-variant\"></ha-icon> **${room.name}**: open windows{% else %}<ha-icon icon=\"mdi:window-closed-variant\"></ha-icon> **${room.name}**: keep closed{% endif %} ({{ states('sensor.${room.id}_absolute_humidity') }} g/m³)\n"
+                    "{% if is_state('binary_sensor.${room.id}_ventilate', 'on') %}<ha-icon icon=\"mdi:window-open-variant\"></ha-icon> **${room.name}**: open windows{% else %}<ha-icon icon=\"mdi:window-closed-variant\"></ha-icon> **${room.name}**: keep closed{% endif %} ({{ states('sensor.${room.id}_absolute_humidity') }} g/m³ · mold < {{ states('sensor.${room.id}_mold_wall_temperature') }} °C)\n"
                   ) rooms
                 )}
                 Outside: {{ states('sensor.outdoor_absolute_humidity') }} g/m³

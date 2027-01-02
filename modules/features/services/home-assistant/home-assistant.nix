@@ -218,20 +218,37 @@ in
             template = [
               {
                 # magnus formula for absolute humidity (g/m³)
-                sensor = lib.mapAttrsToList (id: place: {
-                  name = "${place.name} Absolute Humidity";
-                  unique_id = "${id}_absolute_humidity";
-                  default_entity_id = "sensor.${id}_absolute_humidity";
-                  device_class = "absolute_humidity";
-                  state_class = "measurement";
-                  unit_of_measurement = "g/m³";
-                  availability = "{{ has_value('${place.sensor}_temperature') and has_value('${place.sensor}_humidity') }}";
-                  state = ''
-                    {% set t = states('${place.sensor}_temperature') | float %}
-                    {% set rh = states('${place.sensor}_humidity') | float %}
-                    {{ (6.112 * e ** (17.67 * t / (t + 243.5)) * rh * 2.1674 / (273.15 + t)) | round(1) }}
-                  '';
-                }) humidityPlaces;
+                sensor =
+                  lib.mapAttrsToList (id: place: {
+                    name = "${place.name} Absolute Humidity";
+                    unique_id = "${id}_absolute_humidity";
+                    default_entity_id = "sensor.${id}_absolute_humidity";
+                    device_class = "absolute_humidity";
+                    state_class = "measurement";
+                    unit_of_measurement = "g/m³";
+                    availability = "{{ has_value('${place.sensor}_temperature') and has_value('${place.sensor}_humidity') }}";
+                    state = ''
+                      {% set t = states('${place.sensor}_temperature') | float %}
+                      {% set rh = states('${place.sensor}_humidity') | float %}
+                      {{ (6.112 * e ** (17.67 * t / (t + 243.5)) * rh * 2.1674 / (273.15 + t)) | round(1) }}
+                    '';
+                  }) humidityPlaces
+                  ++ map (room: {
+                    # wall surface temperature where surface rh reaches 80% (mold threshold)
+                    name = "${room.name} Mold Wall Temperature";
+                    unique_id = "${room.id}_mold_wall_temperature";
+                    default_entity_id = "sensor.${room.id}_mold_wall_temperature";
+                    device_class = "temperature";
+                    state_class = "measurement";
+                    unit_of_measurement = "°C";
+                    availability = "{{ has_value('${room.sensor}_temperature') and has_value('${room.sensor}_humidity') and states('${room.sensor}_humidity') | float(0) > 0 }}";
+                    state = ''
+                      {% set t = states('${room.sensor}_temperature') | float %}
+                      {% set rh = states('${room.sensor}_humidity') | float %}
+                      {% set g = log(rh / 80.0) + (17.625 * t) / (243.04 + t) %}
+                      {{ (243.04 * g / (17.625 - g)) | round(1) }}
+                    '';
+                  }) rooms;
                 binary_sensor = map (room: {
                   name = "${room.name} Ventilate";
                   unique_id = "${room.id}_ventilate";
@@ -364,6 +381,43 @@ in
               }) heatingRooms
             );
             script = {
+              adaptive_lighting_reset = {
+                alias = "Resume Adaptive Lighting (color only)";
+                icon = "mdi:theme-light-dark";
+                mode = "restart";
+                sequence = [
+                  {
+                    action = "switch.turn_off";
+                    target.entity_id = [
+                      "switch.living_room_adaptive_lighting_adaptive_light_sleep_mode"
+                      "switch.living_room_adaptive_lighting_adaptive_light_adapt_brightness"
+                    ];
+                  }
+                  {
+                    action = "switch.turn_on";
+                    target.entity_id = [
+                      "switch.living_room_adaptive_lighting_adaptive_light_adapt_color"
+                      "switch.living_room_adaptive_lighting_adaptive_light"
+                    ];
+                  }
+                  {
+                    action = "adaptive_lighting.set_manual_control";
+                    data = {
+                      entity_id = "switch.living_room_adaptive_lighting_adaptive_light";
+                      manual_control = false;
+                    };
+                  }
+                  {
+                    action = "adaptive_lighting.apply";
+                    data = {
+                      entity_id = "switch.living_room_adaptive_lighting_adaptive_light";
+                      adapt_brightness = false;
+                      adapt_color = true;
+                      turn_on_lights = true;
+                    };
+                  }
+                ];
+              };
               leaving = {
                 alias = "Leaving";
                 icon = "mdi:door-open";
@@ -429,6 +483,30 @@ in
               };
             };
             automation = [
+              {
+                id = "adaptive_lighting_color_only";
+                alias = "adaptive lighting - color temperature only";
+                description = "keeps adaptive lighting adapting color temperature without overriding manual brightness";
+                triggers = [
+                  {
+                    trigger = "homeassistant";
+                    event = "start";
+                  }
+                ];
+                actions = [
+                  {
+                    action = "switch.turn_off";
+                    target.entity_id = "switch.living_room_adaptive_lighting_adaptive_light_adapt_brightness";
+                  }
+                  {
+                    action = "switch.turn_on";
+                    target.entity_id = [
+                      "switch.living_room_adaptive_lighting_adaptive_light_adapt_color"
+                      "switch.living_room_adaptive_lighting_adaptive_light"
+                    ];
+                  }
+                ];
+              }
               {
                 id = "pause_adguard_resume";
                 alias = "adguard - resume protection after pause timer";

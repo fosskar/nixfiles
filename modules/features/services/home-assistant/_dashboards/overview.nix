@@ -39,6 +39,7 @@ let
   ninaSlots = builtins.genList (n: toString (n + 1)) 5;
 
   vacuum = "vacuum.roborock_qv_35a";
+  adaptiveSwitch = "switch.living_room_adaptive_lighting_adaptive_light";
 
   mediaPlayers = [
     "media_player.shield"
@@ -53,10 +54,27 @@ let
   ];
 
   amber = "#ffb547";
+  blue = "#4fc3f7";
+  green = "#3ddc97";
+  red = "#ef5350";
 
   calendars = {
     "calendar.family" = "#b39ddb";
   };
+
+  desktopOnly = [
+    {
+      condition = "screen";
+      media_query = "(min-width: 768px)";
+    }
+  ];
+
+  mobileOnly = [
+    {
+      condition = "screen";
+      media_query = "(max-width: 767px)";
+    }
+  ];
 
   concat = builtins.concatStringsSep;
   jsList = xs: "[" + concat ", " (map (x: "'${x}'") xs) + "]";
@@ -73,6 +91,8 @@ let
     perform_action = action;
     inherit target data;
   };
+
+  adaptiveReset = perform "script.turn_on" { entity_id = "script.adaptive_lighting_reset"; } { };
 
   frameless = ''
     --ha-card-background: transparent;
@@ -184,6 +204,10 @@ let
     // (if label != null then { inherit label; } else { })
     // extra;
 
+  alPausedExpr = "((states['${adaptiveSwitch}']?.attributes?.manual_control || []).length > 0)";
+  alActiveExpr = "(states['${adaptiveSwitch}']?.state === 'on' && !${alPausedExpr})";
+  alKelvinExpr = "Math.round(states['${adaptiveSwitch}']?.attributes?.color_temp_kelvin || 0)";
+
   heroText = ''
     [[[
       const st = (e) => states[e] ? states[e].state : undefined;
@@ -197,8 +221,10 @@ let
       const inside = temps.length ? (temps.reduce((a, b) => a + b, 0) / temps.length).toFixed(1) : '?';
       const out = parseFloat(st('sensor.openweathermap_temperature'));
       const cond = helpers.localize(states['weather.forecast_home']).toLowerCase();
+      const alK = ${alKelvinExpr};
+      const alTag = lit && ${alActiveExpr} && alK ? ' (Adaptive ' + alK + 'K)' : "";
       let s = greet + ', ' + user.name + '. ';
-      s += lit ? '<b>' + lit + (lit === 1 ? ' light' : ' lights') + '</b> on, ' : 'All lights off, ';
+      s += lit ? '<b>' + lit + (lit === 1 ? ' light' : ' lights') + '</b> on' + alTag + ', ' : 'All lights off, ';
       s += '<b>' + inside + '°</b> inside, ' + (isNaN(out) ? '?' : out.toFixed(1)) + '° and ' + cond + ' outside.';
       if (st('${vacuum}') === 'cleaning') s += ' The Roborock is cleaning.';
       return s;
@@ -233,7 +259,7 @@ let
       };
     };
     styles.card = css {
-      padding = "26px 30px";
+      padding = "24px 28px";
       cursor = "default";
       background = "linear-gradient(120deg, rgba(122, 162, 190, 0.22), rgba(122, 162, 190, 0.03) 65%)";
     };
@@ -242,21 +268,15 @@ let
         grid-template-areas: "clock text wx" !important;
         grid-template-columns: auto minmax(0, 1fr) minmax(0, 360px) !important;
         grid-template-rows: auto !important;
-        column-gap: 36px;
+        column-gap: 32px;
         row-gap: 18px;
         text-align: left !important;
       }
-      #clock .t { font-size: 64px; font-weight: 300; letter-spacing: -2px; line-height: 1; }
-      #clock .d { color: var(--secondary-text-color); margin-top: 8px; font-size: 15px; }
-      #text { font-size: 19px; font-weight: 300; line-height: 1.5; }
+      #clock .t { font-size: 60px; font-weight: 300; letter-spacing: -2px; line-height: 1; }
+      #clock .d { color: var(--secondary-text-color); margin-top: 8px; font-size: 14px; }
+      #text { font-size: 18px; font-weight: 300; line-height: 1.5; }
       #text b { font-weight: 500; }
       #wx { ${frameless} }
-      @media (max-width: 1000px) {
-        #container {
-          grid-template-areas: "clock" "text" "wx" !important;
-          grid-template-columns: minmax(0, 1fr) !important;
-        }
-      }
     '';
   };
 
@@ -322,7 +342,7 @@ let
       (chip {
         name = "[[[ return 'Let some fresh air in: ' + ${ventilating}.map((e) => (${roomNames})[e]).join(', '); ]]]";
         icon = "mdi:window-open-variant";
-        color = "#4fc3f7";
+        color = blue;
         hidden = "[[[ return ${ventilating}.length === 0; ]]]";
         action = navigate "/dashboard-climate";
       })
@@ -341,9 +361,16 @@ let
         action = perform "light.turn_off" { entity_id = "all"; } { };
       })
       (chip {
+        name = "[[[ const k = ${alKelvinExpr}; return ${alPausedExpr} ? 'Adaptive Lighting paused · tap to resume' : 'Adaptive Lighting · ' + k + ' K'; ]]]";
+        icon = "mdi:theme-light-dark";
+        color = green;
+        hidden = "[[[ return !states['${adaptiveSwitch}'] || states['${adaptiveSwitch}'].state !== 'on'; ]]]";
+        action = adaptiveReset;
+      })
+      (chip {
         name = "[[[ return ${warnings}.map((e) => states[e.replace('binary_sensor.nina_warning_', 'sensor.').replace(/_(\\d)$/, '_headline_$1')]?.state).filter(Boolean).join(' · '); ]]]";
         icon = "mdi:alert-outline";
-        color = "#ef5350";
+        color = red;
         hidden = "[[[ return ${warnings}.length === 0; ]]]";
         action = navigate "/dashboard-weather";
       })
@@ -353,7 +380,7 @@ let
       update_timer = 5000;
     };
 
-  chipsVisibility = [
+  chipsVisibility = desktopOnly ++ [
     {
       condition = "or";
       conditions =
@@ -361,19 +388,24 @@ let
           condition = "state";
           inherit entity;
           state = "on";
-        }) (ventilateEntities ++ ninaEntities)
+        }) (ventilateEntities ++ ninaEntities ++ [ adaptiveSwitch ])
         ++ map (entity: {
           condition = "numeric_state";
           inherit entity;
           below = 20;
         }) (builtins.attrNames batteries)
-        ++ [
-          {
-            condition = "state";
-            entity = "light.living_room_bulbs";
-            state = "on";
-          }
-        ];
+        ++
+          map
+            (entity: {
+              condition = "state";
+              inherit entity;
+              state = "on";
+            })
+            [
+              "light.living_room_bulbs"
+              "light.hue_white_ambiance_philips_1"
+              "light.hue_white_ambiance_philips_2"
+            ];
     }
   ];
 
@@ -381,6 +413,22 @@ let
     container
       "display: grid !important; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important; grid-template-areas: none !important; grid-template-rows: auto !important; gap: 12px;"
       [
+        (pill {
+          name = "Adaptive";
+          label = "[[[ const k = ${alKelvinExpr}; return ${alActiveExpr} && k ? 'auto · ' + k + ' K' : (${alPausedExpr} ? 'paused · resume' : 'color temp'); ]]]";
+          icon = "mdi:theme-light-dark";
+          color = amber;
+          action = adaptiveReset;
+          extra = {
+            entity = adaptiveSwitch;
+            styles.card = css {
+              padding = "0 14px";
+              height = "64px";
+              border-color = "[[[ return ${alActiveExpr} ? 'rgba(255, 181, 71, 0.45)' : ''; ]]]";
+              background = "[[[ return ${alActiveExpr} ? 'rgba(255, 181, 71, 0.09)' : ''; ]]]";
+            };
+          };
+        })
         (pill {
           name = "Evening";
           label = "warm light, 40 %";
@@ -402,17 +450,10 @@ let
           };
         })
         (pill {
-          name = "All off";
-          label = "every light";
-          icon = "mdi:power";
-          color = "#90a4ae";
-          action = perform "light.turn_off" { entity_id = "all"; } { };
-        })
-        (pill {
           name = "Leaving";
           label = "all off + vacuum";
           icon = "mdi:door-open";
-          color = "#4fc3f7";
+          color = blue;
           action = perform "script.turn_on" { entity_id = "script.leaving"; } { } // {
             confirmation.text = "Turn off all lights and start the Roborock?";
           };
@@ -421,7 +462,7 @@ let
           name = "Ask Assist";
           label = "llama_cpp";
           icon = "mdi:microphone-outline";
-          color = "#3ddc97";
+          color = green;
           action.action = "assist";
         })
       ];
@@ -435,7 +476,7 @@ let
         if room ? light then
           [
             (smallButton
-              "[[[ return states['${room.light}'] && states['${room.light}'].state === 'on' ? 'Lights on' : 'Lights off'; ]]]"
+              "[[[ const l = states['${room.light}']; if (!l || l.state !== 'on') return 'Lights off'; const k = l.attributes.color_temp_kelvin; return k ? 'On · ' + Math.round(k) + ' K' : 'Lights on'; ]]]"
               "mdi:lightbulb-outline"
               (perform "light.toggle" { entity_id = room.light; } { })
             )
@@ -478,8 +519,28 @@ let
               entity = room.light;
               name = "Lights";
               grid_options.columns = "full";
-              features_position = "inline";
-              features = [ { type = "light-brightness"; } ];
+              features_position = "bottom";
+              features = [
+                { type = "light-brightness"; }
+                { type = "light-color-temp"; }
+              ];
+            }
+            {
+              type = "tile";
+              entity = adaptiveSwitch;
+              name = "Adaptive Lighting (color temp)";
+              icon = "mdi:theme-light-dark";
+              grid_options.columns = 6;
+            }
+            {
+              type = "tile";
+              entity = "script.adaptive_lighting_reset";
+              name = "Resume auto kelvin";
+              icon = "mdi:refresh";
+              hide_state = true;
+              tap_action = adaptiveReset;
+              icon_tap_action = adaptiveReset;
+              grid_options.columns = 6;
             }
           ]
         else
@@ -557,17 +618,50 @@ let
       grid_options.columns = 12;
       custom_fields = {
         tag =
-          if room ? sensor && room.id != "outside" then
-            "[[[ return states['binary_sensor.${room.id}_ventilate'] && states['binary_sensor.${room.id}_ventilate'].state === 'on' ? '<span>air out</span>' : ''; ]]]"
+          if room.id == "outside" then
+            ''
+              [[[
+                const ah = parseFloat(states['sensor.outdoor_absolute_humidity']?.state);
+                return isNaN(ah) ? "" : '<span class="dry">' + ah.toFixed(1) + ' g/m³</span>';
+              ]]]
+            ''
           else
-            "";
-        temp = ''
-          [[[
-            const t = parseFloat(states['${temperature}'] && states['${temperature}'].state);
-            const h = parseFloat(states['${humidity}'] && states['${humidity}'].state);
-            return '<span class="v">' + (isNaN(t) ? '—' : t.toFixed(1) + '°') + '</span><span class="h">' + (isNaN(h) ? "" : Math.round(h) + ' %') + '</span>';
-          ]]]
-        '';
+            ''
+              [[[
+                const vent = states['binary_sensor.${room.id}_ventilate']?.state === 'on';
+                const h = parseFloat(states['${humidity}']?.state);
+                if (!vent) return "";
+                const cls = !isNaN(h) && h >= 65 ? 'bad' : !isNaN(h) && h >= 58 ? 'warn' : "";
+                return '<span class="' + cls + '">air out</span>';
+              ]]]
+            '';
+        temp =
+          if room.id == "outside" then
+            ''
+              [[[
+                const t = parseFloat(states['${temperature}']?.state);
+                const h = parseFloat(states['${humidity}']?.state);
+                const feels = parseFloat(states['sensor.openweathermap_feels_like_temperature']?.state);
+                return '<span class="v">' + (isNaN(t) ? '—' : t.toFixed(1) + '°') + '</span>'
+                  + '<span class="h">' + (isNaN(h) ? "" : Math.round(h) + ' %') + '</span>'
+                  + (isNaN(feels) ? "" : '<span class="m">feels ' + feels.toFixed(1) + '°</span>');
+              ]]]
+            ''
+          else
+            ''
+              [[[
+                const t = parseFloat(states['${temperature}']?.state);
+                const h = parseFloat(states['${humidity}']?.state);
+                const ah = parseFloat(states['sensor.${room.id}_absolute_humidity']?.state);
+                const mw = parseFloat(states['sensor.${room.id}_mold_wall_temperature']?.state);
+                const hCls = !isNaN(h) && h >= 65 ? 'bad' : !isNaN(h) && h >= 58 ? 'warn' : "";
+                const meta = (!isNaN(ah) ? ah.toFixed(1) + ' g/m³' : "")
+                  + (!isNaN(mw) ? ' · mold &lt;' + mw.toFixed(1) + '°' : "");
+                return '<span class="v">' + (isNaN(t) ? '—' : t.toFixed(1) + '°') + '</span>'
+                  + '<span class="h ' + hCls + '">' + (isNaN(h) ? "" : Math.round(h) + ' %') + '</span>'
+                  + (meta ? '<span class="m">' + meta + '</span>' : "");
+              ]]]
+            '';
         sub =
           if hasControls room then
             { card = roomButtons room; }
@@ -654,10 +748,16 @@ let
       };
       extra_styles = fieldReset + ''
         #tag span { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(79, 195, 247, 0.16); color: #9fdcf7; }
-        #temp { margin-top: 14px; }
+        #tag span.warn { background: rgba(255, 181, 71, 0.16); color: #ffd188; }
+        #tag span.bad { background: rgba(239, 83, 80, 0.18); color: #ff9c9a; }
+        #tag span.dry { background: rgba(61, 220, 151, 0.16); color: #8beec0; }
+        #temp { margin-top: 14px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
         #temp .v { font-size: 30px; font-weight: 300; }
-        #temp .h { font-size: 14px; color: var(--secondary-text-color); margin-left: 8px; }
-        #sub { color: var(--secondary-text-color); font-size: 13px; margin-top: 2px; }
+        #temp .h { font-size: 14px; color: var(--secondary-text-color); }
+        #temp .h.warn { color: ${amber}; font-weight: 500; }
+        #temp .h.bad { color: ${red}; font-weight: 500; }
+        #temp .m { font-size: 12px; color: var(--secondary-text-color); opacity: 0.85; }
+        #sub { color: var(--secondary-text-color); font-size: 13px; margin-top: 4px; }
         #graph { margin: 4px -18px 0; ${frameless} }
       '';
     };
@@ -796,7 +896,7 @@ let
       '';
     };
     extraStyles = ''
-      .head ha-icon { color: #4fc3f7; }
+      .head ha-icon { color: ${blue}; }
       .ev { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
       .ev i { flex: none; width: 8px; height: 8px; border-radius: 50%; }
       .ev .tm { flex: none; width: 52px; color: var(--secondary-text-color); font-size: 13px; }
@@ -837,13 +937,360 @@ let
       head =
         sideHead "mdi:shield-check-outline" "AdGuard"
           "entity.state === 'on' ? Math.round(parseFloat(states['sensor.adguard_home_dns_queries_blocked_ratio']?.state) * 10) / 10 + ' % blocked' : 'paused'";
+      body = ''
+        [[[
+          const q = parseInt(states['sensor.adguard_home_dns_queries']?.state, 10);
+          const b = parseInt(states['sensor.adguard_home_dns_queries_blocked']?.state, 10);
+          const ms = parseFloat(states['sensor.adguard_home_average_processing_speed']?.state);
+          const parts = [];
+          if (!isNaN(q)) parts.push(q.toLocaleString() + ' queries');
+          if (!isNaN(b)) parts.push(b.toLocaleString() + ' blocked');
+          if (!isNaN(ms)) parts.push(Math.round(ms) + ' ms');
+          return parts.join(' · ') || 'No DNS stats';
+        ]]]
+      '';
       foot.card = container "display: flex !important; gap: 8px;" [
         (smallButton "Pause 10 min" "mdi:timer-pause-outline" (
           perform "script.turn_on" { entity_id = "script.pause_adguard"; } { }
         ))
       ];
     };
+    extraStyles = ''
+      .head ha-icon { color: ${green}; }
+      #body { color: var(--secondary-text-color); font-size: 13px; }
+    '';
   };
+
+  # ============================================================
+  # MOBILE BENTO (Direction B, shown on max-width: 767px)
+  # ============================================================
+
+  bentoCardCss = {
+    background = "#14171f";
+    border = "1px solid #222736";
+    border-radius = "18px";
+    box-shadow = "none";
+    padding = "14px";
+  };
+
+  mobileTopbar = {
+    type = "custom:button-card";
+    show_icon = false;
+    show_name = false;
+    tap_action = navigate "/dashboard-weather";
+    hold_action.action = "none";
+    update_timer = 10000;
+    grid_options.columns = "full";
+    custom_fields = {
+      left = ''
+        [[[
+          const d = new Date();
+          const out = parseFloat(states['sensor.openweathermap_temperature']?.state);
+          const cond = helpers.localize(states['weather.forecast_home']);
+          return '<div class="tm">' + helpers.formatTime24h(d) + '</div>'
+            + '<div class="dt">' + helpers.formatDateWeekdayDay(d) + ' · ' + (isNaN(out) ? '?' : out.toFixed(1) + '°') + ' ' + cond + '</div>';
+        ]]]
+      '';
+      badges = ''
+        [[[
+          const v = ${ventilating}.length;
+          const lit = ${litLights}.length;
+          const alK = ${alKelvinExpr};
+          const ag = states['switch.adguard_home_protection']?.state === 'on';
+          let html = "";
+          if (v) html += '<span class="b blue">Air out (' + v + ')</span>';
+          if (lit) html += '<span class="b amber">' + lit + ' on' + (${alActiveExpr} && alK ? ' · ' + alK + 'K' : "") + '</span>';
+          html += '<span class="b ' + (ag ? 'green' : 'red') + '">' + (ag ? 'AdGuard' : 'AG paused') + '</span>';
+          return html;
+        ]]]
+      '';
+    };
+    styles.card = css (bentoCardCss // { padding = "14px 16px"; });
+    extra_styles = fieldReset + ''
+      #container {
+        grid-template-areas: "left" "badges" !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        row-gap: 10px;
+        text-align: left !important;
+      }
+      #left { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+      #left .tm { font-size: 26px; font-weight: 600; letter-spacing: -0.5px; line-height: 1; }
+      #left .dt { font-size: 12px; color: var(--secondary-text-color); }
+      #badges { display: flex; flex-wrap: wrap; gap: 6px; }
+      #badges .b { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 999px; }
+      #badges .blue { background: rgba(79, 195, 247, 0.16); color: #9fdcf7; }
+      #badges .amber { background: rgba(255, 181, 71, 0.16); color: #ffd188; }
+      #badges .green { background: rgba(61, 220, 151, 0.16); color: #8beec0; }
+      #badges .red { background: rgba(239, 83, 80, 0.18); color: #ff9c9a; }
+    '';
+  };
+
+  mobileSceneBtn = name: icon: action: extraCardCss: {
+    type = "custom:button-card";
+    inherit name icon;
+    tap_action = action;
+    hold_action.action = "none";
+    styles = {
+      card = css (
+        {
+          background = "#14171f";
+          border = "1px solid #222736";
+          border-radius = "12px";
+          box-shadow = "none";
+          padding = "9px 12px";
+          width = "auto";
+        }
+        // extraCardCss
+      );
+      grid = css {
+        grid-template-areas = ''"i n"'';
+        grid-template-columns = "18px auto";
+        column-gap = "6px";
+      };
+      icon = css { width = "16px"; };
+      name = css {
+        font-size = "12.5px";
+        font-weight = "500";
+      };
+    };
+  };
+
+  mobileScenes = container "display: flex !important; flex-wrap: wrap; gap: 8px;" [
+    (mobileSceneBtn "Adaptive" "mdi:theme-light-dark" adaptiveReset {
+      border-color = "[[[ return ${alActiveExpr} ? 'rgba(255, 181, 71, 0.45)' : '#222736'; ]]]";
+      background = "[[[ return ${alActiveExpr} ? 'rgba(255, 181, 71, 0.12)' : '#14171f'; ]]]";
+    })
+    (mobileSceneBtn "Evening" "mdi:weather-sunset" (perform "light.turn_on" { area_id = "living_room"; }
+      {
+        brightness_pct = 40;
+        color_temp_kelvin = 2700;
+      }
+    ) { })
+    (mobileSceneBtn "Movie" "mdi:movie-open-outline" (perform "light.turn_on"
+      { area_id = "living_room"; }
+      {
+        brightness_pct = 10;
+        color_temp_kelvin = 2200;
+      }
+    ) { })
+    (mobileSceneBtn "All off" "mdi:power" (perform "light.turn_off" { entity_id = "all"; } { }) { })
+    (mobileSceneBtn "Leaving" "mdi:door-open" (
+      perform "script.turn_on" { entity_id = "script.leaving"; } { }
+      // {
+        confirmation.text = "Turn off all lights and start the Roborock?";
+      }
+    ) { })
+    (mobileSceneBtn "Assist" "mdi:microphone-outline" { action = "assist"; } { })
+  ];
+
+  mobileRoomTile =
+    room:
+    let
+      lit = room ? light;
+      temperature = "${room.sensor}_temperature";
+      humidity = "${room.sensor}_humidity";
+      isOn = "states['${room.light}'] && states['${room.light}'].state === 'on'";
+    in
+    {
+      type = "custom:button-card";
+      entity = if lit then room.light else temperature;
+      inherit (room) name icon;
+      tap_action = if hasControls room then navigate "#${room.id}" else navigate "/dashboard-climate";
+      hold_action = {
+        action = "more-info";
+        entity = temperature;
+      };
+      grid_options.columns = 6;
+      custom_fields = {
+        sub =
+          if lit then
+            "[[[ const l = states['${room.light}']; if (l && l.state === 'on') { const k = l.attributes.color_temp_kelvin; return k ? 'On · ' + Math.round(k) + ' K' : 'Lights on'; } const c = states['climate.${room.thermostat}']; return c ? 'Target ' + c.attributes.temperature + '°' : 'Lights off'; ]]]"
+          else if room ? thermostat then
+            "[[[ const c = states['climate.${room.thermostat}']; return c ? (c.attributes.hvac_action === 'heating' ? 'Heating ' : 'Target ') + c.attributes.temperature + '°' : ''; ]]]"
+          else
+            "[[[ return helpers.localize(states['weather.forecast_home']); ]]]";
+        val = ''
+          [[[
+            const t = parseFloat(states['${temperature}']?.state);
+            const h = parseFloat(states['${humidity}']?.state);
+            const hCls = '${room.id}' !== 'outside' && !isNaN(h) ? (h >= 65 ? 'bad' : h >= 58 ? 'warn' : "") : "";
+            return '<span class="t">' + (isNaN(t) ? '—' : t.toFixed(1) + '°') + '</span>'
+              + '<span class="h ' + hCls + '">' + (isNaN(h) ? "" : Math.round(h) + '%') + '</span>';
+          ]]]
+        '';
+        foot =
+          if room.id == "outside" then
+            ''
+              [[[
+                const ah = parseFloat(states['sensor.outdoor_absolute_humidity']?.state);
+                return '<span>' + (isNaN(ah) ? '—' : ah.toFixed(1) + ' g/m³') + '</span><span class="ok">outdoor</span>';
+              ]]]
+            ''
+          else
+            ''
+              [[[
+                const mw = parseFloat(states['sensor.${room.id}_mold_wall_temperature']?.state);
+                const vent = states['binary_sensor.${room.id}_ventilate']?.state === 'on';
+                return '<span>' + (isNaN(mw) ? "" : 'mold &lt;' + mw.toFixed(1) + '°') + '</span>'
+                  + (vent ? '<span class="air">air out</span>' : '<span>ok</span>');
+              ]]]
+            '';
+      };
+      styles = {
+        card = css (
+          bentoCardCss
+          // {
+            height = "132px";
+          }
+          // (
+            if lit then
+              {
+                background = "[[[ return ${isOn} ? 'linear-gradient(160deg, #272118 0%, #14171f 65%)' : '#14171f'; ]]]";
+                border-color = "[[[ return ${isOn} ? 'rgba(255, 181, 71, 0.45)' : '#222736'; ]]]";
+              }
+            else
+              { }
+          )
+        );
+        grid = css {
+          grid-template-areas = ''"n i" "sub i" "val val" "foot foot"'';
+          grid-template-columns = "1fr 24px";
+          grid-template-rows = "auto auto 1fr auto";
+          text-align = "left";
+        };
+        icon = css {
+          width = "20px";
+          color =
+            if lit then
+              "[[[ return ${isOn} ? '${amber}' : 'var(--secondary-text-color)'; ]]]"
+            else
+              "var(--secondary-text-color)";
+        };
+        name = css {
+          justify-self = "start";
+          font-size = "14px";
+          font-weight = "600";
+        };
+      };
+      extra_styles = fieldReset + ''
+        #sub { font-size: 11.5px; color: var(--secondary-text-color); margin-top: 2px; }
+        #val { align-self: center; display: flex; align-items: baseline; gap: 6px; }
+        #val .t { font-size: 28px; font-weight: 500; letter-spacing: -0.8px; }
+        #val .h { font-size: 13px; color: var(--secondary-text-color); }
+        #val .h.warn { color: ${amber}; font-weight: 500; }
+        #val .h.bad { color: ${red}; font-weight: 500; }
+        #foot { display: flex; justify-content: space-between; font-size: 11px; color: var(--secondary-text-color); }
+        #foot .air { color: ${blue}; font-weight: 500; }
+        #foot .ok { color: ${green}; }
+      '';
+    };
+
+  mobileMoistureCard = {
+    type = "custom:button-card";
+    show_icon = false;
+    show_name = false;
+    tap_action = navigate "/dashboard-climate";
+    hold_action.action = "none";
+    grid_options.columns = "full";
+    custom_fields = {
+      content = ''
+        [[[
+          const ids = ${jsList (map (room: "sensor.${room.id}_absolute_humidity") rooms)};
+          const vals = ids.map((e) => parseFloat(states[e]?.state)).filter((x) => !isNaN(x));
+          const inside = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : NaN;
+          const outside = parseFloat(states['sensor.outdoor_absolute_humidity']?.state);
+          const delta = !isNaN(inside) && !isNaN(outside) ? inside - outside : NaN;
+          const pct = isNaN(inside) ? 0 : Math.min(100, Math.max(8, ((inside - 4) / 8) * 100));
+          const pill = isNaN(delta) ? "" : delta >= 1 ? '<span class="pill">-' + delta.toFixed(1) + ' g/m³ dry outside</span>' : '<span class="pill muted">keep closed</span>';
+          return '<div class="top"><div><div class="t">Air Moisture Delta</div><div class="s">Indoor ' + (isNaN(inside) ? '—' : inside.toFixed(1)) + ' vs Outdoor ' + (isNaN(outside) ? '—' : outside.toFixed(1)) + ' g/m³</div></div>' + pill + '</div>'
+            + '<div class="bar"><div class="fill" style="width:' + pct.toFixed(0) + '%"></div></div>'
+            + '<div class="ft"><span>Out ' + (isNaN(outside) ? '—' : outside.toFixed(1)) + '</span><span>Target &lt;8.0</span><span>Now ' + (isNaN(inside) ? '—' : inside.toFixed(1)) + ' g/m³</span></div>';
+        ]]]
+      '';
+    };
+    styles.card = css bentoCardCss;
+    extra_styles = fieldReset + ''
+      #container { grid-template-areas: "content" !important; grid-template-columns: minmax(0, 1fr) !important; text-align: left !important; }
+      .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+      .t { font-size: 14px; font-weight: 600; }
+      .s { font-size: 11.5px; color: var(--secondary-text-color); margin-top: 2px; }
+      .pill { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: rgba(79, 195, 247, 0.16); color: #9fdcf7; white-space: nowrap; }
+      .pill.muted { background: rgba(255, 255, 255, 0.08); color: var(--secondary-text-color); }
+      .bar { height: 6px; border-radius: 999px; background: #232838; overflow: hidden; margin: 10px 0 6px; }
+      .fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, ${blue}, ${amber}); }
+      .ft { display: flex; justify-content: space-between; font-size: 11px; color: var(--secondary-text-color); }
+    '';
+  };
+
+  mobileEnergy = {
+    type = "custom:button-card";
+    show_icon = false;
+    show_name = false;
+    tap_action = navigate "/energy";
+    hold_action.action = "none";
+    grid_options.columns = 6;
+    custom_fields.content = ''
+      [[[
+        const today = ${sum (map (s: "${s}_today") energySensors)};
+        const yest = ${sum (map (s: "${s}_yesterday") energySensors)};
+        return '<div class="hd"><span>Energy</span><ha-icon icon="mdi:flash"></ha-icon></div>'
+          + '<div class="v">' + today.toFixed(2) + '<small>kWh</small></div>'
+          + '<div class="ft">Yesterday ' + yest.toFixed(1) + '</div>';
+      ]]]
+    '';
+    styles.card = css (bentoCardCss // { height = "116px"; });
+    extra_styles = fieldReset + ''
+      #container { grid-template-areas: "content" !important; grid-template-columns: minmax(0, 1fr) !important; text-align: left !important; }
+      .hd { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; }
+      .hd ha-icon { width: 18px; color: ${amber}; }
+      .v { font-size: 26px; font-weight: 500; margin: 8px 0 4px; }
+      .v small { font-size: 12px; color: var(--secondary-text-color); margin-left: 4px; }
+      .ft { font-size: 11px; color: var(--secondary-text-color); }
+    '';
+  };
+
+  mobileRoborock = {
+    type = "custom:button-card";
+    entity = vacuum;
+    show_icon = false;
+    show_name = false;
+    tap_action = navigate "/dashboard-roboclean";
+    hold_action.action = "none";
+    grid_options.columns = 6;
+    custom_fields.content = ''
+      [[[
+        const bat = Math.round(parseFloat(states['sensor.roborock_qv_35a_battery']?.state));
+        const area = parseFloat(states['sensor.roborock_qv_35a_cleaning_area']?.state);
+        return '<div class="hd"><span>Roborock</span><ha-icon icon="mdi:robot-vacuum"></ha-icon></div>'
+          + '<div class="v">' + helpers.localize(entity) + '</div>'
+          + '<div class="ft">' + (isNaN(bat) ? '—' : bat + ' %') + (isNaN(area) ? "" : ' · ' + area.toFixed(0) + ' m²') + '</div>';
+      ]]]
+    '';
+    styles.card = css (bentoCardCss // { height = "116px"; });
+    extra_styles = fieldReset + ''
+      #container { grid-template-areas: "content" !important; grid-template-columns: minmax(0, 1fr) !important; text-align: left !important; }
+      .hd { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; }
+      .hd ha-icon { width: 18px; color: ${blue}; }
+      .v { font-size: 20px; font-weight: 500; margin: 10px 0 6px; text-transform: capitalize; }
+      .ft { font-size: 11px; color: var(--secondary-text-color); }
+    '';
+  };
+
+  mediaCards = map (entity: {
+    type = "media-control";
+    inherit entity;
+    grid_options.columns = "full";
+    visibility = [
+      {
+        condition = "state";
+        inherit entity;
+        state = [
+          "playing"
+          "paused"
+        ];
+      }
+    ];
+  }) mediaPlayers;
 in
 {
   views = [
@@ -855,9 +1302,11 @@ in
       theme = "Frosted Glass Dark Lite";
       max_columns = 3;
       sections = [
+        # Desktop layout (Direction A: Refined Glass)
         {
           type = "grid";
           column_span = 3;
+          visibility = desktopOnly;
           cards = [ hero ];
         }
         {
@@ -869,38 +1318,48 @@ in
         {
           type = "grid";
           column_span = 3;
+          visibility = desktopOnly;
           cards = [ quick ];
         }
         {
           type = "grid";
           column_span = 2;
+          visibility = desktopOnly;
           cards = map roomCard (rooms ++ [ outside ]);
         }
         {
           type = "grid";
-          cards =
-            map (entity: {
-              type = "media-control";
-              inherit entity;
-              grid_options.columns = "full";
-              visibility = [
-                {
-                  condition = "state";
-                  inherit entity;
-                  state = [
-                    "playing"
-                    "paused"
-                  ];
-                }
-              ];
-            }) mediaPlayers
-            ++ [
-              agenda
-              energy
-              roborock
-              adguard
-            ];
+          visibility = desktopOnly;
+          cards = mediaCards ++ [
+            agenda
+            energy
+            roborock
+            adguard
+          ];
         }
+
+        # Mobile layout (Direction B: Minimal Bento)
+        {
+          type = "grid";
+          visibility = mobileOnly;
+          cards = [
+            mobileTopbar
+            mobileScenes
+          ]
+          ++ map mobileRoomTile (rooms ++ [ outside ])
+          ++ [
+            mobileMoistureCard
+            mobileEnergy
+            mobileRoborock
+          ]
+          ++ mediaCards
+          ++ [
+            agenda
+            adguard
+          ];
+        }
+
+        # Shared room popups (desktop + mobile)
         {
           type = "grid";
           column_span = 3;
