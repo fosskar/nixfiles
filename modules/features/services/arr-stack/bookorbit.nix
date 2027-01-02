@@ -207,7 +207,6 @@ in
               request_json("/libraries", headers=auth_headers),
               "libraries",
           )
-          existing_lib_names = {lib.get("name") for lib in libraries}
           existing_folders = {
               f.get("path") if isinstance(f, dict) else f
               for lib in libraries
@@ -221,6 +220,9 @@ in
                   "watch": True,
                   "organizationMode": "book_per_folder",
                   "coverAspectRatio": "2/3",
+                  "fileWriteEnabled": True,
+                  "fileWriteWriteCover": True,
+                  "fileWriteEpubEnabled": True,
                   "allowedFormats": [
                       "epub",
                       "kepub",
@@ -238,6 +240,9 @@ in
                   "watch": True,
                   "organizationMode": "book_per_folder",
                   "coverAspectRatio": "1/1",
+                  "fileWriteEnabled": True,
+                  "fileWriteWriteCover": True,
+                  "fileWriteAudioEnabled": True,
                   "allowedFormats": [
                       "m4b",
                       "mp3",
@@ -248,12 +253,30 @@ in
                   ],
               },
           ]
+          existing_by_name = {
+              lib.get("name"): lib for lib in libraries if lib.get("name")
+          }
           for lib_spec in desired_libraries:
               folder = lib_spec["folders"][0]
-              if (
-                  lib_spec["name"] in existing_lib_names
-                  or folder in existing_folders
-              ):
+              existing_lib = existing_by_name.get(lib_spec["name"])
+              if existing_lib is not None:
+                  write_patch = {
+                      k: v
+                      for k, v in lib_spec.items()
+                      if k.startswith("fileWrite")
+                  }
+                  if any(
+                      existing_lib.get(k) != v for k, v in write_patch.items()
+                  ):
+                      request_json(
+                          f"/libraries/{existing_lib['id']}",
+                          method="PATCH",
+                          headers=auth_headers,
+                          data=write_patch,
+                      )
+                      print(f"enabled write-back on {lib_spec['name']}")
+                  continue
+              if folder in existing_folders:
                   continue
               request_json(
                   "/libraries",
