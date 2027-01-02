@@ -564,7 +564,7 @@ in
 
           services.pocket-id = {
             enable = true;
-            package = pkgs.local.pocket-id;
+            package = pkgs.small.pocket-id;
             settings = {
               APP_URL = "https://${publicHost}";
               TRUST_PROXY = true;
